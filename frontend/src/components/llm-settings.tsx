@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { TopNav } from "@/components/top-nav";
+import { formatLocalTimestamp } from "@/lib/format";
 
 type ProviderId =
   | "gemini"
@@ -71,6 +72,8 @@ interface RoutingConfig {
   azure_endpoint: string | null;
   azure_api_version: string;
   github_models_base_url: string;
+  fallback_to_ollama_on_exhausted: boolean;
+  ollama_fallback_model: string | null;
   agent_overrides: Record<AgentId, AgentOverride | null>;
 }
 
@@ -107,6 +110,8 @@ const DEFAULT_ROUTING: RoutingConfig = {
   azure_endpoint: null,
   azure_api_version: "2024-10-21",
   github_models_base_url: "https://models.inference.ai.azure.com",
+  fallback_to_ollama_on_exhausted: false,
+  ollama_fallback_model: null,
   agent_overrides: {
     agent_0: null,
     agent_1: null,
@@ -118,24 +123,6 @@ const DEFAULT_ROUTING: RoutingConfig = {
 
 function getModelHint(provider: ProviderId): string {
   return PROVIDERS.find((item) => item.id === provider)?.defaultModelHint ?? "model-name";
-}
-
-function formatCheckedAt(iso: string | null | undefined): string | null {
-  if (!iso) {
-    return null;
-  }
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const datePart = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  const timePart = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-  const tzPart =
-    new Intl.DateTimeFormat("en-US", { timeZoneName: "short" })
-      .formatToParts(date)
-      .find((part) => part.type === "timeZoneName")?.value ?? "";
-  return tzPart ? `${datePart} ${timePart} ${tzPart}` : `${datePart} ${timePart}`;
 }
 
 function getProviderLabel(provider: ProviderId): string {
@@ -889,6 +876,8 @@ export function LlmSettings() {
       github_models_base_url:
         routing.github_models_base_url.trim() ||
         "https://models.inference.ai.azure.com",
+      fallback_to_ollama_on_exhausted: Boolean(routing.fallback_to_ollama_on_exhausted),
+      ollama_fallback_model: routing.ollama_fallback_model?.trim() || null,
     };
 
     const res = await apiRequest<RoutingConfig>("api/v1/llm/routing", {
@@ -932,6 +921,7 @@ export function LlmSettings() {
     );
   const usesOllama =
     routing.default_provider === "ollama" ||
+    routing.fallback_to_ollama_on_exhausted ||
     Object.values(routing.agent_overrides).some(
       (override) => override?.provider === "ollama",
     );
@@ -1576,8 +1566,8 @@ export function LlmSettings() {
                                         status={key.model_health[0].status}
                                       />
                                       <span className="text-[11px] text-slate-400">
-                                        {formatCheckedAt(key.model_health[0].updated_at)
-                                          ? `Checked ${formatCheckedAt(key.model_health[0].updated_at)}`
+                                        {formatLocalTimestamp(key.model_health[0].updated_at)
+                                          ? `Checked ${formatLocalTimestamp(key.model_health[0].updated_at)}`
                                           : "Checked recently"}
                                       </span>
                                     </>
@@ -1732,6 +1722,75 @@ export function LlmSettings() {
                   placeholder={getModelHint(routing.default_provider)}
                   className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                 />
+              </div>
+            </div>
+
+            {/* Automatic Local Ollama Fallback */}
+            <div className="space-y-3 rounded-lg border border-slate-800 bg-slate-950/50 p-4">
+              <div>
+                <h3 className="text-sm font-medium text-slate-200">
+                  Automatic Local Ollama Fallback
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  Keep workflows running locally if every configured cloud API key fails
+                  or hits quota limits.
+                </p>
+              </div>
+
+              <label
+                htmlFor="fallback-ollama-toggle"
+                className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-200"
+              >
+                <input
+                  id="fallback-ollama-toggle"
+                  type="checkbox"
+                  checked={routing.fallback_to_ollama_on_exhausted}
+                  onChange={(e) =>
+                    setRouting((prev) => ({
+                      ...prev,
+                      fallback_to_ollama_on_exhausted: e.target.checked,
+                    }))
+                  }
+                  className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 text-sky-500 focus:ring-sky-500"
+                />
+                <span>
+                  Fall back to local Ollama when all cloud keys fail or hit quota limits
+                </span>
+              </label>
+
+              <div className="max-w-md">
+                <label
+                  htmlFor="ollama-fallback-model"
+                  className="block text-xs font-medium text-slate-300"
+                >
+                  Fallback Ollama Model (optional)
+                </label>
+                <input
+                  id="ollama-fallback-model"
+                  type="text"
+                  maxLength={128}
+                  list="ollama-fallback-models"
+                  value={routing.ollama_fallback_model ?? ""}
+                  onChange={(e) =>
+                    setRouting((prev) => ({
+                      ...prev,
+                      ollama_fallback_model: e.target.value || null,
+                    }))
+                  }
+                  placeholder="qwen3:14b"
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                />
+                {ollamaResult && ollamaResult.models.length > 0 && (
+                  <datalist id="ollama-fallback-models">
+                    {ollamaResult.models.map((model) => (
+                      <option key={model} value={model} />
+                    ))}
+                  </datalist>
+                )}
+                <p className="mt-1 text-xs text-slate-400">
+                  Leave blank to use <code className="text-slate-300">qwen3:14b</code>{" "}
+                  when fallback triggers.
+                </p>
               </div>
             </div>
 

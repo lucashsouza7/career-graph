@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { TopNav } from "@/components/top-nav";
+import { formatLocalTimestamp } from "@/lib/format";
 
 interface CheckStatus {
   status: "ok" | "error";
@@ -188,8 +190,37 @@ export function StatusDashboard() {
             </span>
             <span>
               Last checked:{" "}
-              <code className="text-slate-300">{data?.timestamp ?? "—"}</code>
+              <code className="text-slate-300">
+                {formatLocalTimestamp(data?.timestamp) ?? "—"}
+              </code>
             </span>
+          </div>
+        </section>
+
+        <section
+          aria-label="Career Onboarding"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
+        >
+          <div className="max-w-xl space-y-1">
+            <h2 className="text-base font-medium text-white">Career Onboarding</h2>
+            <p className="text-sm text-slate-400">
+              Upload your base CV, answer Agent 0&apos;s follow-up questions, and resolve
+              conflicting facts to build your local RAG memory.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/onboarding"
+              className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30"
+            >
+              Open Onboarding Wizard &rarr;
+            </Link>
+            <Link
+              href="/settings"
+              className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
+            >
+              LLM &amp; Vault
+            </Link>
           </div>
         </section>
       </div>
