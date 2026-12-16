@@ -7,7 +7,7 @@ import json
 import re
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import trafilatura
@@ -95,7 +95,7 @@ def _clean_text(text: str | None) -> str | None:
 def _clip(value: str | None, max_len: int = 255) -> str | None:
     if not value:
         return None
-    cleaned = re.sub(r"\s+", " ", value).strip()
+    cleaned = re.sub(r"\s+", " ", html_lib.unescape(value)).strip()
     if not cleaned:
         return None
     return cleaned[:max_len]
@@ -306,6 +306,54 @@ async def try_fetch_public_ats_api(
     return None
 
 
+_ASHBY_EMBED_BOARD_RE = re.compile(
+    r"https?://jobs\.ashbyhq\.com/([A-Za-z0-9_.-]+)(?:/embed|\?embed|[\"'\s/?])",
+    re.IGNORECASE,
+)
+_GH_EMBED_FOR_RE = re.compile(
+    r"greenhouse\.io/embed/job_board(?:/js)?\?[^\"'\s]*\bfor=([A-Za-z0-9_-]+)",
+    re.IGNORECASE,
+)
+_GH_EMBED_BOARD_RE = re.compile(
+    r"https?://(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io/([A-Za-z0-9_-]+)(?:/jobs|\?|[\"'\s/])",
+    re.IGNORECASE,
+)
+
+
+def detect_embedded_ats_job_urls(page_url: str, html_text: str) -> list[str]:
+    """Resolve embedded Ashby (?ashby_jid=) or Greenhouse (?gh_jid=) pages to direct board URLs."""
+    parsed = urlsplit(page_url)
+    params = parse_qs(parsed.query)
+    candidates: list[str] = []
+
+    ashby_jids = params.get("ashby_jid")
+    if ashby_jids:
+        job_id = ashby_jids[0].strip()
+        if re.fullmatch(r"[0-9a-fA-F-]+", job_id):
+            match = _ASHBY_EMBED_BOARD_RE.search(html_text)
+            if match:
+                candidates.append(f"https://jobs.ashbyhq.com/{match.group(1)}/{job_id}")
+            host = (parsed.hostname or "").lower().removeprefix("www.")
+            base_slug = host.split(".")[0] if host else ""
+            for slug in (base_slug, base_slug.removesuffix("hq")):
+                if slug and slug not in {"careers", "jobs"}:
+                    url = f"https://jobs.ashbyhq.com/{slug}/{job_id}"
+                    if url not in candidates:
+                        candidates.append(url)
+
+    gh_jids = params.get("gh_jid")
+    if gh_jids:
+        job_id = gh_jids[0].strip()
+        if job_id.isdigit():
+            match = _GH_EMBED_FOR_RE.search(html_text) or _GH_EMBED_BOARD_RE.search(html_text)
+            if match:
+                board = match.group(1)
+                if board.lower() not in {"embed", "jobs"}:
+                    candidates.append(f"https://boards.greenhouse.io/{board}/jobs/{job_id}")
+
+    return candidates
+
+
 def _iter_json_ld_objects(data: Any) -> list[dict[str, Any]]:
     objects: list[dict[str, Any]] = []
     if isinstance(data, dict):
@@ -365,16 +413,160 @@ def _extract_json_ld_job(
                 title = _clip(obj.get("title") if isinstance(obj.get("title"), str) else None)
                 org = obj.get("hiringOrganization")
                 if isinstance(org, dict):
-                    company = _clip(org.get("name") if isinstance(org.get("name"), str) else None)
+                    raw_company = org.get("name") if isinstance(org.get("name"), str) else None
                 elif isinstance(org, str):
-                    company = _clip(org)
+                    raw_company = org
                 else:
-                    company = None
+                    raw_company = None
+                company = (
+                    _clip(re.sub(r"^\d{2,6}\s*[-–]?\s+", "", raw_company).strip())
+                    if raw_company
+                    else None
+                )
                 location = _extract_location_from_json_ld(obj)
                 desc_raw = obj.get("description")
                 description = _html_to_text(desc_raw) if isinstance(desc_raw, str) else None
                 return title, company, location, description
     return None, None, None, None
+
+
+_COMPANY_ICON_LIGATURES = frozenset({"corporate_fare", "business", "apartment", "domain"})
+_LOCATION_ICON_LIGATURES = frozenset({"place", "location_on", "pin_drop", "fmd_good"})
+_TITLE_COMPANY_RE = re.compile(
+    r"\s+[—–|\-]\s+([A-Za-z0-9&.' ]{2,60}?)(?:\s+(?:Careers|Jobs|Vagas))?\s*$",
+    re.IGNORECASE,
+)
+_PREFERRED_LOCATIONS_RE = re.compile(
+    r"preferred working location from the following:\s*([^\n.]+?)(?:\.|\n|$)",
+    re.IGNORECASE,
+)
+_MORE_LOCATIONS_RE = re.compile(r"(?:;\s*\+\d+\s+more)+", re.IGNORECASE)
+
+
+def _extract_icon_adjacent_value(
+    soup: BeautifulSoup,
+    ligatures: frozenset[str],
+    *,
+    is_location: bool = False,
+) -> str | None:
+    """Extract metadata adjacent to Material/icon ligatures (e.g. Google Careers)."""
+    for icon in soup.find_all(["i", "span"]):
+        raw = icon.get_text(" ", strip=True).lower()
+        if raw not in ligatures:
+            continue
+        parent = icon.parent
+        if parent is None:
+            continue
+        parts = [
+            chunk.strip()
+            for chunk in parent.stripped_strings
+            if chunk.strip().lower() not in ligatures
+        ]
+        raw_joined = " ".join(parts).replace(" ;", ";")
+        if is_location:
+            # Collapse responsive duplicate "+2 more; +1 more" badges into a clean list.
+            cleaned = _MORE_LOCATIONS_RE.sub("", raw_joined).strip(" ;")
+            candidate = _clip(cleaned, max_len=255)
+        else:
+            candidate = _clip(raw_joined, max_len=120)
+        if candidate and len(candidate) >= 2:
+            return candidate
+    return None
+
+
+def _extract_microdata_job(
+    soup: BeautifulSoup,
+) -> tuple[str | None, str | None, str | None]:
+    """Extract Schema.org Microdata JobPosting fields (e.g. SmartRecruiters, iCIMS)."""
+    scope = soup.find(attrs={"itemtype": re.compile(r"JobPosting", re.IGNORECASE)})
+    if scope is None:
+        return None, None, None
+
+    def _prop(container: Any, name: str) -> str | None:
+        tag = container.find(attrs={"itemprop": name})
+        if tag is None:
+            return None
+        val = tag.get("content") or tag.get_text(" ", strip=True)
+        return _clip(str(val), max_len=255) if val else None
+
+    title = _prop(scope, "title")
+    org = scope.find(attrs={"itemprop": "hiringOrganization"})
+    company = _prop(org, "name") if org is not None else None
+
+    location: str | None = None
+    formatted = scope.find(attrs={"formattedaddress": True})
+    if formatted and formatted.get("formattedaddress"):
+        location = _clip(str(formatted["formattedaddress"]), max_len=255)
+    if not location:
+        loc_scope = scope.find(attrs={"itemprop": "jobLocation"}) or scope
+        parts = [
+            p
+            for p in (
+                _prop(loc_scope, "addressLocality"),
+                _prop(loc_scope, "addressRegion"),
+                _prop(loc_scope, "addressCountry"),
+            )
+            if p
+        ]
+        if parts:
+            location = _clip(", ".join(parts), max_len=255)
+    return title, company, location
+
+
+def _extract_next_data_job(
+    soup: BeautifulSoup,
+) -> tuple[str | None, str | None, str | None]:
+    """Extract job metadata from Next.js __NEXT_DATA__ (e.g. Gupy career pages)."""
+    script = soup.find("script", id="__NEXT_DATA__")
+    if script is None:
+        return None, None, None
+    raw = script.string or script.get_text()
+    if not raw or not raw.strip():
+        return None, None, None
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return None, None, None
+
+    page_props = data.get("props", {}).get("pageProps", {})
+    if not isinstance(page_props, dict):
+        return None, None, None
+    job = page_props.get("job")
+    if not isinstance(job, dict):
+        return None, None, None
+
+    title = _clip(job.get("name") if isinstance(job.get("name"), str) else None)
+    company_raw = job.get("careerPageName") or page_props.get("subdomain")
+    company = (
+        _clip(str(company_raw).replace("-", " ").title(), max_len=120)
+        if isinstance(company_raw, str) and company_raw.strip()
+        else None
+    )
+
+    city = _clip(job.get("addressCity") if isinstance(job.get("addressCity"), str) else None)
+    state_short = _clip(
+        job.get("addressStateShortName")
+        if isinstance(job.get("addressStateShortName"), str)
+        else None
+    )
+    state = _clip(job.get("addressState") if isinstance(job.get("addressState"), str) else None)
+    country = _clip(
+        job.get("addressCountry") if isinstance(job.get("addressCountry"), str) else None
+    )
+
+    location: str | None = None
+    if city and state_short:
+        location = _clip(f"{city} - {state_short}", max_len=255)
+    elif city and state:
+        location = _clip(f"{city}, {state}", max_len=255)
+    elif city:
+        location = city
+    elif state or country:
+        location = _clip(", ".join(p for p in (state, country) if p), max_len=255)
+    elif job.get("isRemoteWork"):
+        location = "Remote"
+
+    return title, company, location
 
 
 def extract_from_html(
@@ -386,6 +578,11 @@ def extract_from_html(
     """Extract job metadata and clean description text via JSON-LD, trafilatura, and BS4."""
     soup = BeautifulSoup(html, "html.parser")
     title, company, location, description = _extract_json_ld_job(soup)
+    md_title, md_company, md_location = _extract_microdata_job(soup)
+    nd_title, nd_company, nd_location = _extract_next_data_job(soup)
+    title = title or md_title or nd_title
+    company = company or md_company or nd_company
+    location = location or md_location or nd_location
 
     if not description or len(description) < 120:
         trafilatura_text = trafilatura.extract(
@@ -419,7 +616,28 @@ def extract_from_html(
     if not company:
         og_site = soup.find("meta", attrs={"property": "og:site_name"})
         if og_site and og_site.get("content"):
-            company = _clip(str(og_site["content"]))
+            candidate_site = _clip(str(og_site["content"]))
+            if candidate_site and (not title or candidate_site.lower() != title.lower()):
+                company = candidate_site
+    if not company:
+        company = _extract_icon_adjacent_value(soup, _COMPANY_ICON_LIGATURES)
+    if not company and soup.title and soup.title.string:
+        match = _TITLE_COMPANY_RE.search(soup.title.string)
+        if match:
+            candidate = _clip(match.group(1), max_len=120)
+            if candidate and candidate.lower() not in {"linkedin", "indeed", "glassdoor", "gupy"}:
+                company = candidate
+
+    if not location and description:
+        loc_match = _PREFERRED_LOCATIONS_RE.search(description)
+        if loc_match:
+            location = _clip(loc_match.group(1), max_len=255)
+    if not location:
+        location = _extract_icon_adjacent_value(
+            soup,
+            _LOCATION_ICON_LIGATURES,
+            is_location=True,
+        )
 
     return ExtractedJobData(
         title=title,

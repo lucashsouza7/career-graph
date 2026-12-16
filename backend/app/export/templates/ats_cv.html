@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="{{ lang_code }}">
+<head>
+  <meta charset="utf-8" />
+  <title>{{ cv.full_name }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 15mm 16mm 15mm 16mm;
+    }
+
+    body {
+      font-family: "DejaVu Sans", sans-serif;
+      font-size: 9.5pt;
+      line-height: 1.42;
+      color: #111827;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      margin-bottom: 10pt;
+      border-bottom: 1.2pt solid #1f2937;
+      padding-bottom: 6pt;
+    }
+
+    h1 {
+      font-size: 16pt;
+      font-weight: 700;
+      margin: 0 0 2pt 0;
+      color: #0f172a;
+    }
+
+    .headline {
+      font-size: 10.5pt;
+      font-weight: 600;
+      color: #334155;
+      margin: 0 0 3pt 0;
+    }
+
+    .contact {
+      font-size: 8.8pt;
+      color: #475569;
+      margin: 0;
+    }
+
+    section {
+      margin-top: 9pt;
+    }
+
+    h2 {
+      font-size: 10.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4pt;
+      color: #0f172a;
+      border-bottom: 0.75pt solid #cbd5e1;
+      padding-bottom: 2pt;
+      margin: 0 0 5pt 0;
+    }
+
+    p {
+      margin: 0 0 4pt 0;
+    }
+
+    .entry {
+      margin-bottom: 7pt;
+    }
+
+    .entry-title {
+      font-size: 9.8pt;
+      font-weight: 700;
+      color: #111827;
+      margin: 0;
+    }
+
+    .entry-meta {
+      font-size: 8.8pt;
+      color: #475569;
+      margin: 1pt 0 3pt 0;
+    }
+
+    ul {
+      margin: 2pt 0 0 0;
+      padding-left: 15pt;
+    }
+
+    li {
+      margin-bottom: 2.5pt;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{ cv.full_name }}</h1>
+    {% if cv.headline %}
+    <p class="headline">{{ cv.headline }}</p>
+    {% endif %}
+    {% if cv.contact_line %}
+    <p class="contact">{{ cv.contact_line }}</p>
+    {% endif %}
+  </header>
+
+  {% if cv.summary %}
+  <section>
+    <h2>{{ headings.summary }}</h2>
+    <p>{{ cv.summary }}</p>
+  </section>
+  {% endif %}
+
+  {% if cv.skills %}
+  <section>
+    <h2>{{ headings.skills }}</h2>
+    <p>{{ cv.skills | join(", ") }}</p>
+  </section>
+  {% endif %}
+
+  {% if cv.experiences %}
+  <section>
+    <h2>{{ headings.experience }}</h2>
+    {% for exp in cv.experiences %}
+    <div class="entry">
+      <p class="entry-title">{{ exp.role }} — {{ exp.company }}</p>
+      {% if exp.period or exp.location %}
+      <p class="entry-meta">
+        {{ exp.period }}{% if exp.period and exp.location %} | {% endif %}{{ exp.location }}
+      </p>
+      {% endif %}
+      {% if exp.bullets %}
+      <ul>
+        {% for bullet in exp.bullets %}
+        <li>{{ bullet }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if cv.education %}
+  <section>
+    <h2>{{ headings.education }}</h2>
+    {% for edu in cv.education %}
+    <div class="entry">
+      <p class="entry-title">{{ edu.degree }} — {{ edu.institution }}</p>
+      {% if edu.period %}
+      <p class="entry-meta">{{ edu.period }}</p>
+      {% endif %}
+      {% if edu.details %}
+      <p>{{ edu.details }}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if cv.certifications %}
+  <section>
+    <h2>{{ headings.certifications }}</h2>
+    <ul>
+      {% for cert in cv.certifications %}
+      <li>{{ cert }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if cv.languages %}
+  <section>
+    <h2>{{ headings.languages }}</h2>
+    <p>{{ cv.languages | join(", ") }}</p>
+  </section>
+  {% endif %}
+</body>
+</html>

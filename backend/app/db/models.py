@@ -315,3 +315,60 @@ class JobPosting(Base):
         default=_utc_now,
         onupdate=_utc_now,
     )
+
+
+class TailorRun(Base):
+    """Persisted single-job LangGraph tailoring run (Agents 1-4) and ATS-safe exports."""
+
+    __tablename__ = "tailor_runs"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("job_postings.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    base_cv_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("base_cvs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    thread_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="running", index=True)
+    tailoring_level: Mapped[str] = mapped_column(String(32), nullable=False, default="balanced")
+    target_language: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
+    ats_platform: Mapped[str] = mapped_column(String(64), nullable=False, default="generic")
+    analyst_output: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    structured_cv: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    recruiter_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    anti_hallucination_passed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    hallucination_issues: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    revision_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    recruiter_feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
+    changes_summary: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    parser_audit_passed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parser_audit_issues: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    parser_extracted_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    parser_word_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    parser_page_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    export_filename_stem: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    pdf_bytes: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    docx_bytes: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    markdown_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    agent_execution_meta: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+    )
+    error_message: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    correlation_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )

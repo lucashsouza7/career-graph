@@ -12,6 +12,7 @@ import httpx
 
 from app.ingestion.adapters import (
     ExtractedJobData,
+    detect_embedded_ats_job_urls,
     detect_ethical_block,
     extract_from_html,
     try_fetch_public_ats_api,
@@ -232,6 +233,23 @@ async def ingest_job_url(
             company_override=company_override,
             location_override=location_override,
         )
+
+    for embedded_ats_url in detect_embedded_ats_job_urls(resolved_url, html_text):
+        embedded_data = await try_fetch_public_ats_api(embedded_ats_url, client=client)
+        if (
+            embedded_data is not None
+            and embedded_data.description_text
+            and len(embedded_data.description_text) >= MIN_MEANINGFUL_TEXT_CHARS
+        ):
+            return _build_ingested_result(
+                source_url=url.strip(),
+                resolved_url=resolved_url,
+                extracted=embedded_data,
+                html=html_text,
+                title_override=title_override,
+                company_override=company_override,
+                location_override=location_override,
+            )
 
     l1_extracted = extract_from_html(html_text, resolved_url, layer="layer1_html")
     if (
