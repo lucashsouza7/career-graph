@@ -54,6 +54,19 @@ jobs:
         if: steps.check_backend.outputs.exists == 'true'
         uses: astral-sh/setup-uv@v5
 
+      - name: Install WeasyPrint system libraries
+        if: steps.check_backend.outputs.exists == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpango-1.0-0 \
+            libpangoft2-1.0-0 \
+            libpangocairo-1.0-0 \
+            libgdk-pixbuf-2.0-0 \
+            libffi-dev \
+            shared-mime-info \
+            fonts-dejavu-core
+
       - name: Install backend dependencies
         if: steps.check_backend.outputs.exists == 'true'
         working-directory: backend
@@ -126,3 +139,26 @@ jobs:
         if: steps.check_frontend.outputs.exists == 'true'
         working-directory: frontend
         run: pnpm audit --audit-level=high
+
+  extension:
+    name: Browser Extension (Manifest V3 Security Check)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Manifest V3 least-privilege policy
+        run: |
+          python3 -c '
+          import json, pathlib
+          p = pathlib.Path("extension/manifest.json")
+          assert p.exists(), "extension/manifest.json missing"
+          m = json.loads(p.read_text(encoding="utf-8"))
+          assert m.get("manifest_version") == 3, "Must be Manifest V3"
+          perms = set(m.get("permissions", []))
+          assert perms <= {"activeTab", "scripting"}, f"Excessive permissions: {perms}"
+          hosts = set(m.get("host_permissions", []))
+          allowed_hosts = {"http://localhost:3000/*", "http://127.0.0.1:3000/*"}
+          assert hosts and hosts <= allowed_hosts, f"Non-localhost host_permissions: {hosts}"
+          print("Manifest V3 least-privilege check passed.")
+          '
