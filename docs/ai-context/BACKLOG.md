@@ -5,7 +5,6 @@
 ## Up Next (Prioritized Queue)
 | ID | Priority | Title & User Value (Humanized) | Depends On | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| BL-001 | P0 | **One-Command Docker Stack, Healthchecks & Structured Logging:** Run `docker compose up --build` on macOS, Windows, or Linux to start PostgreSQL (`pgvector`), FastAPI, Next.js, and Arize Phoenix with zero `.env` setup, health endpoints, and redacted JSON logs with `correlation_id`. | — | IN_PROGRESS |
 | BL-002 | P0 | **Encrypted Local Vault, Multi-LLM Factory & Key Pool:** Save API keys for Gemini, OpenAI, Claude, GitHub Models/Azure OpenAI, or Ollama with AES-256-GCM encryption, mask keys in UI/logs, route models per agent, and auto-failover per `(key, model)` with reset on each new batch. | BL-001 | READY |
 | BL-003 | P0 | **Onboarding Wizard, Base CV Upload & Agent 0 (Knowledge Curator):** Guide first-time setup in the browser, index the base CV with local multilingual embeddings, run Agent 0's gap interview, and flag conflicting facts for user confirmation before updating RAG memory. | BL-002 | READY |
 | BL-004 | P0 | **3-Layer Job URL Ingestion, ATS Detector & Ethical Fallback:** Resolve external redirects, fetch public ATS APIs or JS-rendered pages, identify ATS rules (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn) and target CV language, and pause for manual text paste when login or anti-bot walls appear. | BL-001 | READY |
@@ -19,3 +18,4 @@
 ## Completed (Moved to DELIVERIES.md)
 | ID | Sprint | Summary |
 | :--- | :--- | :--- |
+| BL-001 | Sprint 01 | One-command multi-arch Docker Compose stack (`pgvector:pg16`, FastAPI, Next.js Status UI, Arize Phoenix), health/readiness endpoints, Alembic `pgvector` baseline, and redacted structured JSON logging with `correlation_id`. |

@@ -7,7 +7,10 @@
 - **Target Users:** Job seekers running self-hosted local workflows on macOS, Windows, or Linux, plus technical reviewers inspecting an open-source multi-agent AI engineering portfolio.
 
 ## Current Shipped Capabilities
-- *(Stage 00 Bootstrap only — no application code shipped yet.)*
+- `docker-compose.yml` (`BL-001`): One-command cross-platform local stack (`db` with `pgvector:pg16`, `backend` FastAPI, `frontend` Next.js, `phoenix` Arize Phoenix) with zero `.env` setup and container healthchecks.
+- `backend/app/api/health.py` (`BL-001`): Liveness (`GET /api/v1/health`) and readiness (`GET /api/v1/health/ready`) endpoints verifying PostgreSQL connectivity and `pgvector` extension version, with Alembic baseline migration `0001_enable_pgvector.py`.
+- `backend/app/observability/` & `frontend/src/lib/logger.ts` (`BL-001`): Single-line structured JSON logging to `stdout`/`stderr` (`timestamp`, `level`, `service`, `event`, `correlation_id`), end-to-end `X-Correlation-ID` propagation, secret/PII redaction, sanitized `500` errors, and OpenTelemetry OTLP trace export to local Arize Phoenix.
+- `frontend/src/components/status-dashboard.tsx` (`BL-001`): System Status landing page (`http://localhost:3000`) displaying live backend, PostgreSQL, `pgvector`, correlation ID, and Phoenix trace link via internal proxy `GET /api/health`.
 
 ## Core Business Rules & Invariants
 1. **Zero Fabrication (Anti-Hallucination):** Agent 2 may only use facts grounded in Base CV + RAG memory + user HITL answers. Agent 3 must reject any invented skill, metric, or experience.

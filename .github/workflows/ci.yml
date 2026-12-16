@@ -103,13 +103,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Install frontend dependencies
         if: steps.check_frontend.outputs.exists == 'true'
         working-directory: frontend
-        run: pnpm install --frozen-lockfile
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm install --frozen-lockfile
+          else
+            pnpm install
+          fi
 
       - name: Run lint, typecheck, and tests
         if: steps.check_frontend.outputs.exists == 'true'
