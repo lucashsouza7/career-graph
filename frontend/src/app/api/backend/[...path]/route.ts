@@ -4,7 +4,7 @@ import { logEvent, resolveCorrelationId } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 const DEFAULT_BACKEND_URL = "http://backend:8000";
-const REQUEST_TIMEOUT_MS = 90_000;
+const REQUEST_TIMEOUT_MS = 240_000;
 
 const ALLOWED_PREFIXES = [
   "api/v1/health",
@@ -13,6 +13,7 @@ const ALLOWED_PREFIXES = [
   "api/v1/onboarding",
   "api/v1/rag",
   "api/v1/jobs",
+  "api/v1/tailor",
 ] as const;
 const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
 
@@ -85,7 +86,7 @@ async function proxyRequest(
 
   try {
     const headers: Record<string, string> = {
-      Accept: "application/json",
+      Accept: request.headers.get("accept") || "application/json",
       "X-Correlation-ID": correlationId,
     };
 
@@ -132,6 +133,43 @@ async function proxyRequest(
           "X-Correlation-ID": upstreamCorrelationId,
           "Cache-Control": "no-store",
         },
+      });
+    }
+
+    const upstreamContentType = (
+      upstream.headers.get("content-type") || ""
+    ).toLowerCase();
+    const upstreamDisposition = (
+      upstream.headers.get("content-disposition") || ""
+    ).toLowerCase();
+    const isFileDownload =
+      upstreamDisposition.includes("attachment") ||
+      upstreamContentType.startsWith("application/pdf") ||
+      upstreamContentType.startsWith(
+        "application/vnd.openxmlformats-officedocument",
+      ) ||
+      upstreamContentType.startsWith("text/markdown");
+
+    if (isFileDownload) {
+      const buffer = await upstream.arrayBuffer();
+      const responseHeaders = new Headers({
+        "X-Correlation-ID": upstreamCorrelationId,
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options":
+          upstream.headers.get("x-content-type-options") || "nosniff",
+      });
+      const rawContentType = upstream.headers.get("content-type");
+      if (rawContentType) {
+        responseHeaders.set("Content-Type", rawContentType);
+      }
+      const rawDisposition = upstream.headers.get("content-disposition");
+      if (rawDisposition) {
+        responseHeaders.set("Content-Disposition", rawDisposition);
+      }
+
+      return new NextResponse(buffer, {
+        status: upstream.status,
+        headers: responseHeaders,
       });
     }
 
