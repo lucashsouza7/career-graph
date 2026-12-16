@@ -282,3 +282,36 @@ class FactConflict(Base):
     )
 
     existing_fact: Mapped[RagFact] = relationship(lazy="selectin")
+
+
+class JobPosting(Base):
+    """Ingested job posting with ATS platform rules and language detection metadata."""
+
+    __tablename__ = "job_postings"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    resolved_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    ats_platform: Mapped[str] = mapped_column(String(64), nullable=False, default="generic")
+    ats_rules: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    title: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    company: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    description_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    job_language: Mapped[str] = mapped_column(String(16), nullable=False, default="unknown")
+    target_cv_language: Mapped[str] = mapped_column(String(16), nullable=False, default="unknown")
+    language_override_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    ingestion_layer: Mapped[str] = mapped_column(String(32), nullable=False, default="layer1_html")
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="ingested", index=True)
+    block_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+        onupdate=_utc_now,
+    )

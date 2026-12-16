@@ -6,7 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HF_HOME=/data/models/hf \
     HF_HUB_CACHE=/data/models/hf/hub \
     HF_XET_CACHE=/data/models/hf/xet \
-    XDG_CACHE_HOME=/data/models/.cache
+    XDG_CACHE_HOME=/data/models/.cache \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 WORKDIR /app
 
@@ -14,7 +15,12 @@ WORKDIR /app
 COPY --from=ghcr.io/astral-sh/uv:0.6.14 /uv /usr/local/bin/uv
 
 COPY pyproject.toml ./
-RUN uv pip install --no-cache .
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && uv pip install --no-cache . \
+    && playwright install --with-deps chromium \
+    && chmod -R a+rX /ms-playwright \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY alembic.ini ./
 COPY alembic ./alembic
