@@ -2,7 +2,11 @@ FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    UV_SYSTEM_PYTHON=1
+    UV_SYSTEM_PYTHON=1 \
+    HF_HOME=/data/models/hf \
+    HF_HUB_CACHE=/data/models/hf/hub \
+    HF_XET_CACHE=/data/models/hf/xet \
+    XDG_CACHE_HOME=/data/models/.cache
 
 WORKDIR /app
 
@@ -16,10 +20,10 @@ COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
 
-RUN groupadd --system appgroup && useradd --system --gid appgroup appuser \
-    && mkdir -p /data/secrets \
-    && chown -R appuser:appgroup /app /data/secrets \
-    && chmod 700 /data/secrets
+RUN groupadd --system appgroup && useradd --system --create-home --gid appgroup appuser \
+    && mkdir -p /data/secrets /data/models/hf /data/models/.cache /home/appuser/.cache \
+    && chown -R appuser:appgroup /app /data/secrets /data/models /home/appuser \
+    && chmod 700 /data/secrets /data/models
 
 USER appuser
 
