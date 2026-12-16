@@ -4,7 +4,7 @@
 
 O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos para cada vaga e testa a leitura real de parsers ATS.
 
-> **Status do Projeto:** Sprint 03 concluída (`BL-001`, `BL-002`, `BL-003`, `BL-003b`). A stack Docker Compose, healthchecks de PostgreSQL + `pgvector`, logs estruturados em JSON, cofre local criptografado AES-256-GCM / Argon2id, Multi-LLM Provider Factory, failover do Key Pool com fallback opcional para Ollama local, tela `/settings` e o wizard `/onboarding` em 4 passos (upload de CV Base, indexação RAG multilíngue local, entrevista do Agente 0 e resolução de conflitos) já estão funcionando. Próximo passo: Ingestão de Links de Vagas em 3 Camadas e Detector de ATS (`BL-004`).
+> **Status do Projeto:** Sprint 04 concluída (`BL-001` a `BL-004`). A stack Docker Compose, healthchecks de PostgreSQL + `pgvector`, logs estruturados em JSON, cofre local criptografado AES-256-GCM / Argon2id, Multi-LLM Provider Factory, failover do Key Pool com fallback opcional para Ollama local, tela `/settings`, wizard `/onboarding` em 4 passos (upload de CV Base, indexação RAG multilíngue local, entrevista do Agente 0 e resolução de conflitos) e a tela `/jobs` de Ingestão Ética de Vagas em 3 Camadas e Detector de ATS já estão funcionando. Próximo passo: Pipeline LangGraph (Agentes 1–4) & Exportação ATS-Safe (`BL-005`) + Extensão Local de 1 Clique (`BL-005b`).
 
 ## O que o projeto faz
 - **Lê links de vagas de forma ética:** Resolve redirecionamentos externos, consulta APIs públicas de ATS ou renderiza páginas JS, identifica a plataforma ATS (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn) e o idioma alvo do currículo. Quando o site exige login ou bloqueia bots, pausa a vaga para você colar o texto manualmente.
@@ -22,7 +22,7 @@ O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos 
 - **Backend:** FastAPI (Python 3.11+), LangChain, LangGraph, SQLAlchemy (async), Alembic, SSE
 - **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS, shadcn/ui (EN / PT-BR)
 - **Banco e RAG:** PostgreSQL 16 + `pgvector`, `fastembed` (embeddings multilíngues locais em ONNX Runtime)
-- **Ingestão e Exportação:** `httpx`, `trafilatura`, `crawl4ai`, `playwright`, `WeasyPrint`, `python-docx`, `pdfplumber`
+- **Ingestão e Exportação:** `httpx`, `beautifulsoup4`, `trafilatura`, `playwright`, `langdetect`, `WeasyPrint`, `python-docx`, `pdfplumber`
 - **Observabilidade:** Logs estruturados em JSON (`stdout`/`stderr` com `correlation_id` e redação de segredos/PII) + Arize Phoenix (traces via OpenTelemetry)
 - **Execução:** Docker Compose multi-arquitetura (`linux/amd64` e `linux/arm64` para macOS, Windows e Linux)
 
@@ -36,6 +36,7 @@ docker compose up --build
 ```
 - Interface Web (System Status): `http://localhost:3000`
 - Onboarding Wizard (CV Base & Agente 0): `http://localhost:3000/onboarding`
+- Ingestão de Vagas & Detector de ATS: `http://localhost:3000/jobs`
 - Configurações de LLM & Cofre: `http://localhost:3000/settings`
 - API de Prontidão (Readiness): `http://localhost:8000/api/v1/health/ready`
 - Traces no Arize Phoenix: `http://localhost:6006`

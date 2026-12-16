@@ -4,7 +4,7 @@
 
 CareerGraph is a local-first, open-source multi-agent application that tailors resumes to specific job postings while checking real ATS parser output.
 
-> **Project Status:** Sprint 03 complete (`BL-001`, `BL-002`, `BL-003`, `BL-003b`). The Docker Compose stack, PostgreSQL + `pgvector` readiness checks, structured JSON logging, encrypted AES-256-GCM / Argon2id local vault, Multi-LLM Provider Factory, Key Pool failover with optional local Ollama fallback, `/settings` UI, and the 4-step `/onboarding` wizard (Base CV upload, local multilingual RAG indexing, Agent 0 gap interview, and conflict resolution) are live. Next up: 3-Layer Job URL Ingestion & ATS Detector (`BL-004`).
+> **Project Status:** Sprint 04 complete (`BL-001` through `BL-004`). The Docker Compose stack, PostgreSQL + `pgvector` readiness checks, structured JSON logging, encrypted AES-256-GCM / Argon2id local vault, Multi-LLM Provider Factory, Key Pool failover with optional local Ollama fallback, `/settings` UI, 4-step `/onboarding` wizard (Base CV upload, local multilingual RAG indexing, Agent 0 gap interview, conflict resolution), and `/jobs` 3-layer ethical Job URL Ingestion & ATS Inspector are live. Next up: LangGraph Pipeline (Agents 1–4) & ATS-Safe Export (`BL-005`) + 1-Click Local Browser Extension (`BL-005b`).
 
 ## What It Does
 - **Reads job links ethically:** Resolves external redirects, fetches public ATS APIs or JS-rendered pages, detects the ATS platform (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn) and target CV language, and pauses for manual paste when a site requires login or blocks bots.
@@ -22,7 +22,7 @@ CareerGraph is a local-first, open-source multi-agent application that tailors r
 - **Backend:** FastAPI (Python 3.11+), LangChain, LangGraph, SQLAlchemy (async), Alembic, SSE
 - **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS, shadcn/ui (EN / PT-BR)
 - **Database & RAG:** PostgreSQL 16 + `pgvector`, `fastembed` (ONNX Runtime local multilingual embeddings)
-- **Ingestion & Export:** `httpx`, `trafilatura`, `crawl4ai`, `playwright`, `WeasyPrint`, `python-docx`, `pdfplumber`
+- **Ingestion & Export:** `httpx`, `beautifulsoup4`, `trafilatura`, `playwright`, `langdetect`, `WeasyPrint`, `python-docx`, `pdfplumber`
 - **Observability:** Structured JSON logs (`stdout`/`stderr` with `correlation_id` and secret/PII redaction) + Arize Phoenix (OpenTelemetry traces)
 - **Runtime:** Multi-arch Docker Compose (`linux/amd64` and `linux/arm64` for macOS, Windows, and Linux)
 
@@ -36,6 +36,7 @@ docker compose up --build
 ```
 - Web UI (System Status): `http://localhost:3000`
 - Onboarding Wizard (Base CV & Agent 0): `http://localhost:3000/onboarding`
+- Job Ingestion & ATS Inspector: `http://localhost:3000/jobs`
 - LLM & Vault Settings: `http://localhost:3000/settings`
 - Backend Readiness API: `http://localhost:8000/api/v1/health/ready`
 - Arize Phoenix traces: `http://localhost:6006`
