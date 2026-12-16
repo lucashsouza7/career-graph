@@ -1,0 +1,29 @@
+# Security & Compliance Baseline (AI-First)
+> Updated whenever auth, secrets, data handling, or CI security controls change.
+
+## Secrets & Credentials Model
+- **Storage:** Zero `.env` files for end users. All LLM API keys are encrypted in the backend using **AES-256-GCM** (or `cryptography.fernet`) before persisting to PostgreSQL.
+- **Master Key Protection:**
+  - *Default mode:* Auto-generated strong master key stored in a Docker named volume (`/data/secrets/master.key`, mode `0600`), isolated from the database and cross-platform safe (macOS/Windows/Linux).
+  - *Hardened mode (optional via UI):* User-defined passphrase derived via **Argon2id** (`argon2-cffi`) so disk/DB access alone cannot decrypt keys.
+- **API Masking:** Saved API keys are never returned in plaintext by REST endpoints (UI receives masked values only, e.g. `AIza••••••••9f2K`).
+- **Redaction:** Central sanitization middleware strips API keys, passwords, tokens, and raw PII (full CV text, personal contact info, raw RAG facts) from structured JSON logs and Arize Phoenix OpenTelemetry traces. API error handlers never return raw stack traces.
+
+## Auth & Access Control
+- **Boundary:** Strictly local-first, single-user self-hosted runtime (`localhost`). No external telemetry or cloud sync of resumes, RAG facts, or API keys.
+- **Third-Party Portals:** CareerGraph never requests, stores, or automates user credentials for job boards (LinkedIn, Indeed, Glassdoor, etc.).
+
+## Threat Surface & Controls
+| Surface | Risk | Mitigation |
+| :--- | :--- | :--- |
+| URL Ingestion (Layer 0–2) | SSRF against internal Docker/host services (`db`, `phoenix`, `169.254.169.254`, `localhost`) | Strict URL scheme allowlist (`http`/`https`), DNS resolution check blocking private/loopback/link-local IPs, redirect hop limit, and request timeouts. |
+| Scraped Job Descriptions | Prompt injection embedded in untrusted job postings | Delimit untrusted job text as data in prompts, enforce Pydantic structured outputs, and require Agent 3 ground-truth verification against Base CV + RAG. |
+| Base CV Upload (PDF/DOCX/MD) | Oversized payloads, malformed archives (zip bombs), path traversal | Enforce file size/MIME/extension allowlists, sanitize filenames, parse in memory/isolated temp dir. |
+| HTML/CSS -> PDF (`WeasyPrint`) | SSRF or local file inclusion via crafted HTML/CSS | Disable external URL fetchers in WeasyPrint and render strictly from trusted Jinja2 templates with auto-escaping enabled. |
+| Local Vault, Logs & Traces | Secret, PII, or stack trace leakage in logs, API responses, or Phoenix traces | Enforce structured JSON logging with central redaction filter (no API keys, tokens, or raw PII), ban stray `print`/`console.log`, and return sanitized error messages in API responses. |
+| Third-Party Scraping | ToS violations, account bans, CAPTCHA circumvention | Respect login/anti-bot walls by pausing that job via HITL for manual paste; never automate logins or bypass CAPTCHAs. |
+
+## Active Free Security Checks (CI / Local)
+- [x] Secret scan (`gitleaks` in `.github/workflows/ci.yml`)
+- [x] Dependency audit (`pip-audit` for Python + `pnpm audit` for Frontend in CI when manifests exist)
+- [ ] Branch protection on `main` (human-only merge — PO to enable on GitHub repo settings)

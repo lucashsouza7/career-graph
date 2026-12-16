@@ -1,0 +1,45 @@
+[English](./README.md) | [Português](./README.pt-BR.md)
+
+# CareerGraph
+
+CareerGraph is a local-first, open-source multi-agent application that tailors resumes to specific job postings while checking real ATS parser output.
+
+> **Project Status:** Bootstrap complete (`Stage 00`). Architecture docs, AI context memory, CI, and the initial backlog are in place. Implementation starts in Sprint 1.
+
+## What It Does
+- **Reads job links ethically:** Resolves external redirects, fetches public ATS APIs or JS-rendered pages, detects the ATS platform (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn) and target CV language, and pauses for manual paste when a site requires login or blocks bots.
+- **Asks once, remembers across jobs:** Stores atomic career facts in a local cross-lingual `pgvector` knowledge base using free local embeddings (`intfloat/multilingual-e5-base` or `BAAI/bge-m3`). Novel gaps trigger a Human-in-the-Loop (HITL) prompt, and conflicting facts are flagged for confirmation.
+- **Runs five specialized LangGraph agents:**
+  1. **Agent 0 — Knowledge Curator:** Interviews you during onboarding and keeps RAG facts consistent.
+  2. **Agent 1 — Job Analyst:** Extracts requirements, detects target language, and checks RAG before asking new questions.
+  3. **Agent 2 — CV Writer:** Tailors structured CV content strictly from verified facts.
+  4. **Agent 3 — Recruiter & ATS Evaluator:** Scores alignment, enforces zero fabrication, and requests revisions when needed.
+  5. **Agent 4 — AI-First Auditor:** Runs `pdfplumber` round-trip extraction on the final file so you can compare the visual PDF against the raw text a parser reads.
+- **Works with multiple LLM providers and key pools:** Supports Google Gemini, OpenAI, Anthropic Claude, GitHub Models / Azure OpenAI, and local Ollama. Multiple keys per provider rotate automatically per `(key, model)` on quota or rate limits, and reset when you start a new batch.
+- **Runs locally with zero `.env` setup:** API keys are entered in the browser and encrypted at rest with AES-256-GCM inside a local Docker volume (with an optional Argon2id passphrase). Resumes, RAG facts, and keys stay on your machine.
+
+## Tech Stack (100% Open-Source)
+- **Backend:** FastAPI (Python 3.11+), LangChain, LangGraph, SQLAlchemy (async), Alembic, SSE
+- **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS, shadcn/ui (EN / PT-BR)
+- **Database & RAG:** PostgreSQL 16 + `pgvector`, `sentence-transformers`
+- **Ingestion & Export:** `httpx`, `trafilatura`, `crawl4ai`, `playwright`, `WeasyPrint`, `python-docx`, `pdfplumber`
+- **Observability:** Structured JSON logs (`stdout`/`stderr` with `correlation_id` and secret/PII redaction) + Arize Phoenix (OpenTelemetry traces)
+- **Runtime:** Multi-arch Docker Compose (`linux/amd64` and `linux/arm64` for macOS, Windows, and Linux)
+
+## Planned Local Run (Coming in Sprint 1)
+```bash
+git clone https://github.com/<your-username>/career-graph.git
+cd career-graph
+docker compose up --build
+```
+- Web UI: `http://localhost:3000`
+- Arize Phoenix traces: `http://localhost:6006`
+- Live application logs: `docker compose logs -f backend frontend`
+
+## Project Documentation
+- [Product Source of Truth](./docs/ai-context/PRODUCT.md)
+- [Architecture Map](./docs/ai-context/ARCHITECTURE.md)
+- [Security Baseline](./docs/ai-context/SECURITY.md)
+- [Product Backlog](./docs/ai-context/BACKLOG.md)
+- [Foundational Spec — Overview & Architecture (PT-BR)](./docs/01-visao-geral-e-arquitetura.md)
+- [Foundational Spec — Agent Flow, Scraping & Multi-LLM (PT-BR)](./docs/02-fluxo-agentes-e-extracao-vagas.md)

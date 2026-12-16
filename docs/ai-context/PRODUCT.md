@@ -1,0 +1,28 @@
+# Product Source of Truth (AI-First)
+> Keep current only. Replace obsolete rules instead of appending dead history.
+
+## Value Proposition
+- **Problem:** Job seekers lose interviews to ATS keyword mismatches, wrong CV language, parser-breaking layouts, and repetitive manual tailoring per application.
+- **Solution:** Open-source, local-first full-stack multi-agent app (FastAPI + Next.js + LangGraph) that ingests job URLs, detects ATS rules and target language, queries an evolving cross-lingual RAG knowledge base, runs 5 specialized agents, and outputs parser-verified PDF/DOCX/MD resumes.
+- **Target Users:** Job seekers running self-hosted local workflows on macOS, Windows, or Linux, plus technical reviewers inspecting an open-source multi-agent AI engineering portfolio.
+
+## Current Shipped Capabilities
+- *(Stage 00 Bootstrap only — no application code shipped yet.)*
+
+## Core Business Rules & Invariants
+1. **Zero Fabrication (Anti-Hallucination):** Agent 2 may only use facts grounded in Base CV + RAG memory + user HITL answers. Agent 3 must reject any invented skill, metric, or experience.
+2. **Ask Once, Remember Forever (RAG):** Agent 1 queries cross-lingual `pgvector` RAG before asking the user. Novel answers are persisted as atomic facts; conflicting facts trigger Agent 0 HITL resolution (keep old, replace, or keep both with distinct context).
+3. **Linear Batch Execution:** Multi-job batches execute sequentially (Job 1 -> Job 2 -> ... -> Job N) to avoid burst rate limits, let RAG learned on Job K benefit Job K+1, and keep Key Pool state deterministic.
+4. **Per-`(key_id, model_name)` Key Pool & Batch Reset:** Exhausted/rate-limited keys are skipped across all agents and jobs within a batch for that specific model only; starting a new batch resets transient key states automatically.
+5. **Zero `.env` End-User Setup:** All LLM providers, API keys, and agent routing preferences are configured via the Web UI and encrypted locally at rest.
+6. **Ethical Job Ingestion:** Never request, store, or automate third-party portal credentials; never bypass CAPTCHAs or anti-bot walls. Pause that job via HITL for manual text paste instead.
+7. **Target Language Resolution:** Detect CV language from job description and explicit instructions (e.g., PT job requesting EN CV).
+8. **ATS-Safe Round-Trip Verification:** Agent 4 validates final PDF/DOCX text extraction with `pdfplumber` and exposes side-by-side Human vs. Machine output.
+9. **100% English Engineering / Bilingual UI:** All code, identifiers, DB schemas, endpoints, commits, logs, and internal docs are English; Web UI supports EN and PT-BR via i18n.
+
+## Explicit Non-Goals
+- No hosted multi-tenant SaaS or cloud credential storage.
+- No third-party account login automation (LinkedIn, Indeed, Glassdoor, etc.) or CAPTCHA/anti-bot bypassing.
+- No unofficial GitHub Copilot IDE API workarounds (use official GitHub Models / Azure OpenAI instead).
+- No manual `.env` file requirement for end users.
+- No fabricated resume content, regardless of tailoring level (Conservative / Balanced / Aggressive).

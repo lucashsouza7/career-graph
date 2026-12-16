@@ -1,0 +1,21 @@
+# Product Backlog (PO-Approved Only)
+> Governance: Only items explicitly approved and prioritized by the Product Owner belong here.
+> Writing Rule: Descriptions must pass the `humanizer` skill.
+
+## Up Next (Prioritized Queue)
+| ID | Priority | Title & User Value (Humanized) | Depends On | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| BL-001 | P0 | **One-Command Docker Stack, Healthchecks & Structured Logging:** Run `docker compose up --build` on macOS, Windows, or Linux to start PostgreSQL (`pgvector`), FastAPI, Next.js, and Arize Phoenix with zero `.env` setup, health endpoints, and redacted JSON logs with `correlation_id`. | — | IN_PROGRESS |
+| BL-002 | P0 | **Encrypted Local Vault, Multi-LLM Factory & Key Pool:** Save API keys for Gemini, OpenAI, Claude, GitHub Models/Azure OpenAI, or Ollama with AES-256-GCM encryption, mask keys in UI/logs, route models per agent, and auto-failover per `(key, model)` with reset on each new batch. | BL-001 | READY |
+| BL-003 | P0 | **Onboarding Wizard, Base CV Upload & Agent 0 (Knowledge Curator):** Guide first-time setup in the browser, index the base CV with local multilingual embeddings, run Agent 0's gap interview, and flag conflicting facts for user confirmation before updating RAG memory. | BL-002 | READY |
+| BL-004 | P0 | **3-Layer Job URL Ingestion, ATS Detector & Ethical Fallback:** Resolve external redirects, fetch public ATS APIs or JS-rendered pages, identify ATS rules (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn) and target CV language, and pause for manual text paste when login or anti-bot walls appear. | BL-001 | READY |
+| BL-005 | P0 | **LangGraph Pipeline (Agents 1–4) & ATS-Safe Export:** Orchestrate Job Analyst, CV Writer, Recruiter (with strict anti-hallucination check and revision loop), and AI-First Parser Auditor (`pdfplumber` round-trip check) to export PDF, DOCX, and Markdown files with standardized filenames. | BL-003, BL-004 | READY |
+| BL-006 | P1 | **Linear Batch Queue, Live SSE Timeline & HITL Cards:** Submit 1 to N job links processed one by one so RAG facts carry forward between jobs, showing global and per-job progress bars via SSE and inline cards for novel questions, RAG conflicts, or manual job paste. | BL-005 | READY |
+| BL-007 | P1 | **Delivery Panel, Explainable Diff & Cover Letter:** Inspect the recruiter scorecard, read a "What Changed and Why" diff, compare the rendered PDF side by side against raw parser text ("Human vs. Machine"), download files, and generate a cover letter or recruiter message in one click. | BL-006 | READY |
+| BL-008 | P1 | **RAG Memory Manager, JSON Backup & Key Health Panel:** Browse, edit, or delete stored RAG facts, export/import personal profile and RAG data as JSON, check live key health per provider and model, reset/test keys manually, and jump straight to Arize Phoenix traces. | BL-006 | READY |
+| BL-009 | P2 | **Mini Application Tracker & Bilingual UI (EN / PT-BR):** Track every batch, job, ATS platform, generated CV, score, and status (`Generated`, `Applied`, `Interview`, `Rejected`) in a table/Kanban view, with full English and Portuguese interface switching. | BL-007 | READY |
+| BL-010 | P2 | **Automated LLM Evals & Public Release Polish:** Add automated RAG/agent quality checks (`DeepEval` / `RAGAS`), end-to-end regression tests, demo media, and a contributor guide for public release. | BL-008, BL-009 | READY |
+
+## Completed (Moved to DELIVERIES.md)
+| ID | Sprint | Summary |
+| :--- | :--- | :--- |

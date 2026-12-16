@@ -1,0 +1,53 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment & Local Secrets (never commit)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+master.key
+data/secrets/
+
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Node / Frontend (Next.js + pnpm)
+node_modules/
+.next/
+out/
+.turbo/
+.vercel/
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+*.tsbuildinfo
+
+# Local Runtime Data & Generated Artifacts
+storage/
+uploads/
+exports/
+tmp/
+logs/
+*.log
