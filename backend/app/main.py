@@ -9,18 +9,21 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.health import router as health_router
+from app.api.llm import router as llm_router
+from app.api.vault import router as vault_router
 from app.config import get_settings
-from app.db.session import dispose_engine
+from app.db.session import dispose_engine, get_session_factory
 from app.observability.logging import configure_logging, log_event
 from app.observability.middleware import CorrelationIdMiddleware
 from app.observability.tracing import configure_tracing
+from app.security.vault import get_vault
 
 logger = logging.getLogger("career_graph.app")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Emit structured startup/shutdown events and dispose DB resources."""
+    """Emit structured startup/shutdown events, initialize vault, and dispose DB resources."""
     settings = get_settings()
     log_event(
         logger,
@@ -29,6 +32,17 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         version=settings.app_version,
         otel_enabled=settings.otel_enabled,
     )
+    try:
+        factory = get_session_factory()
+        async with factory() as session:
+            await get_vault().initialize(session)
+    except Exception as exc:
+        log_event(
+            logger,
+            logging.WARNING,
+            "vault.init.deferred",
+            reason=type(exc).__name__,
+        )
     try:
         yield
     finally:
@@ -48,6 +62,8 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(CorrelationIdMiddleware)
     app.include_router(health_router)
+    app.include_router(vault_router)
+    app.include_router(llm_router)
     configure_tracing(app, settings)
     return app
 
