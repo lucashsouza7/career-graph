@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     otel_enabled: bool = True
     phoenix_collector_endpoint: str = "http://phoenix:6006/v1/traces"
     secrets_dir: str = "/data/secrets"
+    ollama_default_base_url: str = "http://host.docker.internal:11434"
 
 
 @lru_cache(maxsize=1)

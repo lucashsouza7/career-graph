@@ -46,6 +46,9 @@ services:
       OTEL_ENABLED: ${OTEL_ENABLED:-true}
       PHOENIX_COLLECTOR_ENDPOINT: ${PHOENIX_COLLECTOR_ENDPOINT:-http://phoenix:6006/v1/traces}
       SECRETS_DIR: /data/secrets
+      OLLAMA_DEFAULT_BASE_URL: ${OLLAMA_DEFAULT_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - career_graph_secrets:/data/secrets
     depends_on:
