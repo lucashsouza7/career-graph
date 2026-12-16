@@ -11,7 +11,16 @@ from typing import Any
 from sqlalchemy.sql import operators
 from sqlalchemy.sql.elements import False_, Null, True_
 
-from app.db.models import KeyModelHealth, LlmApiKey, LlmRoutingConfig, VaultConfig
+from app.db.models import (
+    BaseCv,
+    FactConflict,
+    KeyModelHealth,
+    LlmApiKey,
+    LlmRoutingConfig,
+    OnboardingSession,
+    RagFact,
+    VaultConfig,
+)
 
 
 def pytest_configure() -> None:
@@ -50,13 +59,17 @@ def _extract_rhs(expr: Any) -> Any:
 
 
 class InMemoryAsyncSession:
-    """Minimal async session double supporting Sprint 02 ORM models without a live DB."""
+    """Minimal async session double supporting ORM models without a live DB."""
 
     def __init__(self) -> None:
         self.vault_configs: dict[int, VaultConfig] = {}
         self.routing_configs: dict[int, LlmRoutingConfig] = {}
         self.api_keys: dict[uuid.UUID, LlmApiKey] = {}
         self.health_rows: dict[uuid.UUID, KeyModelHealth] = {}
+        self.base_cvs: dict[uuid.UUID, BaseCv] = {}
+        self.rag_facts: dict[uuid.UUID, RagFact] = {}
+        self.onboarding_sessions: dict[uuid.UUID, OnboardingSession] = {}
+        self.fact_conflicts: dict[uuid.UUID, FactConflict] = {}
 
     def _sync_relationships(self) -> None:
         by_key: dict[uuid.UUID, list[KeyModelHealth]] = {k: [] for k in self.api_keys}
@@ -65,6 +78,9 @@ class InMemoryAsyncSession:
                 by_key[health.key_id].append(health)
         for key_id, key_row in self.api_keys.items():
             key_row.model_health = by_key.get(key_id, [])
+        for conflict in self.fact_conflicts.values():
+            if conflict.existing_fact_id in self.rag_facts:
+                conflict.existing_fact = self.rag_facts[conflict.existing_fact_id]
 
     def add(self, obj: Any) -> None:
         now = datetime.now(UTC)
@@ -96,6 +112,36 @@ class InMemoryAsyncSession:
                 obj.updated_at = now
             self.health_rows[obj.id] = obj
             self._sync_relationships()
+        elif isinstance(obj, BaseCv):
+            if obj.id is None:
+                obj.id = uuid.uuid4()
+            if obj.created_at is None:
+                obj.created_at = now
+            self.base_cvs[obj.id] = obj
+        elif isinstance(obj, RagFact):
+            if obj.id is None:
+                obj.id = uuid.uuid4()
+            if obj.created_at is None:
+                obj.created_at = now
+            if obj.updated_at is None:
+                obj.updated_at = now
+            self.rag_facts[obj.id] = obj
+            self._sync_relationships()
+        elif isinstance(obj, OnboardingSession):
+            if obj.id is None:
+                obj.id = uuid.uuid4()
+            if obj.created_at is None:
+                obj.created_at = now
+            if obj.updated_at is None:
+                obj.updated_at = now
+            self.onboarding_sessions[obj.id] = obj
+        elif isinstance(obj, FactConflict):
+            if obj.id is None:
+                obj.id = uuid.uuid4()
+            if obj.created_at is None:
+                obj.created_at = now
+            self.fact_conflicts[obj.id] = obj
+            self._sync_relationships()
 
     async def get(self, model: type[Any], ident: Any) -> Any | None:
         self._sync_relationships()
@@ -107,6 +153,14 @@ class InMemoryAsyncSession:
             return self.api_keys.get(ident)
         if model is KeyModelHealth:
             return self.health_rows.get(ident)
+        if model is BaseCv:
+            return self.base_cvs.get(ident)
+        if model is RagFact:
+            return self.rag_facts.get(ident)
+        if model is OnboardingSession:
+            return self.onboarding_sessions.get(ident)
+        if model is FactConflict:
+            return self.fact_conflicts.get(ident)
         return None
 
     async def delete(self, obj: Any) -> None:
@@ -167,6 +221,14 @@ class InMemoryAsyncSession:
             items = list(self.vault_configs.values())
         elif entity is LlmRoutingConfig:
             items = list(self.routing_configs.values())
+        elif entity is BaseCv:
+            items = list(self.base_cvs.values())
+        elif entity is RagFact:
+            items = list(self.rag_facts.values())
+        elif entity is OnboardingSession:
+            items = list(self.onboarding_sessions.values())
+        elif entity is FactConflict:
+            items = list(self.fact_conflicts.values())
         else:
             items = []
 
@@ -175,5 +237,9 @@ class InMemoryAsyncSession:
 
         if entity is LlmApiKey and getattr(stmt, "_order_by_clauses", ()):
             items.sort(key=lambda k: (k.priority, k.created_at))
+        elif entity in (BaseCv, RagFact, OnboardingSession, FactConflict) and getattr(
+            stmt, "_order_by_clauses", ()
+        ):
+            items.sort(key=lambda row: row.created_at, reverse=True)
 
         return _FakeResult(items)

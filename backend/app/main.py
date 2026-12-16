@@ -10,6 +10,8 @@ from fastapi import FastAPI
 
 from app.api.health import router as health_router
 from app.api.llm import router as llm_router
+from app.api.onboarding import router as onboarding_router
+from app.api.rag import router as rag_router
 from app.api.vault import router as vault_router
 from app.config import get_settings
 from app.db.session import dispose_engine, get_session_factory
@@ -64,6 +66,8 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(vault_router)
     app.include_router(llm_router)
+    app.include_router(onboarding_router)
+    app.include_router(rag_router)
     configure_tracing(app, settings)
     return app
 
