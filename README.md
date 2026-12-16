@@ -30,7 +30,7 @@ CareerGraph is a local-first, open-source multi-agent application that tailors r
 Requires only Docker Desktop (macOS/Windows) or Docker Engine + Compose (Linux).
 
 ```bash
-git clone https://github.com/<your-username>/career-graph.git
+git clone https://github.com/lucashsouza7/career-graph.git
 cd career-graph
 docker compose up --build
 ```

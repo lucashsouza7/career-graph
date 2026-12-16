@@ -30,7 +30,7 @@ O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos 
 Exige apenas Docker Desktop (macOS/Windows) ou Docker Engine + Compose (Linux).
 
 ```bash
-git clone https://github.com/<seu-usuario>/career-graph.git
+git clone https://github.com/lucashsouza7/career-graph.git
 cd career-graph
 docker compose up --build
 ```
