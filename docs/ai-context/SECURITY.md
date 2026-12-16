@@ -6,8 +6,9 @@
 - **Master Key Protection:**
   - *Default mode:* Auto-generated strong master key stored in a Docker named volume (`/data/secrets/master.key`, mode `0600`), isolated from the database and cross-platform safe (macOS/Windows/Linux).
   - *Hardened mode (optional via UI):* User-defined passphrase derived via **Argon2id** (`argon2-cffi`) so disk/DB access alone cannot decrypt keys.
-- **API Masking:** Saved API keys are never returned in plaintext by REST endpoints (UI receives masked values only, e.g. `AIza••••••••9f2K`).
-- **Redaction:** Central sanitization middleware strips API keys, passwords, tokens, and raw PII (full CV text, personal contact info, raw RAG facts) from structured JSON logs and Arize Phoenix OpenTelemetry traces. API error handlers never return raw stack traces.
+- **API Masking:** Saved API keys are never returned in plaintext by REST endpoints (UI receives masked values only, e.g. `AQ.A••••jo_w`). Key edits use write-only rotation (empty password input re-encrypts with a fresh 96-bit nonce without ever displaying the prior key).
+- **Redaction:** Central sanitization middleware strips API keys, passwords, passphrases, tokens, and raw PII (full CV text, personal contact info, raw RAG facts) from structured JSON logs and Arize Phoenix OpenTelemetry traces. Frontend proxy `/api/backend/[...path]` strictly allowlists `api/v1/health`, `api/v1/vault`, and `api/v1/llm`, blocks `..` traversal, and never logs request/response bodies. API error handlers never return raw stack traces.
+- **Custom Provider URL SSRF Defense:** `validate_ollama_url` blocks cloud metadata hosts (`169.254.169.254`, link-local IPs) and non-HTTP schemes; `validate_https_url` enforces `https://` for Azure OpenAI and GitHub Models.
 
 ## Auth & Access Control
 - **Boundary:** Strictly local-first, single-user self-hosted runtime (`localhost`). `db` runs on the internal Docker network only; Arize Phoenix binds to `127.0.0.1:6006` with `PHOENIX_ENABLE_AUTH=false` and `PHOENIX_TELEMETRY_ENABLED=false`; backend and frontend containers run as non-root users. No external telemetry or cloud sync of resumes, RAG facts, or API keys.

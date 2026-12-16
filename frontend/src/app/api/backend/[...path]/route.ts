@@ -1,0 +1,202 @@
+import { NextRequest, NextResponse } from "next/server";
+import { logEvent, resolveCorrelationId } from "@/lib/logger";
+
+export const dynamic = "force-dynamic";
+
+const DEFAULT_BACKEND_URL = "http://backend:8000";
+const REQUEST_TIMEOUT_MS = 30_000;
+
+const ALLOWED_PREFIXES = ["api/v1/health", "api/v1/vault", "api/v1/llm"] as const;
+const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
+
+type RouteContext = {
+  params: Promise<{ path: string[] }>;
+};
+
+function isAllowedPath(segments: string[]): string | null {
+  if (segments.length === 0) {
+    return null;
+  }
+
+  for (const segment of segments) {
+    if (
+      !segment ||
+      segment === "." ||
+      segment === ".." ||
+      segment.includes("..") ||
+      !SAFE_SEGMENT_RE.test(segment)
+    ) {
+      return null;
+    }
+  }
+
+  const joined = segments.join("/");
+  const allowed = ALLOWED_PREFIXES.some(
+    (prefix) => joined === prefix || joined.startsWith(`${prefix}/`),
+  );
+
+  return allowed ? joined : null;
+}
+
+async function proxyRequest(
+  request: NextRequest,
+  context: RouteContext,
+): Promise<NextResponse> {
+  const correlationId = resolveCorrelationId(request.headers.get("x-correlation-id"));
+  const { path } = await context.params;
+  const joinedPath = isAllowedPath(path ?? []);
+
+  if (!joinedPath) {
+    logEvent("WARN", "backend_proxy.request.failed", correlationId, {
+      method: request.method,
+      reason: "path_not_allowed",
+    });
+
+    return NextResponse.json(
+      {
+        error: "forbidden_path",
+        message: "Requested backend path is not allowed.",
+      },
+      {
+        status: 403,
+        headers: {
+          "X-Correlation-ID": correlationId,
+          "Cache-Control": "no-store",
+        },
+      },
+    );
+  }
+
+  const backendBaseUrl = (
+    process.env.BACKEND_INTERNAL_URL || DEFAULT_BACKEND_URL
+  ).replace(/\/$/, "");
+  const query = request.nextUrl.search;
+  const targetUrl = `${backendBaseUrl}/${joinedPath}${query}`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      "X-Correlation-ID": correlationId,
+    };
+
+    let body: string | undefined;
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      const rawBody = await request.text();
+      if (rawBody.length > 0) {
+        body = rawBody;
+        headers["Content-Type"] =
+          request.headers.get("content-type") || "application/json";
+      }
+    }
+
+    const upstream = await fetch(targetUrl, {
+      method: request.method,
+      headers,
+      body,
+      cache: "no-store",
+      signal: controller.signal,
+    });
+
+    const upstreamCorrelationId = resolveCorrelationId(
+      upstream.headers.get("x-correlation-id") ?? correlationId,
+    );
+
+    logEvent("INFO", "backend_proxy.request.ok", upstreamCorrelationId, {
+      method: request.method,
+      path: joinedPath,
+      upstream_status: upstream.status,
+    });
+
+    if (upstream.status === 204) {
+      return new NextResponse(null, {
+        status: 204,
+        headers: {
+          "X-Correlation-ID": upstreamCorrelationId,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    const text = await upstream.text();
+    let payload: unknown = null;
+    if (text.length > 0) {
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        payload = { message: text };
+      }
+    }
+
+    return NextResponse.json(payload, {
+      status: upstream.status,
+      headers: {
+        "X-Correlation-ID": upstreamCorrelationId,
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (error: unknown) {
+    const isTimeout = error instanceof Error && error.name === "AbortError";
+
+    logEvent("ERROR", "backend_proxy.request.failed", correlationId, {
+      method: request.method,
+      path: joinedPath,
+      reason: isTimeout ? "timeout" : "backend_unreachable",
+    });
+
+    return NextResponse.json(
+      {
+        error: isTimeout ? "backend_timeout" : "backend_unreachable",
+        message: isTimeout
+          ? "Backend request timed out. Try again or check provider connectivity."
+          : "Backend API is unreachable. Check that the backend container is running.",
+      },
+      {
+        status: isTimeout ? 504 : 503,
+        headers: {
+          "X-Correlation-ID": correlationId,
+          "Cache-Control": "no-store",
+        },
+      },
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function GET(
+  request: NextRequest,
+  context: RouteContext,
+): Promise<NextResponse> {
+  return proxyRequest(request, context);
+}
+
+export async function POST(
+  request: NextRequest,
+  context: RouteContext,
+): Promise<NextResponse> {
+  return proxyRequest(request, context);
+}
+
+export async function PUT(
+  request: NextRequest,
+  context: RouteContext,
+): Promise<NextResponse> {
+  return proxyRequest(request, context);
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: RouteContext,
+): Promise<NextResponse> {
+  return proxyRequest(request, context);
+}
+
+export async function DELETE(
+  request: NextRequest,
+  context: RouteContext,
+): Promise<NextResponse> {
+  return proxyRequest(request, context);
+}

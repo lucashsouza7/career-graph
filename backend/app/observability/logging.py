@@ -14,7 +14,7 @@ from uuid import uuid4
 CORRELATION_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 SENSITIVE_KEY_RE = re.compile(
-    r"(password|secret|token|api_key|apikey|authorization|cookie|dsn|email|phone|cv_text|raw_text)",
+    r"(password|passphrase|secret|token|api_key|api_keys|apikey|authorization|cookie|dsn|email|phone|cv_text|raw_text)",
     re.IGNORECASE,
 )
 

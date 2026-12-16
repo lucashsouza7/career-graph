@@ -4,7 +4,7 @@
 
 CareerGraph is a local-first, open-source multi-agent application that tailors resumes to specific job postings while checking real ATS parser output.
 
-> **Project Status:** Sprint 01 complete (`BL-001`). The one-command Docker Compose stack, PostgreSQL + `pgvector` readiness checks, structured JSON logging (`correlation_id`), System Status UI, and Arize Phoenix tracing are live. Next up: Encrypted Local Vault & Multi-LLM Key Pool (`BL-002`).
+> **Project Status:** Sprint 02 complete (`BL-001`, `BL-002`). The Docker Compose stack, PostgreSQL + `pgvector` readiness checks, structured JSON logging, encrypted AES-256-GCM / Argon2id local vault, Multi-LLM Provider Factory (including optional local Ollama), Key Pool failover, and `/settings` management UI are live. Next up: Onboarding Wizard, Base CV Upload & Agent 0 (`BL-003`).
 
 ## What It Does
 - **Reads job links ethically:** Resolves external redirects, fetches public ATS APIs or JS-rendered pages, detects the ATS platform (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn) and target CV language, and pauses for manual paste when a site requires login or blocks bots.
@@ -35,6 +35,7 @@ cd career-graph
 docker compose up --build
 ```
 - Web UI (System Status): `http://localhost:3000`
+- LLM & Vault Settings: `http://localhost:3000/settings`
 - Backend Readiness API: `http://localhost:8000/api/v1/health/ready`
 - Arize Phoenix traces: `http://localhost:6006`
 - Live application logs: `docker compose logs -f backend frontend`

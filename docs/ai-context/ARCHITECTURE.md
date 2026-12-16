@@ -40,8 +40,8 @@ career-graph/
 ```
 
 ## Key Entrypoints & Boundaries
-- **API Entrypoint:** `backend/app/main.py` (FastAPI on `http://localhost:8000`; `GET /api/v1/health`, `GET /api/v1/health/ready`)
-- **UI Entrypoint:** `frontend/src/app/page.tsx` (Next.js App Router on `http://localhost:3000`; internal proxy `GET /api/health`)
+- **API Entrypoint:** `backend/app/main.py` (FastAPI on `http://localhost:8000`; `/api/v1/health*`, `/api/v1/vault/*`, `/api/v1/llm/*`)
+- **UI Entrypoint:** `frontend/src/app/page.tsx` (System Status `/`), `frontend/src/app/settings/page.tsx` (LLM & Vault Settings `/settings`), allowlisted proxy `/api/backend/[...path]`
 - **Observability UI:** Arize Phoenix (`http://localhost:6006`, bound to `127.0.0.1:6006` with `PHOENIX_ENABLE_AUTH=false`)
 - **One-Command Local Run:** `docker compose up --build`
 - **Container Services:** `frontend`, `backend`, `db` (`pgvector/pgvector:pg16`, internal network only), `phoenix` (`arizephoenix/phoenix`)
@@ -65,3 +65,4 @@ career-graph/
 | 2026-12-16 | 3-layer ethical URL ingestion + HITL manual fallback | Handles public ATS APIs and JS SPAs without automating third-party logins or bypassing CAPTCHAs. |
 | 2026-12-16 | Arize Phoenix self-hosted via OpenTelemetry | 100% open-source single-container tracing for prompts, latency, tokens, and RAG lookups. |
 | 2026-12-16 | Stdlib-first structured JSON logging to `stdout`/`stderr` with `correlation_id` propagation | Zero-cost, stack-agnostic observability unified with Docker logs and Arize Phoenix traces, with strict secret/PII redaction. |
+| 2026-12-16 | `max_retries=0` + explicit timeout on LangChain providers + `host.docker.internal` for native Ollama | Prevents SDK retry loops from blocking failover/key tests; lets macOS Apple Silicon users leverage native Metal GPU via optional host Ollama without bundling heavy models in Docker. |

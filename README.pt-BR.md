@@ -4,7 +4,7 @@
 
 O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos para cada vaga e testa a leitura real de parsers ATS.
 
-> **Status do Projeto:** Sprint 01 concluída (`BL-001`). A stack Docker Compose em 1 comando, healthchecks de PostgreSQL + `pgvector`, logs estruturados em JSON (`correlation_id`), tela de System Status e traces no Arize Phoenix já estão funcionando. Próximo passo: Cofre Local Criptografado & Pool Multi-LLM (`BL-002`).
+> **Status do Projeto:** Sprint 02 concluída (`BL-001`, `BL-002`). A stack Docker Compose, healthchecks de PostgreSQL + `pgvector`, logs estruturados em JSON, cofre local criptografado AES-256-GCM / Argon2id, Multi-LLM Provider Factory (incluindo Ollama local opcional), failover do Key Pool e tela `/settings` já estão funcionando. Próximo passo: Onboarding Wizard, Upload de CV Base & Agente 0 (`BL-003`).
 
 ## O que o projeto faz
 - **Lê links de vagas de forma ética:** Resolve redirecionamentos externos, consulta APIs públicas de ATS ou renderiza páginas JS, identifica a plataforma ATS (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn) e o idioma alvo do currículo. Quando o site exige login ou bloqueia bots, pausa a vaga para você colar o texto manualmente.
@@ -35,6 +35,7 @@ cd career-graph
 docker compose up --build
 ```
 - Interface Web (System Status): `http://localhost:3000`
+- Configurações de LLM & Cofre: `http://localhost:3000/settings`
 - API de Prontidão (Readiness): `http://localhost:8000/api/v1/health/ready`
 - Traces no Arize Phoenix: `http://localhost:6006`
 - Logs da aplicação em tempo real: `docker compose logs -f backend frontend`
