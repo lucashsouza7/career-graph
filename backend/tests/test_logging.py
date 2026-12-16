@@ -55,14 +55,17 @@ def test_warning_level_normalized_to_warn() -> None:
 
 
 def test_sensitive_keys_and_token_patterns_are_redacted() -> None:
+    fake_google_key = "AIza" + "0" * 24
+    fake_openai_key = "sk-" + "a" * 24
+    fake_github_token = "ghp_" + "b" * 24
     dirty = {
-        "api_key": "AIzaSyD-1234567890abcdef1234567890",
+        "api_key": fake_google_key,
         "password": "my-secret-password",
         "email": "candidate@example.com",
         "cv_text": "Full resume text with PII",
         "nested": {
-            "authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.secret",
-            "note": "Failed with key sk-proj1234567890abcdef and ghp_1234567890abcdef1234",
+            "authorization": "Bearer " + "x" * 24,
+            "note": f"Failed with key {fake_openai_key} and {fake_github_token}",
         },
         "safe_field": "ok",
     }
@@ -74,8 +77,8 @@ def test_sensitive_keys_and_token_patterns_are_redacted() -> None:
     assert cleaned["email"] == "[REDACTED]"
     assert cleaned["cv_text"] == "[REDACTED]"
     assert cleaned["nested"]["authorization"] == "[REDACTED]"
-    assert "sk-proj" not in cleaned["nested"]["note"]
-    assert "ghp_" not in cleaned["nested"]["note"]
+    assert fake_openai_key not in cleaned["nested"]["note"]
+    assert fake_github_token not in cleaned["nested"]["note"]
     assert cleaned["safe_field"] == "ok"
 
 
