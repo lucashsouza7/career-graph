@@ -10,7 +10,7 @@
 - **Redaction:** Central sanitization middleware strips API keys, passwords, tokens, and raw PII (full CV text, personal contact info, raw RAG facts) from structured JSON logs and Arize Phoenix OpenTelemetry traces. API error handlers never return raw stack traces.
 
 ## Auth & Access Control
-- **Boundary:** Strictly local-first, single-user self-hosted runtime (`localhost`). No external telemetry or cloud sync of resumes, RAG facts, or API keys.
+- **Boundary:** Strictly local-first, single-user self-hosted runtime (`localhost`). `db` runs on the internal Docker network only; Arize Phoenix binds to `127.0.0.1:6006` with `PHOENIX_ENABLE_AUTH=false` and `PHOENIX_TELEMETRY_ENABLED=false`; backend and frontend containers run as non-root users. No external telemetry or cloud sync of resumes, RAG facts, or API keys.
 - **Third-Party Portals:** CareerGraph never requests, stores, or automates user credentials for job boards (LinkedIn, Indeed, Glassdoor, etc.).
 
 ## Threat Surface & Controls

@@ -4,7 +4,7 @@
 
 CareerGraph is a local-first, open-source multi-agent application that tailors resumes to specific job postings while checking real ATS parser output.
 
-> **Project Status:** Bootstrap complete (`Stage 00`). Architecture docs, AI context memory, CI, and the initial backlog are in place. Implementation starts in Sprint 1.
+> **Project Status:** Sprint 01 complete (`BL-001`). The one-command Docker Compose stack, PostgreSQL + `pgvector` readiness checks, structured JSON logging (`correlation_id`), System Status UI, and Arize Phoenix tracing are live. Next up: Encrypted Local Vault & Multi-LLM Key Pool (`BL-002`).
 
 ## What It Does
 - **Reads job links ethically:** Resolves external redirects, fetches public ATS APIs or JS-rendered pages, detects the ATS platform (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn) and target CV language, and pauses for manual paste when a site requires login or blocks bots.
@@ -26,13 +26,16 @@ CareerGraph is a local-first, open-source multi-agent application that tailors r
 - **Observability:** Structured JSON logs (`stdout`/`stderr` with `correlation_id` and secret/PII redaction) + Arize Phoenix (OpenTelemetry traces)
 - **Runtime:** Multi-arch Docker Compose (`linux/amd64` and `linux/arm64` for macOS, Windows, and Linux)
 
-## Planned Local Run (Coming in Sprint 1)
+## Quick Start (Zero `.env` Required)
+Requires only Docker Desktop (macOS/Windows) or Docker Engine + Compose (Linux).
+
 ```bash
 git clone https://github.com/<your-username>/career-graph.git
 cd career-graph
 docker compose up --build
 ```
-- Web UI: `http://localhost:3000`
+- Web UI (System Status): `http://localhost:3000`
+- Backend Readiness API: `http://localhost:8000/api/v1/health/ready`
 - Arize Phoenix traces: `http://localhost:6006`
 - Live application logs: `docker compose logs -f backend frontend`
 

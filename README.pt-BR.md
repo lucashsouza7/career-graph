@@ -4,7 +4,7 @@
 
 O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos para cada vaga e testa a leitura real de parsers ATS.
 
-> **Status do Projeto:** Bootstrap concluído (`Etapa 00`). Documentação arquitetural, memória de contexto, CI e backlog inicial estão prontos. A implementação começa na Sprint 1.
+> **Status do Projeto:** Sprint 01 concluída (`BL-001`). A stack Docker Compose em 1 comando, healthchecks de PostgreSQL + `pgvector`, logs estruturados em JSON (`correlation_id`), tela de System Status e traces no Arize Phoenix já estão funcionando. Próximo passo: Cofre Local Criptografado & Pool Multi-LLM (`BL-002`).
 
 ## O que o projeto faz
 - **Lê links de vagas de forma ética:** Resolve redirecionamentos externos, consulta APIs públicas de ATS ou renderiza páginas JS, identifica a plataforma ATS (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn) e o idioma alvo do currículo. Quando o site exige login ou bloqueia bots, pausa a vaga para você colar o texto manualmente.
@@ -26,13 +26,16 @@ O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos 
 - **Observabilidade:** Logs estruturados em JSON (`stdout`/`stderr` com `correlation_id` e redação de segredos/PII) + Arize Phoenix (traces via OpenTelemetry)
 - **Execução:** Docker Compose multi-arquitetura (`linux/amd64` e `linux/arm64` para macOS, Windows e Linux)
 
-## Execução Local Prevista (a partir da Sprint 1)
+## Execução Rápida (Zero `.env`)
+Exige apenas Docker Desktop (macOS/Windows) ou Docker Engine + Compose (Linux).
+
 ```bash
 git clone https://github.com/<seu-usuario>/career-graph.git
 cd career-graph
 docker compose up --build
 ```
-- Interface Web: `http://localhost:3000`
+- Interface Web (System Status): `http://localhost:3000`
+- API de Prontidão (Readiness): `http://localhost:8000/api/v1/health/ready`
 - Traces no Arize Phoenix: `http://localhost:6006`
 - Logs da aplicação em tempo real: `docker compose logs -f backend frontend`
 

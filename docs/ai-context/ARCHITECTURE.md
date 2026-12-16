@@ -40,11 +40,11 @@ career-graph/
 ```
 
 ## Key Entrypoints & Boundaries
-- **API Entrypoint (planned):** `backend/app/main.py` (FastAPI + SSE)
-- **UI Entrypoint (planned):** `frontend/src/app/page.tsx` (Next.js App Router, `http://localhost:3000`)
-- **Observability UI:** Arize Phoenix (`http://localhost:6006`)
-- **One-Command Local Run (planned):** `docker compose up --build`
-- **Container Services:** `frontend`, `backend`, `db` (`pgvector/pgvector:pg16`), `phoenix` (`arizephoenix/phoenix`)
+- **API Entrypoint:** `backend/app/main.py` (FastAPI on `http://localhost:8000`; `GET /api/v1/health`, `GET /api/v1/health/ready`)
+- **UI Entrypoint:** `frontend/src/app/page.tsx` (Next.js App Router on `http://localhost:3000`; internal proxy `GET /api/health`)
+- **Observability UI:** Arize Phoenix (`http://localhost:6006`, bound to `127.0.0.1:6006` with `PHOENIX_ENABLE_AUTH=false`)
+- **One-Command Local Run:** `docker compose up --build`
+- **Container Services:** `frontend`, `backend`, `db` (`pgvector/pgvector:pg16`, internal network only), `phoenix` (`arizephoenix/phoenix`)
 
 ## Observability & Logging Standard
 - **Logger (Free / OSS, stdlib-first):** Python stdlib `logging` with JSON formatter in `backend` (zero external logging SaaS); structured JSON server logger in `frontend` (no stray `print` or `console.log`).
