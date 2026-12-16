@@ -1,0 +1,55 @@
+"""FastAPI application entrypoint."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.api.health import router as health_router
+from app.config import get_settings
+from app.db.session import dispose_engine
+from app.observability.logging import configure_logging, log_event
+from app.observability.middleware import CorrelationIdMiddleware
+from app.observability.tracing import configure_tracing
+
+logger = logging.getLogger("career_graph.app")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Emit structured startup/shutdown events and dispose DB resources."""
+    settings = get_settings()
+    log_event(
+        logger,
+        logging.INFO,
+        "app.startup",
+        version=settings.app_version,
+        otel_enabled=settings.otel_enabled,
+    )
+    try:
+        yield
+    finally:
+        await dispose_engine()
+        log_event(logger, logging.INFO, "app.shutdown")
+
+
+def create_app() -> FastAPI:
+    """Create and configure the FastAPI application."""
+    settings = get_settings()
+    configure_logging(level=settings.log_level, service_name=settings.service_name)
+
+    app = FastAPI(
+        title="CareerGraph API",
+        version=settings.app_version,
+        lifespan=lifespan,
+    )
+    app.add_middleware(CorrelationIdMiddleware)
+    app.include_router(health_router)
+    configure_tracing(app, settings)
+    return app
+
+
+app = create_app()
