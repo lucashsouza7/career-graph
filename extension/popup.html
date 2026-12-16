@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CareerGraph — 1-Click Job Capture</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <h1 class="title">CareerGraph</h1>
+        <span class="badge">Local Only</span>
+      </header>
+
+      <section class="meta" aria-label="Captured Job Details">
+        <label class="field">
+          <span class="label">Job Title</span>
+          <input id="job-title" class="input" type="text" placeholder="Detected job title" maxlength="255" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span class="label">Company</span>
+            <input id="job-company" class="input" type="text" placeholder="Company" maxlength="255" />
+          </label>
+          <label class="field">
+            <span class="label">Location</span>
+            <input id="job-location" class="input" type="text" placeholder="Location" maxlength="255" />
+          </label>
+        </div>
+        <div class="meta-row">
+          <span class="label">URL</span>
+          <span id="page-url" class="value url">—</span>
+        </div>
+        <div class="meta-row">
+          <span class="label">Captured</span>
+          <span id="char-count" class="value">Reading active tab...</span>
+        </div>
+      </section>
+
+      <div id="status-banner" class="banner hidden" role="status"></div>
+
+      <div class="actions">
+        <button id="save-btn" type="button" class="btn btn-primary" disabled>
+          Save to CareerGraph
+        </button>
+        <button id="open-btn" type="button" class="btn btn-secondary hidden">
+          Open in CareerGraph
+        </button>
+      </div>
+
+      <footer class="footer">
+        Sends visible job details only to <code>http://localhost:3000</code>. No
+        cookies or credentials are read.
+      </footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

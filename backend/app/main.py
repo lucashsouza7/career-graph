@@ -13,9 +13,11 @@ from app.api.jobs import router as jobs_router
 from app.api.llm import router as llm_router
 from app.api.onboarding import router as onboarding_router
 from app.api.rag import router as rag_router
+from app.api.tailor import router as tailor_router
 from app.api.vault import router as vault_router
 from app.config import get_settings
 from app.db.session import dispose_engine, get_session_factory
+from app.graph.tailor_graph import ensure_langgraph_checkpointer_setup
 from app.observability.logging import configure_logging, log_event
 from app.observability.middleware import CorrelationIdMiddleware
 from app.observability.tracing import configure_tracing
@@ -46,6 +48,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             "vault.init.deferred",
             reason=type(exc).__name__,
         )
+    await ensure_langgraph_checkpointer_setup()
     try:
         yield
     finally:
@@ -70,6 +73,7 @@ def create_app() -> FastAPI:
     app.include_router(onboarding_router)
     app.include_router(rag_router)
     app.include_router(jobs_router)
+    app.include_router(tailor_router)
     configure_tracing(app, settings)
     return app
 

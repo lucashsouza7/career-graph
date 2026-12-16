@@ -6,7 +6,8 @@ import logging
 import time
 import uuid
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
@@ -18,7 +19,12 @@ from app.db.session import get_db_session
 from app.ingestion.ats_detector import detect_ats_platform
 from app.ingestion.language_detector import detect_job_languages
 from app.ingestion.pipeline import ingest_job_url, ingest_manual_text
-from app.ingestion.url_guard import InvalidUrlError, SsrfBlockedError
+from app.ingestion.url_guard import (
+    ALLOWED_SCHEMES,
+    MAX_URL_LENGTH,
+    InvalidUrlError,
+    SsrfBlockedError,
+)
 from app.observability.logging import log_event
 
 router = APIRouter(prefix="/api/v1/jobs", tags=["jobs"])
@@ -37,6 +43,7 @@ class JobIngestRequest(BaseModel):
     title: str | None = Field(default=None, max_length=255)
     company: str | None = Field(default=None, max_length=255)
     location: str | None = Field(default=None, max_length=255)
+    ingestion_source: Literal["web_ui", "browser_extension"] = "web_ui"
 
 
 class ManualPasteRequest(BaseModel):
@@ -61,6 +68,30 @@ def _clean_optional(value: str | None, max_len: int = 255) -> str | None:
         return None
     cleaned = value.strip()
     return cleaned[:max_len] if cleaned else None
+
+
+def _validate_url_syntax_only(url: str) -> str:
+    """Validate HTTP(S) URL syntax without performing DNS lookup or outbound network I/O."""
+    raw = url.strip()
+    if not raw:
+        raise InvalidUrlError("Please provide a valid job URL.")
+    if len(raw) > MAX_URL_LENGTH:
+        raise InvalidUrlError(f"Job URL exceeds the maximum length of {MAX_URL_LENGTH} characters.")
+    if any(ch.isspace() or ord(ch) < 32 for ch in raw):
+        raise InvalidUrlError("Job URL contains invalid whitespace or control characters.")
+
+    parsed = urlsplit(raw)
+    if parsed.scheme.lower() not in ALLOWED_SCHEMES:
+        raise InvalidUrlError("Only http and https job URLs are supported.")
+    if parsed.username is not None or parsed.password is not None:
+        raise InvalidUrlError("Job URLs must not contain embedded credentials.")
+    if not parsed.hostname:
+        raise InvalidUrlError("Please provide a valid job URL with a domain name.")
+    try:
+        _ = parsed.port
+    except ValueError as exc:
+        raise InvalidUrlError("Job URL contains an invalid port number.") from exc
+    return raw
 
 
 def _serialize_summary(job: JobPosting) -> dict[str, Any]:
@@ -106,7 +137,36 @@ async def ingest_job(payload: JobIngestRequest, session: DbSession) -> dict[str,
             detail="Provide either a public job URL or paste the job description text.",
         )
 
-    if clean_manual and not clean_url:
+    if clean_manual and clean_url:
+        try:
+            validated_url = _validate_url_syntax_only(clean_url)
+        except InvalidUrlError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=str(exc),
+            ) from exc
+        if len(clean_manual) < MIN_MANUAL_TEXT_CHARS:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"Please paste at least {MIN_MANUAL_TEXT_CHARS} characters "
+                    "of the job description."
+                ),
+            )
+        result = ingest_manual_text(
+            clean_manual,
+            source_url=validated_url,
+            resolved_url=validated_url,
+            title=clean_title,
+            company=clean_company,
+            location=clean_location,
+        )
+        ingestion_layer = (
+            "browser_extension"
+            if payload.ingestion_source == "browser_extension"
+            else "manual_paste"
+        )
+    elif clean_manual and not clean_url:
         if len(clean_manual) < MIN_MANUAL_TEXT_CHARS:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -120,6 +180,11 @@ async def ingest_job(payload: JobIngestRequest, session: DbSession) -> dict[str,
             title=clean_title,
             company=clean_company,
             location=clean_location,
+        )
+        ingestion_layer = (
+            "browser_extension"
+            if payload.ingestion_source == "browser_extension"
+            else result.ingestion_layer
         )
     else:
         assert clean_url is not None
@@ -135,6 +200,7 @@ async def ingest_job(payload: JobIngestRequest, session: DbSession) -> dict[str,
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=str(exc),
             ) from exc
+        ingestion_layer = result.ingestion_layer
 
     job = JobPosting(
         source_url=result.source_url,
@@ -148,7 +214,7 @@ async def ingest_job(payload: JobIngestRequest, session: DbSession) -> dict[str,
         job_language=result.job_language,
         target_cv_language=result.target_cv_language,
         language_override_reason=result.language_override_reason,
-        ingestion_layer=result.ingestion_layer,
+        ingestion_layer=ingestion_layer,
         status=result.status,
         block_reason=result.block_reason,
     )

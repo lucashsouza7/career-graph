@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { TailorPanel } from "@/components/tailor-panel";
 import { TopNav } from "@/components/top-nav";
 import { formatLocalTimestamp } from "@/lib/format";
 
@@ -66,6 +67,7 @@ const LAYER_LABELS: Record<string, string> = {
   layer1_api: "Layer 1: Public API",
   layer1_html: "Layer 1: Static HTML",
   layer2_playwright: "Layer 2: Headless Browser",
+  browser_extension: "Browser Extension",
   manual_paste: "Manual Paste",
   blocked: "Paused (Manual Paste Needed)",
 };
@@ -253,6 +255,35 @@ export function JobIngestion() {
     setFallbackText("");
     setFallbackFeedback(null);
   }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedJobId = params.get("jobId")?.trim();
+    if (!requestedJobId || !/^[A-Za-z0-9-]+$/.test(requestedJobId)) {
+      return;
+    }
+
+    let cancelled = false;
+    async function loadSelectedJobFromQuery(targetId: string) {
+      setInspectBusyId(targetId);
+      const res = await apiJson<JobPostingResponse>(`api/v1/jobs/${targetId}`);
+      if (cancelled) {
+        return;
+      }
+      setInspectBusyId(null);
+      if (res.ok && res.data) {
+        setActiveJob(res.data);
+        syncFallbackFields(res.data);
+      } else if (res.error) {
+        setJobsError(res.error);
+      }
+    }
+
+    void loadSelectedJobFromQuery(requestedJobId);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function upsertJobSummary(job: JobPostingResponse) {
     setJobs((prev) => {
@@ -838,7 +869,13 @@ export function JobIngestion() {
                 </code>
               </span>
 
-              <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200">
+              <span
+                className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${
+                  activeJob.ingestion_layer === "browser_extension"
+                    ? "border-violet-500/40 bg-violet-500/15 text-violet-200"
+                    : "border-slate-700 bg-slate-800 text-slate-200"
+                }`}
+              >
                 {getLayerLabel(activeJob.ingestion_layer)}
               </span>
 
@@ -863,6 +900,11 @@ export function JobIngestion() {
                 {activeJob.language_override_reason ||
                   `Job posting is in ${activeJob.job_language}, but requests a CV in ${activeJob.target_cv_language}.`}
               </div>
+            )}
+
+            {/* Tailor CV Panel (Agents 1-4 + Downloads) */}
+            {activeJob.status === "ingested" && (
+              <TailorPanel jobId={activeJob.id} />
             )}
 
             {/* ATS Rules Profile */}
@@ -1002,6 +1044,11 @@ export function JobIngestion() {
                           {getAtsLabel(job.ats_platform, job.ats_rules)}
                         </span>
                         <StatusBadge status={job.status} />
+                        {job.ingestion_layer === "browser_extension" && (
+                          <span className="rounded-full border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-medium text-violet-200">
+                            Browser Extension
+                          </span>
+                        )}
                         <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
                           CV: {job.target_cv_language}
                         </span>
