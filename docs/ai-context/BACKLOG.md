@@ -5,7 +5,6 @@
 ## Up Next (Prioritized Queue)
 | ID | Priority | Title & User Value (Humanized) | Depends On | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| BL-003 | P0 | **Onboarding Wizard, Base CV Upload & Agent 0 (Knowledge Curator):** Guide first-time setup in the browser, index the base CV with local multilingual embeddings, run Agent 0's gap interview, and flag conflicting facts for user confirmation before updating RAG memory. | BL-002 | READY |
 | BL-004 | P0 | **3-Layer Job URL Ingestion, ATS Detector & Ethical Fallback:** Resolve external redirects, fetch public ATS APIs or JS-rendered pages, identify ATS rules (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn) and target CV language, and pause for manual text paste when login or anti-bot walls appear. | BL-001 | READY |
 | BL-005 | P0 | **LangGraph Pipeline (Agents 1–4) & ATS-Safe Export:** Orchestrate Job Analyst, CV Writer, Recruiter (with strict anti-hallucination check and revision loop), and AI-First Parser Auditor (`pdfplumber` round-trip check) routed through `KeyPoolManager` (updating live key health status and timestamps on every agent call) to export PDF, DOCX, and Markdown files with standardized filenames. | BL-003, BL-004 | READY |
 | BL-006 | P1 | **Linear Batch Queue, Live SSE Timeline & HITL Cards:** Submit 1 to N job links processed one by one so RAG facts carry forward between jobs, showing global and per-job progress bars via SSE and inline cards for novel questions, RAG conflicts, or manual job paste. | BL-005 | READY |
@@ -19,3 +18,5 @@
 | :--- | :--- | :--- |
 | BL-001 | Sprint 01 | One-command multi-arch Docker Compose stack (`pgvector:pg16`, FastAPI, Next.js Status UI, Arize Phoenix), health/readiness endpoints, Alembic `pgvector` baseline, and redacted structured JSON logging with `correlation_id`. |
 | BL-002 | Sprint 02 | Local AES-256-GCM + Argon2id encrypted vault, Multi-LLM Provider Factory (Gemini, OpenAI, Claude, GitHub Models, Azure OpenAI, local Ollama), per-`(key, model)` Key Pool failover & batch reset, and `/settings` UI with bulk paste, `Test All`, write-only key rotation, and local-timezone timestamps. |
+| BL-003 | Sprint 03 | 4-step browser Onboarding Wizard (`/onboarding`), safe Base CV upload (`.pdf`, `.docx`, `.md`, `.txt`), local multilingual `fastembed` ONNX indexing in `pgvector` (PT <-> EN), Agent 0 gap interview, and explicit conflict resolution (`keep_old`, `replace`, `keep_both`). |
+| BL-003b | Sprint 03 | Opt-in Cloud-to-Local Ollama last-resort fallback in `KeyPoolManager` and `/settings` Model Routing so agent calls complete locally when cloud API key pools are exhausted. |
