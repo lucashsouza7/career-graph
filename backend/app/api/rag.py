@@ -44,11 +44,7 @@ def _iso_utc(dt: datetime | None) -> str | None:
 @router.get("/facts")
 async def list_rag_facts(session: DbSession) -> dict[str, Any]:
     """List all active indexed career facts."""
-    stmt = (
-        select(RagFact)
-        .where(RagFact.is_active.is_(True))
-        .order_by(RagFact.created_at.desc())
-    )
+    stmt = select(RagFact).where(RagFact.is_active.is_(True)).order_by(RagFact.created_at.desc())
     rows = list((await session.execute(stmt)).scalars().all())
     return {
         "facts": [

@@ -299,9 +299,8 @@ class KeyPoolManager:
                 raise
 
             fallback_model = (
-                (routing.ollama_fallback_model or "").strip()
-                or DEFAULT_MODELS_BY_PROVIDER["ollama"]
-            )
+                routing.ollama_fallback_model or ""
+            ).strip() or DEFAULT_MODELS_BY_PROVIDER["ollama"]
             raw_url = routing.ollama_base_url or get_settings().ollama_default_base_url
             try:
                 validate_ollama_url(raw_url)

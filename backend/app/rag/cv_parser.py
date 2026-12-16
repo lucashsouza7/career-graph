@@ -222,10 +222,9 @@ def parse_cv_upload(
             "Upload a text-based PDF, DOCX, Markdown, or TXT file."
         )
 
-    resolved_content_type = (
-        (content_type or "").split(";")[0].strip()[:128]
-        or _DEFAULT_CONTENT_TYPES[extension]
-    )
+    resolved_content_type = (content_type or "").split(";")[0].strip()[
+        :128
+    ] or _DEFAULT_CONTENT_TYPES[extension]
     return ParsedCv(
         filename=safe_name,
         content_type=resolved_content_type,
