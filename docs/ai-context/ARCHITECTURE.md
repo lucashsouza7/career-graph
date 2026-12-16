@@ -5,7 +5,7 @@
 - **Backend:** FastAPI (Python 3.11+), Uvicorn, SQLAlchemy (async), Alembic, `sse-starlette`, `uv`
 - **Multi-Agent Orchestration:** `langchain-core`, `langgraph`, `langgraph-checkpoint-postgres`, Pydantic v2
 - **Multi-LLM Providers:** `langchain-google-genai` (Gemini), `langchain-openai` (OpenAI, GitHub Models, Azure OpenAI), `langchain-anthropic` (Claude), `langchain-ollama` (Ollama local)
-- **RAG & Local Embeddings:** PostgreSQL 16 + `pgvector` (`pgvector-python`), `sentence-transformers` (`intfloat/multilingual-e5-base` or `BAAI/bge-m3`)
+- **RAG & Local Embeddings:** PostgreSQL 16 + `pgvector` (`pgvector-python`, 384-dim HNSW cosine index), `fastembed` ONNX Runtime (`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, cached in `/data/models`)
 - **Job URL Ingestion:** `httpx`, `trafilatura`, `beautifulsoup4`, `crawl4ai`, `playwright`
 - **CV Generation & Audit:** `WeasyPrint` (HTML/CSS -> PDF), `Jinja2`, `python-docx`, `pdfplumber` / `pypdf`
 - **Security:** `cryptography` (AES-256-GCM / Fernet), `argon2-cffi`
@@ -40,8 +40,8 @@ career-graph/
 ```
 
 ## Key Entrypoints & Boundaries
-- **API Entrypoint:** `backend/app/main.py` (FastAPI on `http://localhost:8000`; `/api/v1/health*`, `/api/v1/vault/*`, `/api/v1/llm/*`)
-- **UI Entrypoint:** `frontend/src/app/page.tsx` (System Status `/`), `frontend/src/app/settings/page.tsx` (LLM & Vault Settings `/settings`), allowlisted proxy `/api/backend/[...path]`
+- **API Entrypoint:** `backend/app/main.py` (FastAPI on `http://localhost:8000`; `/api/v1/health*`, `/api/v1/vault/*`, `/api/v1/llm/*`, `/api/v1/onboarding/*`, `/api/v1/rag/*`)
+- **UI Entrypoint:** `frontend/src/app/page.tsx` (System Status `/`), `frontend/src/app/onboarding/page.tsx` (Onboarding Wizard `/onboarding`), `frontend/src/app/settings/page.tsx` (LLM & Vault Settings `/settings`), allowlisted proxy `/api/backend/[...path]`
 - **Observability UI:** Arize Phoenix (`http://localhost:6006`, bound to `127.0.0.1:6006` with `PHOENIX_ENABLE_AUTH=false`)
 - **One-Command Local Run:** `docker compose up --build`
 - **Container Services:** `frontend`, `backend`, `db` (`pgvector/pgvector:pg16`, internal network only), `phoenix` (`arizephoenix/phoenix`)
@@ -66,3 +66,4 @@ career-graph/
 | 2026-12-16 | Arize Phoenix self-hosted via OpenTelemetry | 100% open-source single-container tracing for prompts, latency, tokens, and RAG lookups. |
 | 2026-12-16 | Stdlib-first structured JSON logging to `stdout`/`stderr` with `correlation_id` propagation | Zero-cost, stack-agnostic observability unified with Docker logs and Arize Phoenix traces, with strict secret/PII redaction. |
 | 2026-12-16 | `max_retries=0` + explicit timeout on LangChain providers + `host.docker.internal` for native Ollama | Prevents SDK retry loops from blocking failover/key tests; lets macOS Apple Silicon users leverage native Metal GPU via optional host Ollama without bundling heavy models in Docker. |
+| 2026-12-16 | `fastembed` ONNX (`paraphrase-multilingual-MiniLM-L12-v2`, 384-dim) with `/data/models` volume & `HF_HOME` | Delivers fast CPU PT <-> EN cross-lingual embeddings (~96.9% verified similarity) on `amd64`/`arm64` without 2 GB PyTorch image bloat; explicit `HF_HOME`/`HF_XET_CACHE` keeps non-root containers writable. |

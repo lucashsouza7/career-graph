@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     otel_enabled: bool = True
     phoenix_collector_endpoint: str = "http://phoenix:6006/v1/traces"
     secrets_dir: str = "/data/secrets"
+    embedding_cache_dir: str = "/data/models"
+    embedding_model_name: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    max_cv_upload_bytes: int = 10 * 1024 * 1024
     ollama_default_base_url: str = "http://host.docker.internal:11434"
 
 

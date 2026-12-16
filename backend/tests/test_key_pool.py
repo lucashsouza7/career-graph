@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.db.models import LlmApiKey
+from app.db.models import LlmApiKey, LlmRoutingConfig
 from app.llm.key_pool import (
     STATUS_ACTIVE,
     STATUS_COOLDOWN,
@@ -148,3 +148,101 @@ def test_url_validators_block_ssrf_metadata_and_insecure_schemes() -> None:
         validate_ollama_url("file:///etc/passwd")
     with pytest.raises(ValueError, match="https://"):
         validate_https_url("http://insecure.example.com", "Azure endpoint")
+
+
+async def test_ollama_fallback_succeeds_when_cloud_pool_exhausted(tmp_path: Path) -> None:
+    session = InMemoryAsyncSession()
+    vault = LocalVault(secrets_dir=tmp_path)
+    await vault.initialize(session)
+
+    await _add_key(session, vault, "gemini", "Cloud Key 1", _fake_key("FB1"), priority=1)
+    routing = LlmRoutingConfig(
+        id=1,
+        default_provider="gemini",
+        default_model="gemini-3.5-flash-lite",
+        ollama_base_url="http://host.docker.internal:11434",
+        agent_overrides={},
+        fallback_to_ollama_on_exhausted=True,
+        ollama_fallback_model="qwen3:14b",
+    )
+    session.add(routing)
+    await session.commit()
+
+    pool = KeyPoolManager(vault=vault)
+    calls: list[tuple[str, str, bool]] = []
+
+    async def call_fn(provider: str, model_name: str, api_key: str | None) -> str:
+        calls.append((provider, model_name, api_key is not None))
+        if provider == "gemini":
+            raise RuntimeError("RESOURCE_EXHAUSTED: quota exceeded")
+        return "local-ollama-ok"
+
+    result, meta = await pool.execute_for_agent(session, routing, "agent_0", call_fn)
+    assert result == "local-ollama-ok"
+    assert meta.provider == "ollama"
+    assert meta.model == "qwen3:14b"
+    assert meta.used_ollama_fallback is True
+    assert calls == [
+        ("gemini", "gemini-3.5-flash-lite", True),
+        ("ollama", "qwen3:14b", False),
+    ]
+
+
+async def test_ollama_fallback_disabled_raises_exhausted(tmp_path: Path) -> None:
+    session = InMemoryAsyncSession()
+    vault = LocalVault(secrets_dir=tmp_path)
+    await vault.initialize(session)
+
+    await _add_key(session, vault, "gemini", "Cloud Key 1", _fake_key("FB2"), priority=1)
+    routing = LlmRoutingConfig(
+        id=1,
+        default_provider="gemini",
+        default_model="gemini-3.5-flash-lite",
+        ollama_base_url="http://host.docker.internal:11434",
+        agent_overrides={},
+        fallback_to_ollama_on_exhausted=False,
+        ollama_fallback_model="qwen3:14b",
+    )
+    session.add(routing)
+    await session.commit()
+
+    pool = KeyPoolManager(vault=vault)
+
+    async def call_fn(provider: str, _model_name: str, _api_key: str | None) -> str:
+        if provider == "gemini":
+            raise RuntimeError("429 too many requests")
+        return "should-not-run"
+
+    with pytest.raises(KeyPoolExhaustedError):
+        await pool.execute_for_agent(session, routing, "agent_0", call_fn)
+
+
+async def test_ollama_fallback_unreachable_raises_exhausted(tmp_path: Path) -> None:
+    session = InMemoryAsyncSession()
+    vault = LocalVault(secrets_dir=tmp_path)
+    await vault.initialize(session)
+
+    routing = LlmRoutingConfig(
+        id=1,
+        default_provider="gemini",
+        default_model="gemini-3.5-flash-lite",
+        ollama_base_url="http://host.docker.internal:11434",
+        agent_overrides={},
+        fallback_to_ollama_on_exhausted=True,
+        ollama_fallback_model=None,
+    )
+    session.add(routing)
+    await session.commit()
+
+    pool = KeyPoolManager(vault=vault)
+    called_fallback_models: list[str] = []
+
+    async def call_fn(provider: str, model_name: str, _api_key: str | None) -> str:
+        if provider == "ollama":
+            called_fallback_models.append(model_name)
+            raise ConnectionError("Ollama daemon is not running")
+        return "unused"
+
+    with pytest.raises(KeyPoolExhaustedError, match="Ollama fallback"):
+        await pool.execute_for_agent(session, routing, "agent_0", call_fn)
+    assert called_fallback_models == ["qwen3:14b"]

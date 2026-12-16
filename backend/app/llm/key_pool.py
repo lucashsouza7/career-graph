@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TypeVar
 
@@ -12,8 +13,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import KeyModelHealth, LlmApiKey
-from app.llm.providers import classify_provider_error
+from app.config import get_settings
+from app.db.models import KeyModelHealth, LlmApiKey, LlmRoutingConfig
+from app.llm.providers import (
+    DEFAULT_MODELS_BY_PROVIDER,
+    classify_provider_error,
+    validate_ollama_url,
+)
 from app.observability.logging import log_event
 from app.security.vault import LocalVault, VaultLockedError, get_vault
 
@@ -31,6 +37,27 @@ T = TypeVar("T")
 
 class KeyPoolExhaustedError(Exception):
     """Raised when no healthy API keys remain for a provider and model."""
+
+
+@dataclass(frozen=True)
+class LlmExecutionMeta:
+    """Metadata describing which provider/model actually served an agent request."""
+
+    provider: str
+    model: str
+    used_ollama_fallback: bool = False
+
+
+def resolve_agent_route(routing: LlmRoutingConfig, agent_slot: str) -> tuple[str, str]:
+    """Resolve (provider, model) for an agent slot from routing overrides or defaults."""
+    overrides = routing.agent_overrides if isinstance(routing.agent_overrides, dict) else {}
+    slot_cfg = overrides.get(agent_slot)
+    if isinstance(slot_cfg, dict):
+        provider = str(slot_cfg.get("provider", "")).strip()
+        model = str(slot_cfg.get("model", "")).strip()
+        if provider and model:
+            return provider, model
+    return routing.default_provider, routing.default_model
 
 
 def _as_utc(dt: datetime) -> datetime:
@@ -232,6 +259,101 @@ class KeyPoolManager:
         raise KeyPoolExhaustedError(
             f"All eligible API keys failed for {provider} ({model_name})."
         ) from last_error
+
+    async def execute_for_agent(
+        self,
+        session: AsyncSession,
+        routing: LlmRoutingConfig,
+        agent_slot: str,
+        call_fn_for_model: Callable[[str, str, str | None], Awaitable[T]],
+        cooldown_seconds: int = 60,
+    ) -> tuple[T, LlmExecutionMeta]:
+        """Execute an agent LLM call with key-pool failover and optional local Ollama fallback."""
+        provider, model_name = resolve_agent_route(routing, agent_slot)
+
+        if provider == "ollama":
+            raw_url = routing.ollama_base_url or get_settings().ollama_default_base_url
+            validate_ollama_url(raw_url)
+            result = await call_fn_for_model("ollama", model_name, None)
+            return result, LlmExecutionMeta(
+                provider="ollama",
+                model=model_name,
+                used_ollama_fallback=False,
+            )
+
+        try:
+            result = await self.execute_with_failover(
+                session,
+                provider,
+                model_name,
+                lambda api_key: call_fn_for_model(provider, model_name, api_key),
+                cooldown_seconds=cooldown_seconds,
+            )
+            return result, LlmExecutionMeta(
+                provider=provider,
+                model=model_name,
+                used_ollama_fallback=False,
+            )
+        except KeyPoolExhaustedError:
+            if not routing.fallback_to_ollama_on_exhausted:
+                raise
+
+            fallback_model = (
+                routing.ollama_fallback_model or ""
+            ).strip() or DEFAULT_MODELS_BY_PROVIDER["ollama"]
+            raw_url = routing.ollama_base_url or get_settings().ollama_default_base_url
+            try:
+                validate_ollama_url(raw_url)
+            except ValueError as url_exc:
+                log_event(
+                    logger,
+                    logging.ERROR,
+                    "key_pool.ollama_fallback.failed",
+                    agent_slot=agent_slot,
+                    fallback_model=fallback_model,
+                    reason="invalid_ollama_url",
+                )
+                raise KeyPoolExhaustedError(
+                    "All cloud keys failed and the configured Ollama base URL is invalid."
+                ) from url_exc
+
+            log_event(
+                logger,
+                logging.WARNING,
+                "key_pool.ollama_fallback.triggered",
+                agent_slot=agent_slot,
+                failed_provider=provider,
+                failed_model=model_name,
+                fallback_model=fallback_model,
+            )
+            try:
+                fallback_result = await call_fn_for_model("ollama", fallback_model, None)
+            except Exception as fallback_exc:
+                log_event(
+                    logger,
+                    logging.ERROR,
+                    "key_pool.ollama_fallback.failed",
+                    agent_slot=agent_slot,
+                    fallback_model=fallback_model,
+                    reason=type(fallback_exc).__name__,
+                )
+                raise KeyPoolExhaustedError(
+                    f"All cloud keys for {provider} ({model_name}) failed and local Ollama "
+                    f"fallback ({fallback_model}) could not be reached."
+                ) from fallback_exc
+
+            log_event(
+                logger,
+                logging.INFO,
+                "key_pool.ollama_fallback.ok",
+                agent_slot=agent_slot,
+                fallback_model=fallback_model,
+            )
+            return fallback_result, LlmExecutionMeta(
+                provider="ollama",
+                model=fallback_model,
+                used_ollama_fallback=True,
+            )
 
     async def reset_batch_pool(
         self,

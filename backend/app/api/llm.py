@@ -116,6 +116,8 @@ class RoutingUpdateRequest(BaseModel):
         max_length=255,
     )
     agent_overrides: dict[str, AgentOverridePayload | None] = Field(default_factory=dict)
+    fallback_to_ollama_on_exhausted: bool = False
+    ollama_fallback_model: str | None = Field(default=None, max_length=128)
 
 
 def _vault_locked_response() -> JSONResponse:
@@ -177,6 +179,8 @@ async def _get_or_create_routing(session: AsyncSession) -> LlmRoutingConfig:
             azure_api_version=DEFAULT_AZURE_API_VERSION,
             github_models_base_url=DEFAULT_GITHUB_MODELS_BASE_URL,
             agent_overrides={},
+            fallback_to_ollama_on_exhausted=False,
+            ollama_fallback_model=None,
         )
         session.add(config)
         await session.commit()
@@ -194,6 +198,8 @@ def _serialize_routing(config: LlmRoutingConfig) -> dict[str, Any]:
         "azure_api_version": config.azure_api_version,
         "github_models_base_url": config.github_models_base_url,
         "agent_overrides": overrides,
+        "fallback_to_ollama_on_exhausted": bool(config.fallback_to_ollama_on_exhausted),
+        "ollama_fallback_model": config.ollama_fallback_model,
     }
 
 
@@ -720,7 +726,12 @@ async def update_routing(
     config.azure_endpoint = azure_url
     config.azure_api_version = payload.azure_api_version.strip()
     config.github_models_base_url = github_url
+    cleaned_fallback_model = (
+        payload.ollama_fallback_model.strip() if payload.ollama_fallback_model else None
+    )
     config.agent_overrides = normalized_overrides
+    config.fallback_to_ollama_on_exhausted = payload.fallback_to_ollama_on_exhausted
+    config.ollama_fallback_model = cleaned_fallback_model or None
     await session.commit()
 
     log_event(
@@ -729,5 +740,6 @@ async def update_routing(
         "routing.updated",
         default_provider=config.default_provider,
         default_model=config.default_model,
+        fallback_to_ollama_on_exhausted=config.fallback_to_ollama_on_exhausted,
     )
     return _serialize_routing(config)

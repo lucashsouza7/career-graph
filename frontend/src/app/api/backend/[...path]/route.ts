@@ -4,9 +4,15 @@ import { logEvent, resolveCorrelationId } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 const DEFAULT_BACKEND_URL = "http://backend:8000";
-const REQUEST_TIMEOUT_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 90_000;
 
-const ALLOWED_PREFIXES = ["api/v1/health", "api/v1/vault", "api/v1/llm"] as const;
+const ALLOWED_PREFIXES = [
+  "api/v1/health",
+  "api/v1/vault",
+  "api/v1/llm",
+  "api/v1/onboarding",
+  "api/v1/rag",
+] as const;
 const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
 
 type RouteContext = {
@@ -82,13 +88,21 @@ async function proxyRequest(
       "X-Correlation-ID": correlationId,
     };
 
-    let body: string | undefined;
+    let body: BodyInit | undefined;
     if (request.method !== "GET" && request.method !== "HEAD") {
-      const rawBody = await request.text();
-      if (rawBody.length > 0) {
-        body = rawBody;
-        headers["Content-Type"] =
-          request.headers.get("content-type") || "application/json";
+      const contentType = request.headers.get("content-type") || "";
+      if (contentType.toLowerCase().startsWith("multipart/form-data")) {
+        const buffer = await request.arrayBuffer();
+        if (buffer.byteLength > 0) {
+          body = buffer;
+          headers["Content-Type"] = contentType;
+        }
+      } else {
+        const rawBody = await request.text();
+        if (rawBody.length > 0) {
+          body = rawBody;
+          headers["Content-Type"] = contentType || "application/json";
+        }
       }
     }
 

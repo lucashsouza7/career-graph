@@ -7,6 +7,7 @@ const PHOENIX_URL = process.env.NEXT_PUBLIC_PHOENIX_URL || "http://localhost:600
 
 const NAV_ITEMS = [
   { href: "/", label: "System Status" },
+  { href: "/onboarding", label: "Onboarding" },
   { href: "/settings", label: "LLM & Vault" },
 ] as const;
 
