@@ -14,6 +14,7 @@ from sqlalchemy.sql.elements import False_, Null, True_
 from app.db.models import (
     BaseCv,
     FactConflict,
+    JobPosting,
     KeyModelHealth,
     LlmApiKey,
     LlmRoutingConfig,
@@ -70,6 +71,7 @@ class InMemoryAsyncSession:
         self.rag_facts: dict[uuid.UUID, RagFact] = {}
         self.onboarding_sessions: dict[uuid.UUID, OnboardingSession] = {}
         self.fact_conflicts: dict[uuid.UUID, FactConflict] = {}
+        self.job_postings: dict[uuid.UUID, JobPosting] = {}
 
     def _sync_relationships(self) -> None:
         by_key: dict[uuid.UUID, list[KeyModelHealth]] = {k: [] for k in self.api_keys}
@@ -142,6 +144,14 @@ class InMemoryAsyncSession:
                 obj.created_at = now
             self.fact_conflicts[obj.id] = obj
             self._sync_relationships()
+        elif isinstance(obj, JobPosting):
+            if obj.id is None:
+                obj.id = uuid.uuid4()
+            if obj.created_at is None:
+                obj.created_at = now
+            if obj.updated_at is None:
+                obj.updated_at = now
+            self.job_postings[obj.id] = obj
 
     async def get(self, model: type[Any], ident: Any) -> Any | None:
         self._sync_relationships()
@@ -161,6 +171,8 @@ class InMemoryAsyncSession:
             return self.onboarding_sessions.get(ident)
         if model is FactConflict:
             return self.fact_conflicts.get(ident)
+        if model is JobPosting:
+            return self.job_postings.get(ident)
         return None
 
     async def delete(self, obj: Any) -> None:
@@ -173,6 +185,8 @@ class InMemoryAsyncSession:
         elif isinstance(obj, KeyModelHealth):
             self.health_rows.pop(obj.id, None)
             self._sync_relationships()
+        elif isinstance(obj, JobPosting):
+            self.job_postings.pop(obj.id, None)
 
     async def flush(self) -> None:
         self._sync_relationships()
@@ -229,6 +243,8 @@ class InMemoryAsyncSession:
             items = list(self.onboarding_sessions.values())
         elif entity is FactConflict:
             items = list(self.fact_conflicts.values())
+        elif entity is JobPosting:
+            items = list(self.job_postings.values())
         else:
             items = []
 
@@ -237,9 +253,15 @@ class InMemoryAsyncSession:
 
         if entity is LlmApiKey and getattr(stmt, "_order_by_clauses", ()):
             items.sort(key=lambda k: (k.priority, k.created_at))
-        elif entity in (BaseCv, RagFact, OnboardingSession, FactConflict) and getattr(
+        elif entity in (BaseCv, RagFact, OnboardingSession, FactConflict, JobPosting) and getattr(
             stmt, "_order_by_clauses", ()
         ):
             items.sort(key=lambda row: row.created_at, reverse=True)
+
+        limit_clause = getattr(stmt, "_limit_clause", None)
+        if limit_clause is not None:
+            limit_val = getattr(limit_clause, "value", None)
+            if isinstance(limit_val, int):
+                items = items[:limit_val]
 
         return _FakeResult(items)

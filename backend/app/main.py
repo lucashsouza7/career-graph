@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.health import router as health_router
+from app.api.jobs import router as jobs_router
 from app.api.llm import router as llm_router
 from app.api.onboarding import router as onboarding_router
 from app.api.rag import router as rag_router
@@ -68,6 +69,7 @@ def create_app() -> FastAPI:
     app.include_router(llm_router)
     app.include_router(onboarding_router)
     app.include_router(rag_router)
+    app.include_router(jobs_router)
     configure_tracing(app, settings)
     return app
 
