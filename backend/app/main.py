@@ -15,6 +15,7 @@ from app.api.llm import router as llm_router
 from app.api.onboarding import router as onboarding_router
 from app.api.rag import router as rag_router
 from app.api.tailor import router as tailor_router
+from app.api.tracker import router as tracker_router
 from app.api.vault import router as vault_router
 from app.batches.orchestrator import get_batch_orchestrator
 from app.config import get_settings
@@ -78,6 +79,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs_router)
     app.include_router(tailor_router)
     app.include_router(batches_router)
+    app.include_router(tracker_router)
     configure_tracing(app, settings)
     return app
 

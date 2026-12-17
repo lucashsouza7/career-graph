@@ -58,3 +58,8 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+addopts = "-m 'not llm_eval'"
+markers = [
+    "eval: Tier 1 deterministic offline RAG, grounding, ATS parser, and E2E regression evals",
+    "llm_eval: Tier 2 live LLM-as-a-Judge evals requiring a local Ollama model or configured LLM",
+]
