@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { formatLocalTimestamp } from "@/lib/format";
 
@@ -635,7 +636,13 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
                   </code>
                 )}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/delivery/${encodeURIComponent(activeRun.id)}`}
+                  className="inline-flex items-center rounded-lg border border-sky-500/50 bg-sky-500/20 px-3.5 py-2 text-xs font-semibold text-sky-100 transition hover:bg-sky-500/30"
+                >
+                  Open Delivery Panel &rarr;
+                </Link>
                 {exportFormats.map((fmt) => (
                   <a
                     key={fmt}

@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import logging
 import uuid
+import zipfile
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -23,6 +25,7 @@ from app.agents.agent0_curator import (
     extract_facts_from_answer,
     is_duplicate_fact,
 )
+from app.agents.outreach_writer import normalize_outreach_text
 from app.api.jobs import MIN_MANUAL_TEXT_CHARS, _clean_optional, _validate_url_syntax_only
 from app.api.llm import _get_or_create_routing
 from app.api.onboarding import _serialize_conflict
@@ -36,6 +39,7 @@ from app.batches.orchestrator import (
 )
 from app.db.models import BaseCv, Batch, BatchItem, FactConflict, JobPosting, RagFact
 from app.db.session import get_db_session
+from app.export.filename import sanitize_filename_segment, sanitize_filename_stem
 from app.ingestion.ats_detector import detect_ats_platform
 from app.ingestion.language_detector import detect_job_languages
 from app.ingestion.url_guard import InvalidUrlError
@@ -912,3 +916,91 @@ async def cancel_batch(
     orchestrator.publish(batch_id, "batch.updated", serialize_batch_summary(batch, items))
     orchestrator.mark_cancelled(batch_id)
     return serialize_batch_detail(batch, items)
+
+
+@router.get("/{batch_id}/export.zip")
+async def export_batch_zip(
+    batch_id: uuid.UUID,
+    session: DbSession,
+) -> Response:
+    """Download a ZIP bundle containing all completed tailored resumes and outreach in a batch."""
+    batch, items = await _load_batch_and_items(session, batch_id)
+
+    buffer = io.BytesIO()
+    exported_runs = 0
+    file_count = 0
+    used_folders: set[str] = set()
+
+    with zipfile.ZipFile(buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for item in items:
+            run = item.tailor_run
+            if item.status != "completed" or run is None or run.status != "completed":
+                continue
+
+            has_artifact = bool(run.pdf_bytes or run.docx_bytes or run.markdown_text)
+            if not has_artifact:
+                continue
+
+            safe_stem = sanitize_filename_stem(run.export_filename_stem)
+            base_folder = f"{item.position:02d}_{safe_stem}"
+            folder = base_folder
+            suffix = 2
+            while folder in used_folders:
+                folder = f"{base_folder}_{suffix}"
+                suffix += 1
+            used_folders.add(folder)
+
+            if run.pdf_bytes:
+                archive.writestr(f"{folder}/{safe_stem}.pdf", run.pdf_bytes)
+                file_count += 1
+            if run.docx_bytes:
+                archive.writestr(f"{folder}/{safe_stem}.docx", run.docx_bytes)
+                file_count += 1
+            if run.markdown_text:
+                archive.writestr(f"{folder}/{safe_stem}.md", run.markdown_text.encode("utf-8"))
+                file_count += 1
+            if run.cover_letter_text:
+                normalized_cl = normalize_outreach_text(run.cover_letter_text)
+                archive.writestr(
+                    f"{folder}/{safe_stem}_cover_letter.txt",
+                    normalized_cl.encode("utf-8"),
+                )
+                file_count += 1
+            if run.recruiter_message_text:
+                normalized_rm = normalize_outreach_text(run.recruiter_message_text)
+                archive.writestr(
+                    f"{folder}/{safe_stem}_recruiter_message.txt",
+                    normalized_rm.encode("utf-8"),
+                )
+                file_count += 1
+
+            exported_runs += 1
+
+    if exported_runs == 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="No completed tailored resumes are available to export in this batch yet.",
+        )
+
+    zip_bytes = buffer.getvalue()
+    short_id = sanitize_filename_segment(str(batch.id).split("-")[0], fallback="Export", max_len=16)
+    zip_filename = f"CareerGraph_Batch_{short_id}.zip"
+
+    log_event(
+        logger,
+        logging.INFO,
+        "batch.export_zip.completed",
+        batch_id=str(batch.id),
+        exported_runs=exported_runs,
+        file_count=file_count,
+        zip_bytes=len(zip_bytes),
+    )
+
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{zip_filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

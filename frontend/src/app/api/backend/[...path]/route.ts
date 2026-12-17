@@ -170,7 +170,9 @@ async function proxyRequest(
       upstreamContentType.startsWith(
         "application/vnd.openxmlformats-officedocument",
       ) ||
-      upstreamContentType.startsWith("text/markdown");
+      upstreamContentType.startsWith("text/markdown") ||
+      upstreamContentType.startsWith("application/zip") ||
+      upstreamContentType.startsWith("text/plain");
 
     if (isFileDownload) {
       const buffer = await upstream.arrayBuffer();
