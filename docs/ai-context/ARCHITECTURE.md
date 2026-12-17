@@ -2,7 +2,7 @@
 > Compact map to prevent unnecessary file crawling and token waste.
 
 ## Stack (100% Free / Open-Source)
-- **Backend:** FastAPI (Python 3.11+), Uvicorn, SQLAlchemy (async), Alembic, `sse-starlette`, `uv`
+- **Backend:** FastAPI (Python 3.11+, native `StreamingResponse` SSE), Uvicorn, SQLAlchemy (async), Alembic, `uv`
 - **Multi-Agent Orchestration:** `langchain-core`, `langgraph`, `langgraph-checkpoint-postgres`, Pydantic v2
 - **Multi-LLM Providers:** `langchain-google-genai` (Gemini), `langchain-openai` (OpenAI, GitHub Models, Azure OpenAI), `langchain-anthropic` (Claude), `langchain-ollama` (Ollama local)
 - **RAG & Local Embeddings:** PostgreSQL 16 + `pgvector` (`pgvector-python`, 384-dim HNSW cosine index), `fastembed` ONNX Runtime (`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, cached in `/data/models`)
@@ -21,6 +21,7 @@ career-graph/
 │   ├── app/
 │   │   ├── api/              # REST endpoints + SSE streams
 │   │   ├── agents/           # Agent 0 (Curator), 1 (Analyst), 2 (Writer), 3 (Recruiter), 4 (Auditor)
+│   │   ├── batches/          # Linear sequential batch orchestrator + HITL wakeups + SSE pub-sub
 │   │   ├── graph/            # LangGraph StateGraph + Postgres checkpointer
 │   │   ├── llm/              # Multi-LLM Provider Factory + Key Pool Manager
 │   │   ├── ingestion/        # 3-layer URL scraper, redirect resolver, ATS platform profiles
@@ -42,8 +43,8 @@ career-graph/
 ```
 
 ## Key Entrypoints & Boundaries
-- **API Entrypoint:** `backend/app/main.py` (FastAPI on `http://localhost:8000`; `/api/v1/health*`, `/api/v1/vault/*`, `/api/v1/llm/*`, `/api/v1/onboarding/*`, `/api/v1/rag/*`, `/api/v1/jobs/*`, `/api/v1/tailor/*`; lifespan calls `ensure_langgraph_checkpointer_setup()` once at boot)
-- **UI Entrypoint:** `frontend/src/app/page.tsx` (System Status `/`), `frontend/src/app/onboarding/page.tsx` (Onboarding Wizard `/onboarding`), `frontend/src/app/jobs/page.tsx` (Job Ingestion, ATS Inspector, & Single-Job Tailor/Export `/jobs`), `frontend/src/app/settings/page.tsx` (LLM & Vault Settings `/settings`), allowlisted proxy `/api/backend/[...path]` (with 240s tailor timeout and raw `ArrayBuffer` binary download passthrough)
+- **API Entrypoint:** `backend/app/main.py` (FastAPI on `http://localhost:8000`; `/api/v1/health*`, `/api/v1/vault/*`, `/api/v1/llm/*`, `/api/v1/onboarding/*`, `/api/v1/rag/*`, `/api/v1/jobs/*`, `/api/v1/tailor/*`, `/api/v1/batches/*`; lifespan calls `ensure_langgraph_checkpointer_setup()` once at boot and shuts down active batch workers cleanly on exit)
+- **UI Entrypoint:** `frontend/src/app/page.tsx` (System Status `/`), `frontend/src/app/onboarding/page.tsx` (Onboarding Wizard `/onboarding`), `frontend/src/app/jobs/page.tsx` (Job Ingestion, ATS Inspector, & Single-Job Tailor/Export `/jobs`), `frontend/src/app/batches/page.tsx` (Linear Batch Queue, Live SSE Timeline & Inline HITL Cards `/batches`), `frontend/src/app/settings/page.tsx` (LLM & Vault Settings `/settings`), allowlisted proxy `/api/backend/[...path]` (with 240s tailor timeout, raw `ArrayBuffer` binary download passthrough, and unbuffered `text/event-stream` SSE streaming bound to `request.signal`)
 - **Observability UI:** Arize Phoenix (`http://localhost:6006`, bound to `127.0.0.1:6006` with `PHOENIX_ENABLE_AUTH=false`)
 - **One-Command Local Run:** `docker compose up --build`
 - **Container Services:** `frontend`, `backend`, `db` (`pgvector/pgvector:pg16`, internal network only), `phoenix` (`arizephoenix/phoenix`)
@@ -72,3 +73,4 @@ career-graph/
 | 2026-12-16 | Direct `playwright` (Chromium) + `trafilatura`/`beautifulsoup4` + stdlib `SsrfValidatingProxy` (no `crawl4ai`) | Eliminates `crawl4ai` dependency bloat while giving full socket-level SSRF defense-in-depth (DNS validation + IP pinning against DNS rebinding + `--host-resolver-rules` + `page.route` filtering) inside non-root Docker containers. |
 | 2026-12-16 | Lifespan `AsyncPostgresSaver.setup()` via `AsyncExitStack` + `WeasyPrint>=70.0,<72.0` + `url_fetcher` block | Prevents PostgreSQL `CREATE INDEX CONCURRENTLY` self-deadlocks during requests, clears WeasyPrint 65.x CVEs, and blocks SSRF/LFI during PDF rendering. |
 | 2026-12-16 | Zero-build Manifest V3 local extension (`activeTab` + `scripting`, localhost-only) with universal + portal-scoped DOM/JSON-LD/Microdata/`__NEXT_DATA__`/iframe extractors | Recommended ethical capture path for login-gated and split-pane job boards without touching cookies, credentials, or background tabs. |
+| 2026-12-17 | Native FastAPI `StreamingResponse` W3C SSE + unbuffered Next.js proxy passthrough + `asyncio.Event` HITL pause/resume | Delivers live global/per-job timelines and inline HITL cards with zero extra Python/npm dependencies, clean client-disconnect handling (`request.signal`), and immediate cross-job RAG persistence. |
