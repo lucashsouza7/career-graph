@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { formatLocalTimestamp } from "@/lib/format";
+import { type TranslationKey, useI18n } from "@/lib/i18n";
 
 type TailoringLevel = "conservative" | "balanced" | "aggressive";
 type ExportFormat = "pdf" | "docx" | "md";
@@ -47,101 +48,43 @@ interface TailorPanelProps {
 
 const TAILORING_LEVELS: ReadonlyArray<{
   value: TailoringLevel;
-  label: string;
-  description: string;
+  labelKey: TranslationKey;
+  descKey: TranslationKey;
 }> = [
   {
     value: "conservative",
-    label: "Conservative",
-    description: "Light keyword alignment while keeping your original phrasing.",
+    labelKey: "common.level.conservative",
+    descKey: "tailor.levelDesc.conservative",
   },
   {
     value: "balanced",
-    label: "Balanced",
-    description: "Tailors summary and bullets to the role using verified CV and RAG facts.",
+    labelKey: "common.level.balanced",
+    descKey: "tailor.levelDesc.balanced",
   },
   {
     value: "aggressive",
-    label: "Aggressive",
-    description: "Maximizes ATS keyword density and bullet focus without inventing claims.",
+    labelKey: "common.level.aggressive",
+    descKey: "tailor.levelDesc.aggressive",
   },
 ];
 
-const AGENT_SLOT_LABELS: Record<string, string> = {
-  agent_1: "Agent 1 (Analyst)",
-  agent_2: "Agent 2 (Writer)",
-  agent_3: "Agent 3 (Recruiter)",
-  agent_4: "Agent 4 (Auditor)",
+const AGENT_SLOT_KEYS: Record<string, TranslationKey> = {
+  agent_1: "tailor.agent.agent_1",
+  agent_2: "tailor.agent.agent_2",
+  agent_3: "tailor.agent.agent_3",
+  agent_4: "tailor.agent.agent_4",
 };
 
-const FORMAT_LABELS: Record<ExportFormat, string> = {
-  pdf: "Download PDF",
-  docx: "Download DOCX",
-  md: "Download Markdown",
+const FORMAT_LABEL_KEYS: Record<ExportFormat, TranslationKey> = {
+  pdf: "common.downloadPdf",
+  docx: "common.downloadDocx",
+  md: "common.downloadMd",
 };
-
-function extractApiError(payload: unknown, status: number): string {
-  if (payload && typeof payload === "object") {
-    const record = payload as Record<string, unknown>;
-    if (typeof record.message === "string" && record.message.trim()) {
-      return record.message;
-    }
-    if (typeof record.detail === "string" && record.detail.trim()) {
-      return record.detail;
-    }
-    if (record.detail && typeof record.detail === "object") {
-      if (Array.isArray(record.detail) && record.detail.length > 0) {
-        const first = record.detail[0] as Record<string, unknown>;
-        if (typeof first?.msg === "string" && first.msg.trim()) {
-          return first.msg;
-        }
-      } else {
-        const detailRecord = record.detail as Record<string, unknown>;
-        if (
-          typeof detailRecord.message === "string" &&
-          detailRecord.message.trim()
-        ) {
-          return detailRecord.message;
-        }
-      }
-    }
-  }
-
-  if (status === 423) {
-    return "Your API key vault is locked. Unlock it on the Settings page before tailoring a CV.";
-  }
-  if (status === 409) {
-    return "Upload your Base CV in Onboarding before tailoring a resume.";
-  }
-  if (status === 429 || status === 502) {
-    return "All configured LLM keys are currently exhausted or unavailable. Check Settings or start local Ollama.";
-  }
-  if (status === 504) {
-    return "The tailoring pipeline timed out. Check your LLM provider or Ollama container and try again.";
-  }
-  return `Tailoring request failed with status ${status}.`;
-}
-
-function formatRunStatus(status: string): { label: string; className: string } {
-  if (status === "completed") {
-    return {
-      label: "Completed",
-      className: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
-    };
-  }
-  if (status === "failed") {
-    return {
-      label: "Failed",
-      className: "border-rose-500/40 bg-rose-500/15 text-rose-200",
-    };
-  }
-  return {
-    label: "Running",
-    className: "border-sky-500/40 bg-sky-500/15 text-sky-200",
-  };
-}
 
 export function TailorPanel({ jobId }: TailorPanelProps) {
+  const { locale, t } = useI18n();
+  const numberLocale = locale === "pt-BR" ? "pt-BR" : "en-US";
+
   const [tailoringLevel, setTailoringLevel] = useState<TailoringLevel>("balanced");
   const [runs, setRuns] = useState<TailorRunRecord[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
@@ -150,44 +93,108 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
 
-  const loadRuns = useCallback(async (targetJobId: string) => {
-    setLoadingRuns(true);
-    setRunsError(null);
-    setRunError(null);
-
-    try {
-      const response = await fetch(
-        `/api/backend/api/v1/tailor/jobs/${targetJobId}/runs`,
-        { cache: "no-store" },
-      );
-      const payload = (await response.json().catch(() => null)) as unknown;
-
-      if (!response.ok) {
-        setRuns([]);
-        setSelectedRunId(null);
-        setRunsError(extractApiError(payload, response.status));
-        return;
+  const extractApiError = useCallback(
+    (payload: unknown, status: number): string => {
+      if (payload && typeof payload === "object") {
+        const record = payload as Record<string, unknown>;
+        if (typeof record.message === "string" && record.message.trim()) {
+          return record.message;
+        }
+        if (typeof record.detail === "string" && record.detail.trim()) {
+          return record.detail;
+        }
+        if (record.detail && typeof record.detail === "object") {
+          if (Array.isArray(record.detail) && record.detail.length > 0) {
+            const first = record.detail[0] as Record<string, unknown>;
+            if (typeof first?.msg === "string" && first.msg.trim()) {
+              return first.msg;
+            }
+          } else {
+            const detailRecord = record.detail as Record<string, unknown>;
+            if (
+              typeof detailRecord.message === "string" &&
+              detailRecord.message.trim()
+            ) {
+              return detailRecord.message;
+            }
+          }
+        }
       }
 
-      const nextRuns =
-        payload &&
-        typeof payload === "object" &&
-        Array.isArray((payload as { runs?: unknown }).runs)
-          ? ((payload as { runs: TailorRunRecord[] }).runs ?? [])
-          : [];
+      if (status === 423) return t("tailor.errVaultLocked");
+      if (status === 409) return t("tailor.errNoBaseCv");
+      if (status === 429 || status === 502) return t("tailor.errKeysExhausted");
+      if (status === 504) return t("tailor.errTimeout");
+      return t("tailor.errGeneric", { status });
+    },
+    [t],
+  );
 
-      setRuns(nextRuns);
-      setSelectedRunId(nextRuns[0]?.id ?? null);
-    } catch {
-      setRuns([]);
-      setSelectedRunId(null);
-      setRunsError(
-        "Could not reach the backend API to load tailoring history.",
-      );
-    } finally {
-      setLoadingRuns(false);
+  function formatRunStatus(status: string): { label: string; className: string } {
+    if (status === "completed") {
+      return {
+        label: t("tailor.status.completed"),
+        className: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
+      };
     }
-  }, []);
+    if (status === "failed") {
+      return {
+        label: t("tailor.status.failed"),
+        className: "border-rose-500/40 bg-rose-500/15 text-rose-200",
+      };
+    }
+    return {
+      label: t("tailor.status.running"),
+      className: "border-sky-500/40 bg-sky-500/15 text-sky-200",
+    };
+  }
+
+  function getLevelLabel(level: string): string {
+    if (level === "conservative") return t("common.level.conservative");
+    if (level === "balanced") return t("common.level.balanced");
+    if (level === "aggressive") return t("common.level.aggressive");
+    return level;
+  }
+
+  const loadRuns = useCallback(
+    async (targetJobId: string) => {
+      setLoadingRuns(true);
+      setRunsError(null);
+      setRunError(null);
+
+      try {
+        const response = await fetch(
+          `/api/backend/api/v1/tailor/jobs/${targetJobId}/runs`,
+          { cache: "no-store" },
+        );
+        const payload = (await response.json().catch(() => null)) as unknown;
+
+        if (!response.ok) {
+          setRuns([]);
+          setSelectedRunId(null);
+          setRunsError(extractApiError(payload, response.status));
+          return;
+        }
+
+        const nextRuns =
+          payload &&
+          typeof payload === "object" &&
+          Array.isArray((payload as { runs?: unknown }).runs)
+            ? ((payload as { runs: TailorRunRecord[] }).runs ?? [])
+            : [];
+
+        setRuns(nextRuns);
+        setSelectedRunId(nextRuns[0]?.id ?? null);
+      } catch {
+        setRuns([]);
+        setSelectedRunId(null);
+        setRunsError(t("tailor.errLoadHistory"));
+      } finally {
+        setLoadingRuns(false);
+      }
+    },
+    [extractApiError, t],
+  );
 
   useEffect(() => {
     void loadRuns(jobId);
@@ -224,9 +231,7 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
       ]);
       setSelectedRunId(createdRun.id);
     } catch {
-      setRunError(
-        "Could not reach the backend API. Check that the backend container is running.",
-      );
+      setRunError(t("common.backendUnreachable"));
     } finally {
       setRunning(false);
     }
@@ -249,19 +254,13 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
 
   return (
     <div
-      aria-label="Tailor CV Pipeline"
+      aria-label={t("tailor.panelAria")}
       className="space-y-4 rounded-xl border border-sky-500/30 bg-slate-950/70 p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
-          <h4 className="text-sm font-medium text-white">
-            Tailor CV &amp; ATS Export
-          </h4>
-          <p className="mt-1 text-xs text-slate-400">
-            Runs the 4-agent LangGraph pipeline against your Base CV and RAG
-            memory, checks for unsupported claims, and audits the exported PDF
-            with pdfplumber.
-          </p>
+          <h4 className="text-sm font-medium text-white">{t("tailor.title")}</h4>
+          <p className="mt-1 text-xs text-slate-400">{t("tailor.subtitle")}</p>
         </div>
         <button
           type="button"
@@ -269,7 +268,7 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
           disabled={running}
           className="shrink-0 rounded-lg border border-sky-500/50 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {running ? "Tailoring CV (Agents 1–4)..." : "Tailor CV (Agents 1–4)"}
+          {running ? t("tailor.runningBtn") : t("tailor.runBtn")}
         </button>
       </div>
 
@@ -277,11 +276,11 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-slate-300">
-            Tailoring Level:
+            {t("tailor.levelLabel")}
           </span>
           <div
             role="radiogroup"
-            aria-label="Tailoring Level"
+            aria-label={t("tailor.levelAria")}
             className="inline-flex rounded-lg border border-slate-800 bg-slate-900 p-0.5"
           >
             {TAILORING_LEVELS.map((option) => {
@@ -300,14 +299,14 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
                       : "text-slate-400 hover:text-slate-200"
                   } disabled:cursor-not-allowed disabled:opacity-60`}
                 >
-                  {option.label}
+                  {t(option.labelKey)}
                 </button>
               );
             })}
           </div>
         </div>
         {activeLevelInfo && (
-          <p className="text-xs text-slate-500">{activeLevelInfo.description}</p>
+          <p className="text-xs text-slate-500">{t(activeLevelInfo.descKey)}</p>
         )}
       </div>
 
@@ -316,9 +315,7 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
           role="status"
           className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5 text-xs text-sky-200"
         >
-          Running Agents 1–4 (job analysis, CV drafting, recruiter and
-          anti-hallucination review, and PDF parser audit). This can take up to
-          a minute depending on your active provider or local Ollama model.
+          {t("tailor.runningStatus")}
         </div>
       )}
 
@@ -343,13 +340,17 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
       {/* Prior Runs Selector */}
       {runs.length > 1 && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-400">Saved runs:</span>
+          <span className="text-slate-400">{t("tailor.savedRuns")}</span>
           {runs.map((run, index) => {
             const isCurrent = activeRun?.id === run.id;
+            const levelText = getLevelLabel(run.tailoring_level);
             const label =
               index === 0
-                ? `Latest (${run.tailoring_level})`
-                : `Run #${runs.length - index} (${run.tailoring_level})`;
+                ? t("tailor.latestRunPill", { level: levelText })
+                : t("tailor.runNumberPill", {
+                    num: runs.length - index,
+                    level: levelText,
+                  });
             return (
               <button
                 key={run.id}
@@ -370,20 +371,16 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
 
       {/* Latest / Selected Run Summary */}
       {loadingRuns && runs.length === 0 ? (
-        <p className="text-xs text-slate-400">Loading tailoring history...</p>
+        <p className="text-xs text-slate-400">{t("tailor.loadingHistory")}</p>
       ) : !activeRun ? (
-        <p className="text-xs text-slate-400">
-          No tailored CV generated for this job yet. Choose a tailoring level
-          and click Tailor CV (Agents 1–4) to create ATS-ready PDF, DOCX, and
-          Markdown files.
-        </p>
+        <p className="text-xs text-slate-400">{t("tailor.noRunsYet")}</p>
       ) : (
         <div className="space-y-4 border-t border-slate-800 pt-4">
           {/* Header Row */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-slate-200">
-                Latest Tailoring Run
+                {t("tailor.latestRunHeader")}
               </span>
               <span
                 className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
@@ -393,10 +390,12 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
                 {formatRunStatus(activeRun.status).label}
               </span>
               <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-300">
-                Level: {activeRun.tailoring_level}
+                {t("tailor.levelPill", {
+                  level: getLevelLabel(activeRun.tailoring_level),
+                })}
               </span>
               <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-300">
-                Target: {activeRun.target_language}
+                {t("tailor.targetPill", { lang: activeRun.target_language })}
               </span>
             </div>
             <span className="text-xs text-slate-400">
@@ -422,7 +421,7 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
             {/* Recruiter Score */}
             <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3.5">
               <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                Recruiter Score
+                {t("tailor.recruiterScore")}
               </div>
               <div className="mt-1.5 text-xl font-semibold text-white">
                 {activeRun.recruiter_score !== null
@@ -430,14 +429,14 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
                   : "—"}
               </div>
               <div className="mt-1 text-xs text-slate-400">
-                Revisions: {activeRun.revision_count}
+                {t("tailor.revisions", { count: activeRun.revision_count })}
               </div>
             </div>
 
             {/* Anti-Hallucination */}
             <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3.5">
               <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                Anti-Hallucination
+                {t("tailor.antiHallucination")}
               </div>
               <div className="mt-1.5">
                 <span
@@ -448,25 +447,23 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
                   }`}
                 >
                   {activeRun.anti_hallucination_passed
-                    ? "PASSED (0 issues)"
-                    : `FLAGGED (${activeRun.hallucination_issues.length} ${
-                        activeRun.hallucination_issues.length === 1
-                          ? "issue"
-                          : "issues"
-                      })`}
+                    ? t("tailor.passedZeroIssues")
+                    : t("tailor.flaggedIssues", {
+                        count: activeRun.hallucination_issues.length,
+                      })}
                 </span>
               </div>
               <div className="mt-1.5 text-xs text-slate-400">
                 {activeRun.anti_hallucination_passed
-                  ? "Grounded in Base CV and RAG memory"
-                  : "Review flagged claims below"}
+                  ? t("tailor.groundedSubtext")
+                  : t("tailor.reviewFlaggedSubtext")}
               </div>
             </div>
 
             {/* ATS Parser Audit */}
             <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3.5">
               <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                ATS Parser Audit (pdfplumber)
+                {t("tailor.atsParserAudit")}
               </div>
               <div className="mt-1.5">
                 <span
@@ -476,13 +473,16 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
                       : "border-amber-500/40 bg-amber-500/15 text-amber-200"
                   }`}
                 >
-                  {activeRun.parser_audit_passed ? "PASSED" : "NEEDS REVIEW"}
+                  {activeRun.parser_audit_passed
+                    ? t("tailor.passed")
+                    : t("tailor.needsReview")}
                 </span>
               </div>
               <div className="mt-1.5 text-xs text-slate-400">
-                {activeRun.parser_page_count}{" "}
-                {activeRun.parser_page_count === 1 ? "page" : "pages"} ·{" "}
-                {activeRun.parser_word_count.toLocaleString("en-US")} words
+                {t("tailor.pagesWords", {
+                  pages: activeRun.parser_page_count,
+                  words: activeRun.parser_word_count.toLocaleString(numberLocale),
+                })}
               </div>
             </div>
           </div>
@@ -494,7 +494,9 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
               className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-100"
             >
               <summary className="cursor-pointer font-medium">
-                Hallucination audit notes ({activeRun.hallucination_issues.length})
+                {t("tailor.hallucinationNotes", {
+                  count: activeRun.hallucination_issues.length,
+                })}
               </summary>
               <ul className="mt-2 list-disc space-y-1 pl-4 text-amber-200/90">
                 {activeRun.hallucination_issues.map((issue, idx) => (
@@ -511,7 +513,9 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
               className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-100"
             >
               <summary className="cursor-pointer font-medium">
-                PDF parser audit notes ({activeRun.parser_audit_issues.length})
+                {t("tailor.parserAuditNotes", {
+                  count: activeRun.parser_audit_issues.length,
+                })}
               </summary>
               <ul className="mt-2 list-disc space-y-1 pl-4 text-amber-200/90">
                 {activeRun.parser_audit_issues.map((issue, idx) => (
@@ -527,7 +531,7 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <div className="text-xs font-medium text-slate-300">
-                  Matched Keywords
+                  {t("tailor.matchedKeywords")}
                 </div>
                 {activeRun.matched_keywords.length > 0 ? (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -541,13 +545,15 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-1 text-xs text-slate-500">None listed.</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {t("tailor.noneListed")}
+                  </p>
                 )}
               </div>
 
               <div>
                 <div className="text-xs font-medium text-slate-300">
-                  Missing Gaps
+                  {t("tailor.missingGaps")}
                 </div>
                 {activeRun.missing_gaps.length > 0 ? (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -562,7 +568,7 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
                   </div>
                 ) : (
                   <p className="mt-1 text-xs text-slate-500">
-                    No major skill gaps detected.
+                    {t("tailor.noMajorGaps")}
                   </p>
                 )}
               </div>
@@ -573,7 +579,7 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
           {activeRun.recruiter_feedback && (
             <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs">
               <div className="font-medium text-slate-200">
-                Recruiter Feedback
+                {t("tailor.recruiterFeedback")}
               </div>
               <p className="mt-1 leading-relaxed text-slate-300">
                 {activeRun.recruiter_feedback}
@@ -584,7 +590,9 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
           {/* Key Changes */}
           {activeRun.changes_summary.length > 0 && (
             <div className="text-xs">
-              <div className="font-medium text-slate-300">Key Changes</div>
+              <div className="font-medium text-slate-300">
+                {t("tailor.keyChanges")}
+              </div>
               <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-400">
                 {activeRun.changes_summary.map((change, idx) => (
                   <li key={idx}>{change}</li>
@@ -597,7 +605,7 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
           {agentEntries.length > 0 && (
             <div className="space-y-1.5">
               <div className="text-xs font-medium text-slate-400">
-                Agent Execution
+                {t("tailor.agentExecution")}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {agentEntries.map(([slot, meta]) => (
@@ -606,15 +614,15 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
                     className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-300"
                   >
                     <span className="font-medium text-slate-200">
-                      {AGENT_SLOT_LABELS[slot] ?? slot}:
+                      {AGENT_SLOT_KEYS[slot] ? t(AGENT_SLOT_KEYS[slot]) : slot}:
                     </span>
                     <span>
-                      {meta.provider ?? "unknown"}
+                      {meta.provider ?? t("common.unknown")}
                       {meta.model ? ` / ${meta.model}` : ""}
                     </span>
                     {meta.used_ollama_fallback && (
                       <span className="rounded bg-amber-500/20 px-1 text-[10px] text-amber-200">
-                        Ollama fallback
+                        {t("tailor.ollamaFallback")}
                       </span>
                     )}
                   </span>
@@ -628,7 +636,7 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
             <div className="space-y-2 border-t border-slate-800 pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-medium text-slate-300">
-                  Exports
+                  {t("tailor.exports")}
                 </span>
                 {activeRun.export_filename_stem && (
                   <code className="text-[11px] text-slate-400">
@@ -641,7 +649,7 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
                   href={`/delivery/${encodeURIComponent(activeRun.id)}`}
                   className="inline-flex items-center rounded-lg border border-sky-500/50 bg-sky-500/20 px-3.5 py-2 text-xs font-semibold text-sky-100 transition hover:bg-sky-500/30"
                 >
-                  Open Delivery Panel &rarr;
+                  {t("common.openDeliveryPanel")} &rarr;
                 </Link>
                 {exportFormats.map((fmt) => (
                   <a
@@ -650,7 +658,7 @@ export function TailorPanel({ jobId }: TailorPanelProps) {
                     download
                     className="inline-flex items-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-medium text-emerald-100 transition hover:bg-emerald-500/25"
                   >
-                    {FORMAT_LABELS[fmt]}
+                    {t(FORMAT_LABEL_KEYS[fmt])}
                   </a>
                 ))}
               </div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { formatLocalTimestamp } from "@/lib/format";
+import { type TranslationKey, useI18n } from "@/lib/i18n";
 
 type DeliveryTab = "scorecard" | "diff" | "preview" | "outreach";
 type ExportFormat = "pdf" | "docx" | "md";
@@ -148,17 +149,17 @@ interface DeliveryPanelProps {
   runId: string;
 }
 
-const TABS: ReadonlyArray<{ id: DeliveryTab; label: string }> = [
-  { id: "scorecard", label: "Recruiter Scorecard" },
-  { id: "diff", label: "What Changed & Why" },
-  { id: "preview", label: "Human vs. Machine" },
-  { id: "outreach", label: "Cover Letter & Recruiter Message" },
+const TABS: ReadonlyArray<{ id: DeliveryTab; labelKey: TranslationKey }> = [
+  { id: "scorecard", labelKey: "delivery.tab.scorecard" },
+  { id: "diff", labelKey: "delivery.tab.diff" },
+  { id: "preview", labelKey: "delivery.tab.preview" },
+  { id: "outreach", labelKey: "delivery.tab.outreach" },
 ];
 
-const FORMAT_LABELS: Record<ExportFormat, string> = {
-  pdf: "Download PDF",
-  docx: "Download DOCX",
-  md: "Download Markdown",
+const FORMAT_LABEL_KEYS: Record<ExportFormat, TranslationKey> = {
+  pdf: "common.downloadPdf",
+  docx: "common.downloadDocx",
+  md: "common.downloadMd",
 };
 
 const ATS_LABELS: Record<string, string> = {
@@ -173,38 +174,14 @@ const ATS_LABELS: Record<string, string> = {
   icims: "iCIMS",
   indeed: "Indeed",
   glassdoor: "Glassdoor",
-  generic: "Generic ATS",
 };
 
-const LANGUAGE_LABELS: Record<string, string> = {
-  en: "English",
-  "en-us": "English",
-  "en-gb": "English",
-  pt: "Portuguese (PT-BR)",
-  "pt-br": "Portuguese (PT-BR)",
-  es: "Spanish",
+const AGENT_SLOT_KEYS: Record<string, TranslationKey> = {
+  agent_1: "tailor.agent.agent_1",
+  agent_2: "tailor.agent.agent_2",
+  agent_3: "tailor.agent.agent_3",
+  agent_4: "tailor.agent.agent_4",
 };
-
-const AGENT_SLOT_LABELS: Record<string, string> = {
-  agent_1: "Agent 1 (Analyst)",
-  agent_2: "Agent 2 (Writer)",
-  agent_3: "Agent 3 (Recruiter)",
-  agent_4: "Agent 4 (Auditor)",
-};
-
-function getAtsLabel(platform: string | null | undefined): string {
-  if (!platform) {
-    return "Generic ATS";
-  }
-  return ATS_LABELS[platform.toLowerCase()] ?? platform;
-}
-
-function getLanguageLabel(code: string | null | undefined): string {
-  if (!code) {
-    return "Auto";
-  }
-  return LANGUAGE_LABELS[code.toLowerCase()] ?? code.toUpperCase();
-}
 
 function getSafeExternalUrl(url: string | null | undefined): string | null {
   if (!url) {
@@ -221,104 +198,10 @@ function getSafeExternalUrl(url: string | null | undefined): string | null {
   }
 }
 
-function formatRunStatus(status: string): { label: string; className: string } {
-  if (status === "completed") {
-    return {
-      label: "Completed",
-      className: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
-    };
-  }
-  if (status === "failed") {
-    return {
-      label: "Failed",
-      className: "border-rose-500/40 bg-rose-500/15 text-rose-200",
-    };
-  }
-  return {
-    label: "Running",
-    className: "border-sky-500/40 bg-sky-500/15 text-sky-200",
-  };
-}
-
-function formatChangeTypeBadge(changeType: string): {
-  label: string;
-  className: string;
-} {
-  switch (changeType.toLowerCase()) {
-    case "added":
-      return {
-        label: "Added",
-        className: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
-      };
-    case "rewritten":
-      return {
-        label: "Rewritten",
-        className: "border-sky-500/40 bg-sky-500/15 text-sky-200",
-      };
-    case "reordered":
-      return {
-        label: "Reordered",
-        className: "border-amber-500/40 bg-amber-500/15 text-amber-200",
-      };
-    case "highlighted":
-      return {
-        label: "Highlighted",
-        className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
-      };
-    default:
-      return {
-        label: changeType,
-        className: "border-slate-700 bg-slate-900 text-slate-300",
-      };
-  }
-}
-
-function extractApiError(payload: unknown, status: number, fallback: string): string {
-  if (payload && typeof payload === "object") {
-    const record = payload as Record<string, unknown>;
-    if (typeof record.message === "string" && record.message.trim()) {
-      return record.message;
-    }
-    if (typeof record.detail === "string" && record.detail.trim()) {
-      return record.detail;
-    }
-    if (record.detail && typeof record.detail === "object") {
-      if (Array.isArray(record.detail) && record.detail.length > 0) {
-        const first = record.detail[0] as Record<string, unknown>;
-        if (typeof first?.msg === "string" && first.msg.trim()) {
-          return first.msg;
-        }
-      } else {
-        const detailRecord = record.detail as Record<string, unknown>;
-        if (
-          typeof detailRecord.message === "string" &&
-          detailRecord.message.trim()
-        ) {
-          return detailRecord.message;
-        }
-      }
-    }
-  }
-
-  if (status === 404) {
-    return "This tailoring run could not be found.";
-  }
-  if (status === 423) {
-    return "Your API key vault is locked. Unlock it on the LLM & Vault page before generating outreach drafts.";
-  }
-  if (status === 409) {
-    return "Outreach drafts can only be generated after the tailoring run completes.";
-  }
-  if (status === 503) {
-    return "All configured LLM keys are currently exhausted or unavailable. Check LLM & Vault or start local Ollama.";
-  }
-  if (status === 502) {
-    return "The LLM provider returned an upstream error. Try again or check your provider settings.";
-  }
-  return fallback;
-}
-
 export function DeliveryPanel({ runId }: DeliveryPanelProps) {
+  const { locale, t } = useI18n();
+  const numberLocale = locale === "pt-BR" ? "pt-BR" : "en-US";
+
   const [data, setData] = useState<DeliveryPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -353,6 +236,119 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
     recruiter_message: null,
   });
 
+  function getAtsLabel(platform: string | null | undefined): string {
+    if (!platform || platform.toLowerCase() === "generic") {
+      return t("common.ats.generic");
+    }
+    return ATS_LABELS[platform.toLowerCase()] ?? platform;
+  }
+
+  function getLanguageLabel(code: string | null | undefined): string {
+    if (!code) return t("common.auto");
+    const lower = code.toLowerCase();
+    if (lower.startsWith("en")) return t("common.lang.en");
+    if (lower.startsWith("pt")) return t("common.lang.pt");
+    if (lower.startsWith("es")) return t("common.lang.es");
+    return code.toUpperCase();
+  }
+
+  function getLevelLabel(level: string): string {
+    if (level === "conservative") return t("common.level.conservative");
+    if (level === "balanced") return t("common.level.balanced");
+    if (level === "aggressive") return t("common.level.aggressive");
+    return level;
+  }
+
+  function formatRunStatus(status: string): { label: string; className: string } {
+    if (status === "completed") {
+      return {
+        label: t("tailor.status.completed"),
+        className: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
+      };
+    }
+    if (status === "failed") {
+      return {
+        label: t("tailor.status.failed"),
+        className: "border-rose-500/40 bg-rose-500/15 text-rose-200",
+      };
+    }
+    return {
+      label: t("tailor.status.running"),
+      className: "border-sky-500/40 bg-sky-500/15 text-sky-200",
+    };
+  }
+
+  function formatChangeTypeBadge(changeType: string): {
+    label: string;
+    className: string;
+  } {
+    switch (changeType.toLowerCase()) {
+      case "added":
+        return {
+          label: t("delivery.changeType.added"),
+          className: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
+        };
+      case "rewritten":
+        return {
+          label: t("delivery.changeType.rewritten"),
+          className: "border-sky-500/40 bg-sky-500/15 text-sky-200",
+        };
+      case "reordered":
+        return {
+          label: t("delivery.changeType.reordered"),
+          className: "border-amber-500/40 bg-amber-500/15 text-amber-200",
+        };
+      case "highlighted":
+        return {
+          label: t("delivery.changeType.highlighted"),
+          className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
+        };
+      default:
+        return {
+          label: changeType,
+          className: "border-slate-700 bg-slate-900 text-slate-300",
+        };
+    }
+  }
+
+  const extractApiError = useCallback(
+    (payload: unknown, status: number, fallback: string): string => {
+      if (payload && typeof payload === "object") {
+        const record = payload as Record<string, unknown>;
+        if (typeof record.message === "string" && record.message.trim()) {
+          return record.message;
+        }
+        if (typeof record.detail === "string" && record.detail.trim()) {
+          return record.detail;
+        }
+        if (record.detail && typeof record.detail === "object") {
+          if (Array.isArray(record.detail) && record.detail.length > 0) {
+            const first = record.detail[0] as Record<string, unknown>;
+            if (typeof first?.msg === "string" && first.msg.trim()) {
+              return first.msg;
+            }
+          } else {
+            const detailRecord = record.detail as Record<string, unknown>;
+            if (
+              typeof detailRecord.message === "string" &&
+              detailRecord.message.trim()
+            ) {
+              return detailRecord.message;
+            }
+          }
+        }
+      }
+
+      if (status === 404) return t("delivery.errNotFound");
+      if (status === 423) return t("delivery.errVaultLocked");
+      if (status === 409) return t("delivery.errNotCompleted");
+      if (status === 503) return t("delivery.errKeysExhausted");
+      if (status === 502) return t("delivery.errUpstream");
+      return fallback;
+    },
+    [t],
+  );
+
   const loadDelivery = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
@@ -368,7 +364,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           extractApiError(
             payload,
             response.status,
-            `Could not load delivery details (status ${response.status}).`,
+            t("delivery.errLoadDelivery", { status: response.status }),
           ),
         );
         return;
@@ -376,22 +372,18 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
       setData(payload as DeliveryPayload);
     } catch {
       setData(null);
-      setLoadError(
-        "Could not reach the backend API. Check that the backend container is running.",
-      );
+      setLoadError(t("common.backendUnreachable"));
     } finally {
       setLoading(false);
     }
-  }, [runId]);
+  }, [runId, extractApiError, t]);
 
   useEffect(() => {
     void loadDelivery();
   }, [loadDelivery]);
 
   async function copyToClipboard(text: string, onSuccess: () => void) {
-    if (!text) {
-      return;
-    }
+    if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
       onSuccess();
@@ -407,7 +399,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
         ...prev,
         [kind]: {
           status: 400,
-          message: "Choose a language for this draft before generating.",
+          message: t("delivery.chooseLanguageError"),
         },
       }));
       return;
@@ -439,7 +431,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
             message: extractApiError(
               payload,
               response.status,
-              `Could not generate draft (status ${response.status}).`,
+              t("delivery.errGenerateDraft", { status: response.status }),
             ),
           },
         }));
@@ -448,9 +440,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
 
       const generated = payload as OutreachGenerationResponse;
       setData((prev) => {
-        if (!prev) {
-          return prev;
-        }
+        if (!prev) return prev;
         return {
           ...prev,
           outreach: {
@@ -469,8 +459,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
         ...prev,
         [kind]: {
           status: 0,
-          message:
-            "Could not reach the backend API. Check that the backend container is running.",
+          message: t("common.backendUnreachable"),
         },
       }));
     } finally {
@@ -481,7 +470,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
   if (loading) {
     return (
       <section className="mt-8 rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-sm text-slate-400">
-        Loading delivery panel...
+        {t("delivery.loading")}
       </section>
     );
   }
@@ -490,18 +479,16 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
     return (
       <section className="mt-8 space-y-4">
         <div className="flex flex-wrap items-center gap-3 text-xs">
-          <Link
-            href="/jobs"
-            className="text-slate-300 transition hover:text-white"
-          >
-            &larr; Back to Jobs
+          <Link href="/jobs" className="text-slate-300 transition hover:text-white">
+            &larr; {t("delivery.backToJobs")}
           </Link>
           <span className="text-slate-600">|</span>
-          <Link
-            href="/batches"
-            className="text-slate-300 transition hover:text-white"
-          >
-            &larr; Back to Batch Queue
+          <Link href="/batches" className="text-slate-300 transition hover:text-white">
+            &larr; {t("delivery.backToBatches")}
+          </Link>
+          <span className="text-slate-600">|</span>
+          <Link href="/tracker" className="text-slate-300 transition hover:text-white">
+            &larr; {t("delivery.backToTracker")}
           </Link>
         </div>
 
@@ -509,16 +496,16 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           role="alert"
           className="rounded-2xl border border-rose-500/40 bg-rose-950/30 p-6 text-sm text-rose-200"
         >
-          <p className="font-medium">Unable to open Delivery Panel</p>
+          <p className="font-medium">{t("delivery.unableTitle")}</p>
           <p className="mt-1 text-xs text-rose-200/90">
-            {loadError ?? "Tailoring run data is unavailable."}
+            {loadError ?? t("delivery.unavailableFallback")}
           </p>
           <button
             type="button"
             onClick={() => void loadDelivery()}
             className="mt-4 rounded-lg border border-rose-400/40 bg-rose-500/20 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-rose-500/30"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       </section>
@@ -529,8 +516,8 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
   const runStatus = formatRunStatus(run.status);
   const completedTimestamp =
     formatLocalTimestamp(run.completed_at ?? run.created_at) ?? "—";
-  const jobTitle = job.title?.trim() || "Untitled Role";
-  const jobCompany = job.company?.trim() || "Unknown Company";
+  const jobTitle = job.title?.trim() || t("delivery.untitledRole");
+  const jobCompany = job.company?.trim() || t("delivery.unknownCompany");
   const safeJobUrl = getSafeExternalUrl(job.resolved_url ?? job.source_url);
   const exportFormats: ExportFormat[] = (["pdf", "docx", "md"] as const).filter(
     (fmt) =>
@@ -546,34 +533,29 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
     <div className="mt-8 space-y-6">
       {/* Navigation Back Links */}
       <div className="flex flex-wrap items-center gap-3 text-xs">
-        <Link
-          href="/jobs"
-          className="text-slate-300 transition hover:text-white"
-        >
-          &larr; Back to Jobs
+        <Link href="/jobs" className="text-slate-300 transition hover:text-white">
+          &larr; {t("delivery.backToJobs")}
         </Link>
         <span className="text-slate-700">|</span>
-        <Link
-          href="/batches"
-          className="text-slate-300 transition hover:text-white"
-        >
-          &larr; Back to Batch Queue
+        <Link href="/batches" className="text-slate-300 transition hover:text-white">
+          &larr; {t("delivery.backToBatches")}
+        </Link>
+        <span className="text-slate-700">|</span>
+        <Link href="/tracker" className="text-slate-300 transition hover:text-white">
+          &larr; {t("delivery.backToTracker")}
         </Link>
       </div>
 
       {/* Delivery Header Card */}
       <section
-        aria-label="Delivery summary"
+        aria-label={t("delivery.summaryAria")}
         className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <h2 className="text-xl font-semibold text-white">
               {jobTitle}
-              <span className="font-normal text-slate-400">
-                {" "}
-                — {jobCompany}
-              </span>
+              <span className="font-normal text-slate-400"> — {jobCompany}</span>
             </h2>
 
             {(job.location || safeJobUrl) && (
@@ -599,13 +581,17 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 {runStatus.label}
               </span>
               <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs text-slate-300">
-                ATS: {getAtsLabel(job.ats_platform || run.ats_platform)}
+                {t("jobs.atsPrefix", {
+                  ats: getAtsLabel(job.ats_platform || run.ats_platform),
+                })}
               </span>
               <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs text-slate-300">
-                Target: {getLanguageLabel(run.target_language || job.target_cv_language)}
+                {t("tailor.targetPill", {
+                  lang: getLanguageLabel(run.target_language || job.target_cv_language),
+                })}
               </span>
-              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs capitalize text-slate-300">
-                {run.tailoring_level}
+              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs text-slate-300">
+                {getLevelLabel(run.tailoring_level)}
               </span>
               <span className="text-xs text-slate-400">
                 <code className="text-slate-300">{completedTimestamp}</code>
@@ -622,7 +608,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                   download
                   className="inline-flex items-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-medium text-emerald-100 transition hover:bg-emerald-500/25"
                 >
-                  {FORMAT_LABELS[fmt]}
+                  {t(FORMAT_LABEL_KEYS[fmt])}
                 </a>
               ))}
             </div>
@@ -631,7 +617,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
 
         {run.export_filename_stem && run.status === "completed" && (
           <div className="mt-3 text-xs text-slate-400">
-            Export file base:{" "}
+            {t("delivery.exportFileBase")}{" "}
             <code className="text-slate-300">{run.export_filename_stem}</code>
           </div>
         )}
@@ -649,7 +635,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
       {/* Accessible 4-Tab Bar */}
       <div
         role="tablist"
-        aria-label="Delivery panel sections"
+        aria-label={t("delivery.tabsAria")}
         className="flex flex-wrap gap-2 border-b border-slate-800 pb-3"
       >
         {TABS.map((tab) => {
@@ -669,7 +655,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                   : "border-slate-800 bg-slate-900/60 text-slate-300 hover:border-slate-700 hover:text-white"
               }`}
             >
-              {tab.label}
+              {t(tab.labelKey)}
             </button>
           );
         })}
@@ -687,7 +673,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
               <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                Recruiter Score
+                {t("tailor.recruiterScore")}
               </div>
               <div className="mt-2 text-2xl font-semibold text-white">
                 {scorecard.recruiter_score !== null
@@ -695,13 +681,13 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                   : "—"}
               </div>
               <div className="mt-1 text-xs text-slate-400">
-                Overall role alignment
+                {t("delivery.overallAlignment")}
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
               <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                Anti-Hallucination
+                {t("tailor.antiHallucination")}
               </div>
               <div className="mt-2">
                 <span
@@ -712,24 +698,22 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                   }`}
                 >
                   {scorecard.anti_hallucination_passed
-                    ? "PASSED (0 issues)"
-                    : `FLAGGED (${scorecard.hallucination_issues.length} ${
-                        scorecard.hallucination_issues.length === 1
-                          ? "issue"
-                          : "issues"
-                      })`}
+                    ? t("tailor.passedZeroIssues")
+                    : t("tailor.flaggedIssues", {
+                        count: scorecard.hallucination_issues.length,
+                      })}
                 </span>
               </div>
               <div className="mt-1.5 text-xs text-slate-400">
                 {scorecard.anti_hallucination_passed
-                  ? "Grounded in Base CV and RAG memory"
-                  : "Review flagged claims below"}
+                  ? t("tailor.groundedSubtext")
+                  : t("tailor.reviewFlaggedSubtext")}
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
               <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                ATS Parser Audit
+                {t("delivery.atsParserAudit")}
               </div>
               <div className="mt-2">
                 <span
@@ -739,27 +723,28 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                       : "border-amber-500/40 bg-amber-500/15 text-amber-200"
                   }`}
                 >
-                  {scorecard.parser_audit_passed ? "PASSED" : "NEEDS REVIEW"}
+                  {scorecard.parser_audit_passed
+                    ? t("tailor.passed")
+                    : t("tailor.needsReview")}
                 </span>
               </div>
               <div className="mt-1.5 text-xs text-slate-400">
-                {scorecard.parser_page_count}{" "}
-                {scorecard.parser_page_count === 1 ? "page" : "pages"} &middot;{" "}
-                {scorecard.parser_word_count.toLocaleString("en-US")} words
+                {t("tailor.pagesWords", {
+                  pages: scorecard.parser_page_count,
+                  words: scorecard.parser_word_count.toLocaleString(numberLocale),
+                })}
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
               <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                Revisions
+                {t("delivery.revisionsTitle")}
               </div>
               <div className="mt-2 text-2xl font-semibold text-white">
                 {scorecard.revision_count}
               </div>
               <div className="mt-1 text-xs text-slate-400">
-                {scorecard.revision_count === 1
-                  ? "Drafting revision cycle"
-                  : "Drafting revision cycles"}
+                {t("delivery.revisionCycle")}
               </div>
             </div>
           </div>
@@ -768,7 +753,9 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           {scorecard.hallucination_issues.length > 0 && (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100">
               <div className="font-medium">
-                Anti-Hallucination Issues ({scorecard.hallucination_issues.length})
+                {t("delivery.hallucinationIssues", {
+                  count: scorecard.hallucination_issues.length,
+                })}
               </div>
               <ul className="mt-2 list-disc space-y-1 pl-4 text-amber-200/90">
                 {scorecard.hallucination_issues.map((issue, idx) => (
@@ -781,7 +768,9 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           {scorecard.parser_audit_issues.length > 0 && (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100">
               <div className="font-medium">
-                ATS Parser Audit Issues ({scorecard.parser_audit_issues.length})
+                {t("delivery.parserAuditIssues", {
+                  count: scorecard.parser_audit_issues.length,
+                })}
               </div>
               <ul className="mt-2 list-disc space-y-1 pl-4 text-amber-200/90">
                 {scorecard.parser_audit_issues.map((issue, idx) => (
@@ -795,7 +784,9 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
               <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
-                Matched Keywords ({scorecard.matched_keywords.length})
+                {t("delivery.matchedKeywordsCount", {
+                  count: scorecard.matched_keywords.length,
+                })}
               </h3>
               {scorecard.matched_keywords.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -810,14 +801,16 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 </div>
               ) : (
                 <p className="mt-2 text-xs text-slate-500">
-                  No matched keywords recorded.
+                  {t("delivery.noMatchedKeywords")}
                 </p>
               )}
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
               <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
-                Missing Gaps ({scorecard.missing_gaps.length})
+                {t("delivery.missingGapsCount", {
+                  count: scorecard.missing_gaps.length,
+                })}
               </h3>
               {scorecard.missing_gaps.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -832,7 +825,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 </div>
               ) : (
                 <p className="mt-2 text-xs text-slate-500">
-                  No missing skill gaps detected.
+                  {t("delivery.noMissingGaps")}
                 </p>
               )}
             </div>
@@ -842,7 +835,9 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
               <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
-                Required Skills ({scorecard.required_skills.length})
+                {t("delivery.requiredSkillsCount", {
+                  count: scorecard.required_skills.length,
+                })}
               </h3>
               {scorecard.required_skills.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -857,14 +852,16 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 </div>
               ) : (
                 <p className="mt-2 text-xs text-slate-500">
-                  No required skills extracted.
+                  {t("delivery.noRequiredSkills")}
                 </p>
               )}
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
               <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
-                Preferred Skills ({scorecard.preferred_skills.length})
+                {t("delivery.preferredSkillsCount", {
+                  count: scorecard.preferred_skills.length,
+                })}
               </h3>
               {scorecard.preferred_skills.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -879,7 +876,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 </div>
               ) : (
                 <p className="mt-2 text-xs text-slate-500">
-                  No preferred skills extracted.
+                  {t("delivery.noPreferredSkills")}
                 </p>
               )}
             </div>
@@ -888,7 +885,9 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           {/* Matched RAG Facts */}
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
             <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
-              Matched RAG Facts ({scorecard.matched_facts.length})
+              {t("delivery.matchedFactsCount", {
+                count: scorecard.matched_facts.length,
+              })}
             </h3>
             {scorecard.matched_facts.length > 0 ? (
               <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-slate-300">
@@ -898,7 +897,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
               </ul>
             ) : (
               <p className="mt-2 text-xs text-slate-500">
-                No additional RAG facts were matched for this run.
+                {t("delivery.noMatchedFacts")}
               </p>
             )}
           </div>
@@ -907,21 +906,21 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           <div className="grid gap-4 md:grid-cols-2">
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
               <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
-                Recruiter Feedback
+                {t("tailor.recruiterFeedback")}
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-300">
                 {scorecard.recruiter_feedback?.trim() ||
-                  "No recruiter feedback recorded for this run."}
+                  t("delivery.noRecruiterFeedback")}
               </p>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
               <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
-                Tailoring Strategy
+                {t("delivery.tailoringStrategy")}
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-slate-300">
                 {scorecard.tailoring_strategy?.trim() ||
-                  "No strategy summary recorded for this run."}
+                  t("delivery.noStrategySummary")}
               </p>
             </div>
           </div>
@@ -930,7 +929,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           {agentEntries.length > 0 && (
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
               <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
-                Agent Execution
+                {t("tailor.agentExecution")}
               </h3>
               <div className="mt-3 flex flex-wrap gap-2">
                 {agentEntries.map(([slot, meta]) => (
@@ -939,15 +938,15 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                     className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs text-slate-300"
                   >
                     <span className="font-medium text-slate-100">
-                      {AGENT_SLOT_LABELS[slot] ?? slot}:
+                      {AGENT_SLOT_KEYS[slot] ? t(AGENT_SLOT_KEYS[slot]) : slot}:
                     </span>
                     <span>
-                      {meta.provider ?? "unknown"}
+                      {meta.provider ?? t("common.unknown")}
                       {meta.model ? ` / ${meta.model}` : ""}
                     </span>
                     {meta.used_ollama_fallback && (
                       <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-200">
-                        Ollama fallback
+                        {t("tailor.ollamaFallback")}
                       </span>
                     )}
                   </span>
@@ -970,51 +969,51 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
               <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                Base CV Words
+                {t("delivery.baseCvWords")}
               </div>
               <div className="mt-1.5 text-lg font-semibold text-white">
                 {diff.base_cv_available
-                  ? diff.stats.base_word_count.toLocaleString("en-US")
+                  ? diff.stats.base_word_count.toLocaleString(numberLocale)
                   : "—"}
               </div>
               <div className="mt-1 truncate text-xs text-slate-400">
-                {diff.base_cv_filename || "Base CV unavailable"}
+                {diff.base_cv_filename || t("delivery.baseCvUnavailable")}
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
               <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                Tailored CV Words
+                {t("delivery.tailoredCvWords")}
               </div>
               <div className="mt-1.5 text-lg font-semibold text-white">
-                {diff.stats.tailored_word_count.toLocaleString("en-US")}
+                {diff.stats.tailored_word_count.toLocaleString(numberLocale)}
               </div>
               <div className="mt-1 text-xs text-slate-400">
-                Tailored Markdown output
+                {t("delivery.tailoredMdOutput")}
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
               <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                Keywords Matched
+                {t("delivery.keywordsMatched")}
               </div>
               <div className="mt-1.5 text-lg font-semibold text-emerald-200">
-                {diff.stats.keywords_matched_count.toLocaleString("en-US")}
+                {diff.stats.keywords_matched_count.toLocaleString(numberLocale)}
               </div>
               <div className="mt-1 text-xs text-slate-400">
-                Aligned with job posting
+                {t("delivery.alignedWithJob")}
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
               <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                Missing Gaps
+                {t("tailor.missingGaps")}
               </div>
               <div className="mt-1.5 text-lg font-semibold text-amber-200">
-                {diff.stats.missing_gaps_count.toLocaleString("en-US")}
+                {diff.stats.missing_gaps_count.toLocaleString(numberLocale)}
               </div>
               <div className="mt-1 text-xs text-slate-400">
-                Not invented or fabricated
+                {t("delivery.notInvented")}
               </div>
             </div>
           </div>
@@ -1022,7 +1021,9 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           {/* Structured Change Cards */}
           <div className="space-y-3">
             <h3 className="text-sm font-semibold text-white">
-              Explained Changes ({diff.changes_explained.length})
+              {t("delivery.explainedChanges", {
+                count: diff.changes_explained.length,
+              })}
             </h3>
             {diff.changes_explained.length > 0 ? (
               <div className="grid gap-3 md:grid-cols-2">
@@ -1047,7 +1048,9 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                         {change.summary}
                       </p>
                       <div className="mt-2.5 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-300">
-                        <span className="font-semibold text-sky-300">Why: </span>
+                        <span className="font-semibold text-sky-300">
+                          {t("delivery.whyPrefix")}{" "}
+                        </span>
                         {change.why}
                       </div>
                     </article>
@@ -1056,7 +1059,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
               </div>
             ) : (
               <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-xs text-slate-400">
-                No structured change notes were recorded for this run.
+                {t("delivery.noChangeNotes")}
               </div>
             )}
           </div>
@@ -1065,7 +1068,9 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           <div className="grid gap-4 md:grid-cols-3">
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
               <h3 className="text-xs font-medium uppercase tracking-wide text-emerald-300">
-                Highlighted / Added ({diff.skills_diff.added_or_highlighted.length})
+                {t("delivery.highlightedAdded", {
+                  count: diff.skills_diff.added_or_highlighted.length,
+                })}
               </h3>
               {diff.skills_diff.added_or_highlighted.length > 0 ? (
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -1079,13 +1084,15 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                   ))}
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-slate-500">None highlighted.</p>
+                <p className="mt-2 text-xs text-slate-500">
+                  {t("delivery.noneHighlighted")}
+                </p>
               )}
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
               <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
-                Retained ({diff.skills_diff.retained.length})
+                {t("delivery.retained", { count: diff.skills_diff.retained.length })}
               </h3>
               {diff.skills_diff.retained.length > 0 ? (
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -1099,13 +1106,15 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                   ))}
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-slate-500">None listed.</p>
+                <p className="mt-2 text-xs text-slate-500">{t("tailor.noneListed")}</p>
               )}
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
               <h3 className="text-xs font-medium uppercase tracking-wide text-amber-300">
-                Missing from CV ({diff.skills_diff.missing_from_cv.length})
+                {t("delivery.missingFromCv", {
+                  count: diff.skills_diff.missing_from_cv.length,
+                })}
               </h3>
               {diff.skills_diff.missing_from_cv.length > 0 ? (
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -1120,7 +1129,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 </div>
               ) : (
                 <p className="mt-2 text-xs text-slate-500">
-                  No missing skills flagged.
+                  {t("delivery.noMissingFlagged")}
                 </p>
               )}
             </div>
@@ -1129,20 +1138,13 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           {/* Collapsible Line-by-Line Diff */}
           <details className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
             <summary className="cursor-pointer text-xs font-semibold text-slate-200">
-              Line-by-Line Diff (Base CV vs. Tailored Markdown) &middot;{" "}
-              {diff.text_diff_hunks.length}{" "}
-              {diff.text_diff_hunks.length === 1 ? "block" : "blocks"}
+              {t("delivery.lineDiffSummary", { count: diff.text_diff_hunks.length })}
             </summary>
 
             {!diff.base_cv_available ? (
-              <p className="mt-3 text-xs text-slate-400">
-                The original Base CV text is no longer available for line-by-line
-                comparison.
-              </p>
+              <p className="mt-3 text-xs text-slate-400">{t("delivery.baseCvGone")}</p>
             ) : diff.text_diff_hunks.length === 0 ? (
-              <p className="mt-3 text-xs text-slate-400">
-                No line-level differences were generated.
-              </p>
+              <p className="mt-3 text-xs text-slate-400">{t("delivery.noLineDiffs")}</p>
             ) : (
               <div className="mt-4 max-h-[520px] space-y-2 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs">
                 {diff.text_diff_hunks.map((hunk, hunkIdx) => (
@@ -1198,10 +1200,10 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
               <div>
                 <h3 className="text-sm font-semibold text-white">
-                  Human View (Rendered PDF)
+                  {t("delivery.humanViewTitle")}
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Visual layout as seen by a recruiter or hiring manager.
+                  {t("delivery.humanViewDesc")}
                 </p>
               </div>
               {pdfAvailable && (
@@ -1211,7 +1213,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                   rel="noopener noreferrer"
                   className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-400 hover:text-white"
                 >
-                  Open PDF in New Tab
+                  {t("delivery.openPdfNewTab")}
                 </a>
               )}
             </div>
@@ -1220,13 +1222,13 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
               <div className="mt-4 flex-1 overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
                 <iframe
                   src={inlinePdfUrl}
-                  title="Rendered ATS PDF preview"
+                  title={t("delivery.pdfPreviewTitle")}
                   className="h-[680px] w-full bg-white"
                 />
               </div>
             ) : (
               <div className="mt-4 flex h-[320px] items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/60 p-6 text-center text-xs text-slate-400">
-                PDF preview is unavailable for this run.
+                {t("delivery.pdfUnavailable")}
               </div>
             )}
           </div>
@@ -1236,11 +1238,10 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
               <div>
                 <h3 className="text-sm font-semibold text-white">
-                  Machine View (Raw pdfplumber Text)
+                  {t("delivery.machineViewTitle")}
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Exact plain text extracted from the exported PDF by an ATS
-                  parser.
+                  {t("delivery.machineViewDesc")}
                 </p>
               </div>
               <button
@@ -1254,7 +1255,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 }
                 className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {copiedRawText ? "Copied!" : "Copy Raw Text"}
+                {copiedRawText ? t("common.copied") : t("delivery.copyRawText")}
               </button>
             </div>
 
@@ -1267,20 +1268,24 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 }`}
               >
                 {scorecard.parser_audit_passed
-                  ? "Parser Audit: Passed"
-                  : "Parser Audit: Needs Review"}
+                  ? t("delivery.parserPassed")
+                  : t("delivery.parserNeedsReview")}
               </span>
               <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-slate-300">
-                Words: {scorecard.parser_word_count.toLocaleString("en-US")}
+                {t("delivery.wordsCount", {
+                  count: scorecard.parser_word_count.toLocaleString(numberLocale),
+                })}
               </span>
               <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-slate-300">
-                Pages: {scorecard.parser_page_count.toLocaleString("en-US")}
+                {t("delivery.pagesCount", {
+                  count: scorecard.parser_page_count.toLocaleString(numberLocale),
+                })}
               </span>
             </div>
 
             {scorecard.parser_audit_issues.length > 0 && (
               <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-                <div className="font-medium">Parser Warnings</div>
+                <div className="font-medium">{t("delivery.parserWarnings")}</div>
                 <ul className="mt-1 list-disc space-y-1 pl-4">
                   {scorecard.parser_audit_issues.map((issue, idx) => (
                     <li key={idx}>{issue}</li>
@@ -1290,8 +1295,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
             )}
 
             <pre className="mt-4 h-[620px] flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-200">
-              {rawExtractedText ||
-                "No raw parser text was captured for this run."}
+              {rawExtractedText || t("delivery.noRawParserText")}
             </pre>
           </div>
         </section>
@@ -1309,22 +1313,23 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
             <div>
               <h3 className="text-sm font-semibold text-white">
-                Optional Outreach Drafts
+                {t("delivery.outreachTitle")}
               </h3>
               <p className="mt-0.5 text-xs text-slate-400">
-                Choose the language for each draft independently before clicking
-                Generate. Drafts stay grounded in your tailored CV and verified
-                facts.
+                {t("delivery.outreachDesc")}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-slate-300">
-                Job language: {getLanguageLabel(job.job_language)}
+                {t("delivery.jobLanguageTag", {
+                  lang: getLanguageLabel(job.job_language),
+                })}
               </span>
               <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-slate-300">
-                Target CV:{" "}
-                {getLanguageLabel(run.target_language || job.target_cv_language)}
+                {t("delivery.targetCvTag", {
+                  lang: getLanguageLabel(run.target_language || job.target_cv_language),
+                })}
               </span>
             </div>
           </div>
@@ -1334,7 +1339,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
               role="status"
               className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200"
             >
-              Outreach drafts become available once this tailoring run completes.
+              {t("delivery.outreachPending")}
             </div>
           )}
 
@@ -1344,16 +1349,14 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
               [
                 {
                   kind: "cover_letter" as const,
-                  title: "Cover Letter",
-                  subtitle:
-                    "Structured email or application letter tied directly to the job requirements.",
+                  title: t("delivery.coverLetterTitle"),
+                  subtitle: t("delivery.coverLetterDesc"),
                   draft: outreach.cover_letter,
                 },
                 {
                   kind: "recruiter_message" as const,
-                  title: "Recruiter Message (LinkedIn / InMail)",
-                  subtitle:
-                    "Short, direct outreach message for recruiters or hiring managers.",
+                  title: t("delivery.recruiterMsgTitle"),
+                  subtitle: t("delivery.recruiterMsgDesc"),
                   draft: outreach.recruiter_message,
                 },
               ] as const
@@ -1366,9 +1369,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 ? formatLocalTimestamp(draft.generated_at) ?? draft.generated_at
                 : null;
               const formattedDraftText = draft
-                ? draft.text
-                    .replace(/\\r\\n/g, "\n")
-                    .replace(/\\n/g, "\n")
+                ? draft.text.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n")
                 : "";
 
               return (
@@ -1378,14 +1379,12 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
                     <div className="min-w-0 flex-1">
-                      <h4 className="text-sm font-semibold text-white">
-                        {title}
-                      </h4>
+                      <h4 className="text-sm font-semibold text-white">{title}</h4>
                       <p className="mt-1 text-xs text-slate-400">{subtitle}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <select
-                        aria-label={`${title} language`}
+                        aria-label={t("delivery.outreachLangAria", { title })}
                         value={selectedLang}
                         onChange={(event) => {
                           const nextLang = event.target.value;
@@ -1401,10 +1400,10 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                         disabled={isGenerating || run.status !== "completed"}
                         className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <option value="">Select language...</option>
-                        <option value="pt">Portuguese (PT-BR)</option>
-                        <option value="en">English (EN)</option>
-                        <option value="es">Spanish (ES)</option>
+                        <option value="">{t("delivery.selectLanguage")}</option>
+                        <option value="pt">{t("common.lang.pt")}</option>
+                        <option value="en">{t("common.lang.en")} (EN)</option>
+                        <option value="es">{t("common.lang.es")} (ES)</option>
                       </select>
                       <button
                         type="button"
@@ -1417,10 +1416,10 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                         className="shrink-0 rounded-lg border border-sky-500/50 bg-sky-500/20 px-3.5 py-2 text-xs font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {isGenerating
-                          ? "Generating..."
+                          ? t("delivery.generating")
                           : draft
-                            ? "Regenerate"
-                            : "Generate"}
+                            ? t("delivery.regenerate")
+                            : t("delivery.generate")}
                       </button>
                     </div>
                   </div>
@@ -1437,7 +1436,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                           href="/settings"
                           className="rounded-lg border border-rose-400/50 bg-rose-500/20 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-500/30"
                         >
-                          Open LLM &amp; Vault &rarr;
+                          {t("common.openLlmVault")} &rarr;
                         </Link>
                       )}
                     </div>
@@ -1459,9 +1458,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                             </span>
                           )}
                         </div>
-                        <code className="text-slate-400">
-                          {generatedTimestamp}
-                        </code>
+                        <code className="text-slate-400">{generatedTimestamp}</code>
                       </div>
 
                       <div className="max-h-[420px] flex-1 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs leading-relaxed text-slate-200">
@@ -1487,7 +1484,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                           }
                           className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-400 hover:text-white"
                         >
-                          {isCopied ? "Copied!" : "Copy"}
+                          {isCopied ? t("common.copied") : t("common.copy")}
                         </button>
                         {kind === "cover_letter" && (
                           <>
@@ -1496,21 +1493,21 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                               download
                               className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-100 transition hover:bg-emerald-500/25"
                             >
-                              Download PDF
+                              {t("common.downloadPdf")}
                             </a>
                             <a
                               href={`/api/backend/api/v1/tailor/runs/${encodeURIComponent(run.id)}/outreach/cover_letter/download?fmt=txt`}
                               download
                               className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-100 transition hover:bg-emerald-500/25"
                             >
-                              Download .txt
+                              {t("delivery.downloadTxt")}
                             </a>
                             <a
                               href={`/api/backend/api/v1/tailor/runs/${encodeURIComponent(run.id)}/outreach/cover_letter/download?fmt=md`}
                               download
                               className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-100 transition hover:bg-emerald-500/25"
                             >
-                              Download .md
+                              {t("delivery.downloadMdShort")}
                             </a>
                           </>
                         )}
@@ -1518,8 +1515,9 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                     </div>
                   ) : (
                     <div className="mt-4 flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-6 text-center text-xs text-slate-400">
-                      Select a language above and click Generate when you need a{" "}
-                      {title.toLowerCase()}.
+                      {t("delivery.outreachEmptyHint", {
+                        kind: title.toLowerCase(),
+                      })}
                     </div>
                   )}
                 </article>

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import { useI18n } from "@/lib/i18n";
 
 export type HitlType = "manual_paste" | "novel_question" | "rag_conflict";
 
@@ -78,55 +79,6 @@ function readNumber(record: Record<string, unknown>, ...keys: string[]): number 
   return null;
 }
 
-function parseQuestions(payload: Record<string, unknown> | null | undefined): NovelQuestionItem[] {
-  if (!payload || !Array.isArray(payload.questions)) {
-    return [];
-  }
-  return payload.questions
-    .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object"))
-    .map((entry, index) => ({
-      id: readString(entry, "id", "question_id") || `q${index + 1}`,
-      skill: readString(entry, "skill") || "Required skill",
-      question: readString(entry, "question") || "Describe your experience with this requirement.",
-      rationale: readString(entry, "rationale"),
-    }));
-}
-
-function parseConflicts(payload: Record<string, unknown> | null | undefined): RagConflictItem[] {
-  if (!payload || !Array.isArray(payload.conflicts)) {
-    return [];
-  }
-  return payload.conflicts
-    .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object"))
-    .map((entry, index) => {
-      const existingObj =
-        entry.existing_fact && typeof entry.existing_fact === "object"
-          ? (entry.existing_fact as Record<string, unknown>)
-          : null;
-      const existingFact =
-        (existingObj ? readString(existingObj, "content") : "") ||
-        readString(entry, "existing_fact_text", "existing_fact", "old_fact_text", "old_fact") ||
-        "Existing career fact";
-      const newFact =
-        readString(
-          entry,
-          "candidate_content",
-          "new_fact_text",
-          "new_fact",
-          "candidate_fact_text",
-          "candidate_fact",
-        ) || "New fact from your answer";
-
-      return {
-        conflictId: readString(entry, "conflict_id", "id") || `conflict-${index + 1}`,
-        existingFact,
-        newFact,
-        reason: readString(entry, "reason", "explanation") || "Potential overlap or contradiction detected.",
-        similarity: readNumber(entry, "similarity_score", "similarity"),
-      };
-    });
-}
-
 export function HitlCard({
   hitlType,
   payload,
@@ -138,6 +90,8 @@ export function HitlCard({
   onSubmitConflictResolutions,
   onSkip,
 }: HitlCardProps) {
+  const { locale, t } = useI18n();
+  const numberLocale = locale === "pt-BR" ? "pt-BR" : "en-US";
   const safePayload = useMemo(() => payload ?? {}, [payload]);
 
   // Mode 1: manual_paste
@@ -148,12 +102,62 @@ export function HitlCard({
   const [localError, setLocalError] = useState<string | null>(null);
 
   // Mode 2: novel_question
-  const questions = useMemo(() => parseQuestions(safePayload), [safePayload]);
+  const questions = useMemo<NovelQuestionItem[]>(() => {
+    if (!Array.isArray(safePayload.questions)) {
+      return [];
+    }
+    return safePayload.questions
+      .filter((entry): entry is Record<string, unknown> =>
+        Boolean(entry && typeof entry === "object"),
+      )
+      .map((entry, index) => ({
+        id: readString(entry, "id", "question_id") || `q${index + 1}`,
+        skill: readString(entry, "skill") || t("hitl.requiredSkillFallback"),
+        question: readString(entry, "question") || t("hitl.questionFallback"),
+        rationale: readString(entry, "rationale"),
+      }));
+  }, [safePayload, t]);
   const [answersById, setAnswersById] = useState<Record<string, string>>({});
   const [skippedById, setSkippedById] = useState<Record<string, boolean>>({});
 
   // Mode 3: rag_conflict
-  const conflicts = useMemo(() => parseConflicts(safePayload), [safePayload]);
+  const conflicts = useMemo<RagConflictItem[]>(() => {
+    if (!Array.isArray(safePayload.conflicts)) {
+      return [];
+    }
+    return safePayload.conflicts
+      .filter((entry): entry is Record<string, unknown> =>
+        Boolean(entry && typeof entry === "object"),
+      )
+      .map((entry, index) => {
+        const existingObj =
+          entry.existing_fact && typeof entry.existing_fact === "object"
+            ? (entry.existing_fact as Record<string, unknown>)
+            : null;
+        const existingFact =
+          (existingObj ? readString(existingObj, "content") : "") ||
+          readString(entry, "existing_fact_text", "existing_fact", "old_fact_text", "old_fact") ||
+          t("hitl.existingFactFallback");
+        const newFact =
+          readString(
+            entry,
+            "candidate_content",
+            "new_fact_text",
+            "new_fact",
+            "candidate_fact_text",
+            "candidate_fact",
+          ) || t("hitl.newFactFallback");
+
+        return {
+          conflictId: readString(entry, "conflict_id", "id") || `conflict-${index + 1}`,
+          existingFact,
+          newFact,
+          reason:
+            readString(entry, "reason", "explanation") || t("hitl.conflictReasonFallback"),
+          similarity: readNumber(entry, "similarity_score", "similarity"),
+        };
+      });
+  }, [safePayload, t]);
   const [resolutionsById, setResolutionsById] = useState<
     Record<string, "keep_old" | "replace" | "keep_both">
   >({});
@@ -166,11 +170,15 @@ export function HitlCard({
     event.preventDefault();
     const trimmed = rawText.trim();
     if (trimmed.length < MIN_MANUAL_PASTE_CHARS) {
-      setLocalError(`Paste at least ${MIN_MANUAL_PASTE_CHARS} characters of the job description.`);
+      setLocalError(t("hitl.minCharsError", { min: MIN_MANUAL_PASTE_CHARS }));
       return;
     }
     if (trimmed.length > MAX_MANUAL_PASTE_CHARS) {
-      setLocalError(`Job description must be ${MAX_MANUAL_PASTE_CHARS.toLocaleString("en-US")} characters or fewer.`);
+      setLocalError(
+        t("hitl.maxCharsError", {
+          max: MAX_MANUAL_PASTE_CHARS.toLocaleString(numberLocale),
+        }),
+      );
       return;
     }
     setLocalError(null);
@@ -192,11 +200,15 @@ export function HitlCard({
 
     for (const entry of entries) {
       if (!entry.skipped && entry.answer.length === 0) {
-        setLocalError("Answer each question or mark it as skipped before resuming.");
+        setLocalError(t("hitl.answerRequiredError"));
         return;
       }
       if (entry.answer.length > MAX_ANSWER_CHARS) {
-        setLocalError(`Each answer must be ${MAX_ANSWER_CHARS.toLocaleString("en-US")} characters or fewer.`);
+        setLocalError(
+          t("hitl.maxAnswerError", {
+            max: MAX_ANSWER_CHARS.toLocaleString(numberLocale),
+          }),
+        );
         return;
       }
     }
@@ -224,17 +236,17 @@ export function HitlCard({
   if (hitlType === "manual_paste") {
     const blockReason =
       readString(safePayload, "block_reason", "reason") ||
-      "Automatic extraction was blocked by this job board. Paste the job description below to continue.";
+      t("hitl.manualPasteDefaultReason");
 
     return (
       <section
-        aria-label="Manual job paste required"
+        aria-label={t("hitl.manualPasteAria")}
         className="mt-4 rounded-xl border border-amber-500/40 bg-amber-950/20 p-4"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-200">
-              Action Required · Manual Paste
+              {t("hitl.manualPasteBadge")}
             </span>
             <p className="mt-2 text-sm text-amber-100">{blockReason}</p>
           </div>
@@ -243,35 +255,35 @@ export function HitlCard({
         <form onSubmit={handleManualPasteSubmit} className="mt-4 space-y-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block text-xs text-slate-300">
-              <span>Job Title (optional)</span>
+              <span>{t("jobs.jobTitleOptional")}</span>
               <input
                 type="text"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 disabled={busy}
-                placeholder="Staff Backend Engineer"
+                placeholder={t("jobs.placeholderTitle")}
                 className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
               />
             </label>
             <label className="block text-xs text-slate-300">
-              <span>Company (optional)</span>
+              <span>{t("jobs.companyOptional")}</span>
               <input
                 type="text"
                 value={company}
                 onChange={(event) => setCompany(event.target.value)}
                 disabled={busy}
-                placeholder="Acme Corp"
+                placeholder={t("jobs.placeholderCompany")}
                 className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
               />
             </label>
             <label className="block text-xs text-slate-300">
-              <span>Location (optional)</span>
+              <span>{t("jobs.locationOptional")}</span>
               <input
                 type="text"
                 value={location}
                 onChange={(event) => setLocation(event.target.value)}
                 disabled={busy}
-                placeholder="Remote"
+                placeholder={t("jobs.placeholderLocation")}
                 className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
               />
             </label>
@@ -279,9 +291,11 @@ export function HitlCard({
 
           <label className="block text-xs text-slate-300">
             <div className="flex items-center justify-between">
-              <span>Job Description (minimum {MIN_MANUAL_PASTE_CHARS} characters)</span>
+              <span>{t("hitl.jobDescMinLabel", { min: MIN_MANUAL_PASTE_CHARS })}</span>
               <span className="text-slate-400">
-                {rawText.trim().length.toLocaleString("en-US")} chars
+                {t("hitl.charsShort", {
+                  count: rawText.trim().length.toLocaleString(numberLocale),
+                })}
               </span>
             </div>
             <textarea
@@ -289,7 +303,7 @@ export function HitlCard({
               value={rawText}
               onChange={(event) => setRawText(event.target.value)}
               disabled={busy}
-              placeholder="Paste the full job description from your browser..."
+              placeholder={t("hitl.pastePlaceholder")}
               className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
             />
           </label>
@@ -309,7 +323,7 @@ export function HitlCard({
               disabled={busy}
               className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? "Submitting..." : "Submit & Resume"}
+              {submitting ? t("hitl.submitting") : t("hitl.submitResume")}
             </button>
             <button
               type="button"
@@ -317,7 +331,7 @@ export function HitlCard({
               disabled={busy}
               className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {skipping ? "Skipping..." : "Skip Job"}
+              {skipping ? t("batches.skipping") : t("batches.skipJob")}
             </button>
           </div>
         </form>
@@ -328,26 +342,21 @@ export function HitlCard({
   if (hitlType === "novel_question") {
     return (
       <section
-        aria-label="Follow-up questions required"
+        aria-label={t("hitl.questionsAria")}
         className="mt-4 rounded-xl border border-sky-500/40 bg-sky-950/20 p-4"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <span className="inline-flex items-center rounded-full border border-sky-500/40 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-200">
-              Action Required · Career Gap Check
+              {t("hitl.gapCheckBadge")}
             </span>
-            <p className="mt-2 text-sm text-slate-200">
-              This role asks for skills not yet found in your Base CV or RAG memory. Your answers are
-              saved to RAG memory and reused automatically for the remaining jobs in this queue.
-            </p>
+            <p className="mt-2 text-sm text-slate-200">{t("hitl.gapCheckDesc")}</p>
           </div>
         </div>
 
         <form onSubmit={handleAnswersSubmit} className="mt-4 space-y-4">
           {questions.length === 0 ? (
-            <p className="text-sm text-slate-300">
-              No pending questions found. Resume to continue tailoring this job.
-            </p>
+            <p className="text-sm text-slate-300">{t("hitl.noPendingQuestions")}</p>
           ) : (
             questions.map((item, index) => {
               const isSkipped = Boolean(skippedById[item.id]);
@@ -358,7 +367,10 @@ export function HitlCard({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-200">
-                      Question {index + 1} · {item.skill}
+                      {t("hitl.questionSkillBadge", {
+                        num: index + 1,
+                        skill: item.skill,
+                      })}
                     </span>
                     <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-300">
                       <input
@@ -373,13 +385,15 @@ export function HitlCard({
                         }
                         className="h-4 w-4 rounded border-slate-600 bg-slate-900 text-sky-400 focus:ring-sky-400"
                       />
-                      <span>I don&apos;t have this / Skip</span>
+                      <span>{t("hitl.skipCheckbox")}</span>
                     </label>
                   </div>
 
                   <p className="mt-2 text-sm font-medium text-white">{item.question}</p>
                   {item.rationale ? (
-                    <p className="mt-1 text-xs text-slate-400">Why this matters: {item.rationale}</p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {t("hitl.whyMatters", { rationale: item.rationale })}
+                    </p>
                   ) : null}
 
                   <textarea
@@ -394,8 +408,8 @@ export function HitlCard({
                     disabled={busy || isSkipped}
                     placeholder={
                       isSkipped
-                        ? "Marked as skipped for this skill."
-                        : "Share concrete projects, tools, scope, or measurable outcomes..."
+                        ? t("hitl.skippedPlaceholder")
+                        : t("hitl.answerPlaceholder")
                     }
                     className="mt-2.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none disabled:opacity-50"
                   />
@@ -419,7 +433,7 @@ export function HitlCard({
               disabled={busy}
               className="rounded-lg bg-sky-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? "Saving to RAG..." : "Save & Resume"}
+              {submitting ? t("hitl.savingToRag") : t("hitl.saveResume")}
             </button>
             <button
               type="button"
@@ -427,7 +441,7 @@ export function HitlCard({
               disabled={busy}
               className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {skipping ? "Skipping..." : "Skip Job"}
+              {skipping ? t("batches.skipping") : t("batches.skipJob")}
             </button>
           </div>
         </form>
@@ -438,24 +452,19 @@ export function HitlCard({
   // Mode 3: rag_conflict
   return (
     <section
-      aria-label="RAG memory conflict resolution required"
+      aria-label={t("hitl.conflictAria")}
       className="mt-4 rounded-xl border border-violet-500/40 bg-violet-950/20 p-4"
     >
       <div>
         <span className="inline-flex items-center rounded-full border border-violet-500/40 bg-violet-500/10 px-2.5 py-0.5 text-xs font-medium text-violet-200">
-          Action Required · RAG Fact Conflict
+          {t("hitl.conflictBadge")}
         </span>
-        <p className="mt-2 text-sm text-slate-200">
-          Your answer overlaps with an existing fact in your RAG memory. Pick how to reconcile each
-          item before resuming.
-        </p>
+        <p className="mt-2 text-sm text-slate-200">{t("hitl.conflictDesc")}</p>
       </div>
 
       <form onSubmit={handleConflictsSubmit} className="mt-4 space-y-4">
         {conflicts.length === 0 ? (
-          <p className="text-sm text-slate-300">
-            No pending conflicts found. Click Apply &amp; Resume to continue.
-          </p>
+          <p className="text-sm text-slate-300">{t("hitl.noPendingConflicts")}</p>
         ) : (
           conflicts.map((conflict, index) => {
             const selected = resolutionsById[conflict.conflictId] ?? "keep_old";
@@ -466,11 +475,13 @@ export function HitlCard({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wide text-violet-200">
-                    Conflict {index + 1}
+                    {t("hitl.conflictTitle", { num: index + 1 })}
                   </span>
                   {conflict.similarity !== null ? (
                     <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs text-slate-300">
-                      Similarity {(conflict.similarity * 100).toFixed(0)}%
+                      {t("hitl.similarityPct", {
+                        pct: (conflict.similarity * 100).toFixed(0),
+                      })}
                     </span>
                   ) : null}
                 </div>
@@ -480,26 +491,28 @@ export function HitlCard({
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
                   <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-3">
                     <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                      Existing RAG Fact
+                      {t("hitl.existingRagFact")}
                     </p>
                     <p className="mt-1.5 text-sm text-slate-200">{conflict.existingFact}</p>
                   </div>
                   <div className="rounded-lg border border-violet-500/30 bg-violet-950/30 p-3">
                     <p className="text-xs font-medium uppercase tracking-wide text-violet-200">
-                      New Candidate Fact
+                      {t("hitl.newCandidateFact")}
                     </p>
                     <p className="mt-1.5 text-sm text-white">{conflict.newFact}</p>
                   </div>
                 </div>
 
                 <fieldset className="mt-3">
-                  <legend className="sr-only">Resolution choice for conflict {index + 1}</legend>
+                  <legend className="sr-only">
+                    {t("hitl.resolutionLegend", { num: index + 1 })}
+                  </legend>
                   <div className="flex flex-wrap gap-2">
                     {(
                       [
-                        { value: "keep_old", label: "Keep Old" },
-                        { value: "replace", label: "Replace" },
-                        { value: "keep_both", label: "Keep Both" },
+                        { value: "keep_old", label: t("hitl.keepOld") },
+                        { value: "replace", label: t("hitl.replace") },
+                        { value: "keep_both", label: t("hitl.keepBoth") },
                       ] as const
                     ).map((option) => {
                       const active = selected === option.value;
@@ -535,7 +548,7 @@ export function HitlCard({
 
                 {selected === "keep_both" ? (
                   <label className="mt-3 block text-xs text-slate-300">
-                    <span>Context note (optional)</span>
+                    <span>{t("hitl.contextNoteOptional")}</span>
                     <input
                       type="text"
                       value={contextNotesById[conflict.conflictId] ?? ""}
@@ -546,7 +559,7 @@ export function HitlCard({
                         }))
                       }
                       disabled={busy}
-                      placeholder="e.g., Different roles or date ranges"
+                      placeholder={t("hitl.contextNotePlaceholder")}
                       className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-white placeholder:text-slate-500 focus:border-violet-400 focus:outline-none"
                     />
                   </label>
@@ -571,7 +584,7 @@ export function HitlCard({
             disabled={busy}
             className="rounded-lg bg-violet-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-violet-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {submitting ? "Applying..." : "Apply & Resume"}
+            {submitting ? t("hitl.applying") : t("hitl.applyResume")}
           </button>
           <button
             type="button"
@@ -579,7 +592,7 @@ export function HitlCard({
             disabled={busy}
             className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {skipping ? "Skipping..." : "Skip Job"}
+            {skipping ? t("batches.skipping") : t("batches.skipJob")}
           </button>
         </div>
       </form>

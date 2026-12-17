@@ -12,6 +12,7 @@ import {
 } from "@/components/hitl-card";
 import { TopNav } from "@/components/top-nav";
 import { formatLocalTimestamp } from "@/lib/format";
+import { type TranslationKey, useI18n } from "@/lib/i18n";
 
 interface CapturedJobSummary {
   id: string;
@@ -131,13 +132,22 @@ const ATS_LABELS: Record<string, string> = {
   icims: "iCIMS",
   indeed: "Indeed",
   glassdoor: "Glassdoor",
-  generic: "Generic ATS",
 };
 
-const LANGUAGE_LABELS: Record<string, string> = {
-  en: "English",
-  pt: "Portuguese",
-  es: "Spanish",
+const STATUS_LABEL_KEYS: Record<string, TranslationKey> = {
+  queued: "batches.status.queued",
+  running: "batches.status.running",
+  ingesting: "batches.status.ingesting",
+  analyzing: "batches.status.analyzing",
+  waiting_hitl: "batches.status.waiting_hitl",
+  writing: "batches.status.writing",
+  evaluating: "batches.status.evaluating",
+  auditing: "batches.status.auditing",
+  completed: "batches.status.completed",
+  completed_with_errors: "batches.status.completed_with_errors",
+  skipped: "batches.status.skipped",
+  failed: "batches.status.failed",
+  cancelled: "batches.status.cancelled",
 };
 
 function getSafeExternalUrl(url: string | null | undefined): string | null {
@@ -152,53 +162,6 @@ function getSafeExternalUrl(url: string | null | undefined): string | null {
     return null;
   } catch {
     return null;
-  }
-}
-
-function getAtsLabel(platform: string | null | undefined): string {
-  if (!platform) {
-    return "Generic ATS";
-  }
-  return ATS_LABELS[platform.toLowerCase()] ?? platform;
-}
-
-function getLanguageLabel(code: string | null | undefined): string {
-  if (!code) {
-    return "Auto";
-  }
-  return LANGUAGE_LABELS[code.toLowerCase()] ?? code.toUpperCase();
-}
-
-function formatStatusLabel(status: string): string {
-  switch (status) {
-    case "queued":
-      return "Queued";
-    case "running":
-      return "Running";
-    case "ingesting":
-      return "Ingesting";
-    case "analyzing":
-      return "Analyzing";
-    case "waiting_hitl":
-      return "Waiting for Input";
-    case "writing":
-      return "Writing CV";
-    case "evaluating":
-      return "Recruiter Review";
-    case "auditing":
-      return "Fact Audit";
-    case "completed":
-      return "Completed";
-    case "completed_with_errors":
-      return "Completed with Errors";
-    case "skipped":
-      return "Skipped";
-    case "failed":
-      return "Failed";
-    case "cancelled":
-      return "Cancelled";
-    default:
-      return status;
   }
 }
 
@@ -288,7 +251,7 @@ async function apiJson<T>(
       ok: false,
       status: 0,
       data: null,
-      error: "Unable to reach the backend service. Check that Docker containers are running.",
+      error: null,
     };
   }
 }
@@ -343,6 +306,7 @@ function mergeBatchItem(prev: BatchDetail | null, incoming: BatchItemDetail): Ba
 }
 
 export function BatchQueue() {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryBatchId = searchParams.get("batchId");
@@ -377,6 +341,34 @@ export function BatchQueue() {
 
   const parsedUrls = useMemo(() => parseUrlLines(urlInput), [urlInput]);
   const totalSelectedCount = parsedUrls.length + selectedJobIds.length;
+
+  function getAtsLabel(platform: string | null | undefined): string {
+    if (!platform || platform.toLowerCase() === "generic") {
+      return t("common.ats.generic");
+    }
+    return ATS_LABELS[platform.toLowerCase()] ?? platform;
+  }
+
+  function getLanguageLabel(code: string | null | undefined): string {
+    if (!code) return t("common.auto");
+    const lower = code.toLowerCase();
+    if (lower.startsWith("en")) return t("common.lang.en");
+    if (lower.startsWith("pt")) return t("common.lang.pt");
+    if (lower.startsWith("es")) return t("common.lang.es");
+    return code.toUpperCase();
+  }
+
+  function getLevelLabel(level: string): string {
+    if (level === "conservative") return t("common.level.conservative");
+    if (level === "balanced") return t("common.level.balanced");
+    if (level === "aggressive") return t("common.level.aggressive");
+    return level;
+  }
+
+  function formatStatusLabel(status: string): string {
+    const key = STATUS_LABEL_KEYS[status];
+    return key ? t(key) : status;
+  }
 
   const loadCapturedJobs = useCallback(async () => {
     const result = await apiJson<{ jobs?: CapturedJobSummary[]; items?: CapturedJobSummary[] }>(
@@ -475,17 +467,13 @@ export function BatchQueue() {
     const eventSource = new EventSource(`/api/backend/api/v1/batches/${activeBatchId}/events`);
 
     eventSource.onopen = () => {
-      if (cancelled) {
-        return;
-      }
+      if (cancelled) return;
       setSseState("connected");
       stopPolling();
     };
 
     const handleJsonEvent = (rawData: string, handler: (payload: unknown) => void) => {
-      if (cancelled || !rawData) {
-        return;
-      }
+      if (cancelled || !rawData) return;
       try {
         const parsed: unknown = JSON.parse(rawData);
         handler(parsed);
@@ -591,7 +579,7 @@ export function BatchQueue() {
         const message =
           typeof record?.message === "string" && record.message.trim()
             ? record.message
-            : `Saved ${count} new career ${count === 1 ? "fact" : "facts"} to RAG memory for remaining jobs in this queue.`;
+            : t("batches.ragFactLearned", { count });
         setLiveNotice(message);
       });
     });
@@ -617,9 +605,7 @@ export function BatchQueue() {
     });
 
     eventSource.onerror = () => {
-      if (cancelled) {
-        return;
-      }
+      if (cancelled) return;
       setSseState((prev) => (prev === "closed" ? "closed" : "reconnecting"));
       startPolling();
     };
@@ -629,7 +615,7 @@ export function BatchQueue() {
       stopPolling();
       eventSource.close();
     };
-  }, [activeBatchId, loadBatchDetail, loadRecentBatches]);
+  }, [activeBatchId, loadBatchDetail, loadRecentBatches, t]);
 
   function toggleCapturedJob(jobId: string) {
     setSelectedJobIds((prev) =>
@@ -642,17 +628,17 @@ export function BatchQueue() {
     setFormBanner(null);
 
     if (totalSelectedCount === 0) {
-      setFormBanner({
-        kind: "error",
-        text: "Paste at least one job URL or attach a recently captured job before starting.",
-      });
+      setFormBanner({ kind: "error", text: t("batches.errNoSelection") });
       return;
     }
 
     if (totalSelectedCount > MAX_BATCH_ITEMS) {
       setFormBanner({
         kind: "error",
-        text: `A batch can hold at most ${MAX_BATCH_ITEMS} jobs. Remove ${totalSelectedCount - MAX_BATCH_ITEMS} item(s) and try again.`,
+        text: t("batches.errTooMany", {
+          max: MAX_BATCH_ITEMS,
+          excess: totalSelectedCount - MAX_BATCH_ITEMS,
+        }),
       });
       return;
     }
@@ -674,28 +660,28 @@ export function BatchQueue() {
       if (result.status === 423) {
         setFormBanner({
           kind: "error",
-          text:
-            result.error ||
-            "Your LLM Vault is locked. Unlock it first so the batch worker can run agents.",
+          text: result.error || t("batches.errVaultLocked"),
           linkHref: "/settings",
-          linkLabel: "Open LLM & Vault",
+          linkLabel: t("common.openLlmVault"),
         });
         return;
       }
       if (result.status === 409) {
         setFormBanner({
           kind: "error",
-          text:
-            result.error ||
-            "Upload your Base CV first so CareerGraph has a verified baseline to tailor.",
+          text: result.error || t("batches.errNoBaseCv"),
           linkHref: "/onboarding",
-          linkLabel: "Go to Onboarding",
+          linkLabel: t("batches.goToOnboarding"),
         });
         return;
       }
       setFormBanner({
         kind: "error",
-        text: result.error || "Could not create batch. Check your job URLs and try again.",
+        text:
+          result.error ||
+          (result.status === 0
+            ? t("common.backendUnreachable")
+            : t("batches.errCreateFailed")),
       });
       return;
     }
@@ -707,16 +693,14 @@ export function BatchQueue() {
     setLiveNotice(null);
     setFormBanner({
       kind: "success",
-      text: `Started batch with ${created.total_items} ${created.total_items === 1 ? "job" : "jobs"}.`,
+      text: t("batches.startedSuccess", { count: created.total_items }),
     });
     selectBatch(created.id);
     void loadRecentBatches();
   }
 
   async function handleCancelBatch() {
-    if (!activeBatch) {
-      return;
-    }
+    if (!activeBatch) return;
     setCancellingBatch(true);
     const result = await apiJson<BatchDetail>(`api/v1/batches/${activeBatch.id}/cancel`, {
       method: "POST",
@@ -725,8 +709,11 @@ export function BatchQueue() {
     if (result.ok && result.data) {
       setActiveBatch(result.data);
       void loadRecentBatches();
-    } else if (result.error) {
-      setFormBanner({ kind: "error", text: result.error });
+    } else if (result.error || result.status === 0) {
+      setFormBanner({
+        kind: "error",
+        text: result.error || t("common.backendUnreachable"),
+      });
     }
   }
 
@@ -759,9 +746,7 @@ export function BatchQueue() {
   }
 
   async function handleSkipItem(itemId: string) {
-    if (!activeBatch) {
-      return;
-    }
+    if (!activeBatch) return;
     setSkippingItemId(itemId);
     setItemErrors((prev) => {
       const next = { ...prev };
@@ -775,16 +760,14 @@ export function BatchQueue() {
     setSkippingItemId(null);
     if (result.ok) {
       applyItemActionResponse(activeBatch.id, result.data);
-    } else if (result.error) {
-      const message = result.error;
+    } else {
+      const message = result.error || t("common.backendUnreachable");
       setItemErrors((prev) => ({ ...prev, [itemId]: message }));
     }
   }
 
   async function handleManualPaste(itemId: string, body: ManualPasteSubmission) {
-    if (!activeBatch) {
-      return;
-    }
+    if (!activeBatch) return;
     setSubmittingItemId(itemId);
     setItemErrors((prev) => {
       const next = { ...prev };
@@ -801,16 +784,14 @@ export function BatchQueue() {
     setSubmittingItemId(null);
     if (result.ok) {
       applyItemActionResponse(activeBatch.id, result.data);
-    } else if (result.error) {
-      const message = result.error;
+    } else {
+      const message = result.error || t("common.backendUnreachable");
       setItemErrors((prev) => ({ ...prev, [itemId]: message }));
     }
   }
 
   async function handleAnswers(itemId: string, body: NovelAnswerSubmission) {
-    if (!activeBatch) {
-      return;
-    }
+    if (!activeBatch) return;
     setSubmittingItemId(itemId);
     setItemErrors((prev) => {
       const next = { ...prev };
@@ -827,8 +808,8 @@ export function BatchQueue() {
     setSubmittingItemId(null);
     if (result.ok) {
       applyItemActionResponse(activeBatch.id, result.data);
-    } else if (result.error) {
-      const message = result.error;
+    } else {
+      const message = result.error || t("common.backendUnreachable");
       setItemErrors((prev) => ({ ...prev, [itemId]: message }));
     }
   }
@@ -837,9 +818,7 @@ export function BatchQueue() {
     itemId: string,
     body: ConflictResolutionSubmission,
   ) {
-    if (!activeBatch) {
-      return;
-    }
+    if (!activeBatch) return;
     setSubmittingItemId(itemId);
     setItemErrors((prev) => {
       const next = { ...prev };
@@ -856,8 +835,8 @@ export function BatchQueue() {
     setSubmittingItemId(null);
     if (result.ok) {
       applyItemActionResponse(activeBatch.id, result.data);
-    } else if (result.error) {
-      const message = result.error;
+    } else {
+      const message = result.error || t("common.backendUnreachable");
       setItemErrors((prev) => ({ ...prev, [itemId]: message }));
     }
   }
@@ -892,16 +871,13 @@ export function BatchQueue() {
 
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold text-white">Batch Queue &amp; Live Timeline</h2>
-            <p className="mt-1 text-sm text-slate-400">
-              Queue up to 25 jobs in sequential order. New career facts learned during one job
-              automatically carry forward into the remaining jobs.
-            </p>
+            <h2 className="text-xl font-semibold text-white">{t("batches.title")}</h2>
+            <p className="mt-1 text-sm text-slate-400">{t("batches.subtitle")}</p>
           </div>
 
           {recentBatches.length > 0 ? (
             <label className="flex items-center gap-2 text-xs text-slate-300">
-              <span>Recent Batches</span>
+              <span>{t("batches.recentBatches")}</span>
               <select
                 value={activeBatchId ?? ""}
                 onChange={(event) => {
@@ -927,11 +903,13 @@ export function BatchQueue() {
 
         {/* New Batch Form */}
         <section
-          aria-label="Create new batch"
+          aria-label={t("batches.createAria")}
           className="mt-6 rounded-2xl border border-slate-800 bg-slate-900/60 p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-semibold text-white">New Linear Batch</h3>
+            <h3 className="text-base font-semibold text-white">
+              {t("batches.newBatchTitle")}
+            </h3>
             <span
               className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                 totalSelectedCount > MAX_BATCH_ITEMS
@@ -939,16 +917,19 @@ export function BatchQueue() {
                   : "border-slate-700 bg-slate-950 text-slate-300"
               }`}
             >
-              {totalSelectedCount} / {MAX_BATCH_ITEMS} jobs selected
+              {t("batches.jobsSelected", {
+                count: totalSelectedCount,
+                max: MAX_BATCH_ITEMS,
+              })}
             </span>
           </div>
 
           <form onSubmit={handleStartBatch} className="mt-4 space-y-4">
             <label className="block text-xs text-slate-300">
               <div className="flex items-center justify-between">
-                <span>Job URLs (one per line)</span>
+                <span>{t("batches.jobUrlsLabel")}</span>
                 <span className="text-slate-400">
-                  {parsedUrls.length} {parsedUrls.length === 1 ? "URL" : "URLs"}
+                  {t("batches.urlCount", { count: parsedUrls.length })}
                 </span>
               </div>
               <textarea
@@ -966,7 +947,7 @@ export function BatchQueue() {
             {capturedJobs.length > 0 ? (
               <div>
                 <p className="text-xs font-medium text-slate-300">
-                  Or attach recently captured jobs ({capturedJobs.length} available)
+                  {t("batches.attachCaptured", { count: capturedJobs.length })}
                 </p>
                 <div className="mt-2 flex max-h-40 flex-wrap gap-2 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/70 p-3">
                   {capturedJobs.slice(0, 20).map((job) => {
@@ -974,7 +955,7 @@ export function BatchQueue() {
                     const label =
                       [job.company, job.title].filter(Boolean).join(" — ") ||
                       job.source_url ||
-                      "Captured Job";
+                      t("batches.capturedJobFallback");
                     return (
                       <label
                         key={job.id}
@@ -1004,7 +985,7 @@ export function BatchQueue() {
 
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="block text-xs text-slate-300">
-                <span>Tailoring Level</span>
+                <span>{t("batches.tailoringLevel")}</span>
                 <select
                   value={tailoringLevel}
                   onChange={(event) =>
@@ -1015,35 +996,35 @@ export function BatchQueue() {
                   disabled={creatingBatch}
                   className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
                 >
-                  <option value="conservative">Conservative</option>
-                  <option value="balanced">Balanced</option>
-                  <option value="aggressive">Aggressive</option>
+                  <option value="conservative">{t("common.level.conservative")}</option>
+                  <option value="balanced">{t("common.level.balanced")}</option>
+                  <option value="aggressive">{t("common.level.aggressive")}</option>
                 </select>
               </label>
 
               <label className="block text-xs text-slate-300">
-                <span>Target CV Language Override</span>
+                <span>{t("batches.targetLangOverride")}</span>
                 <select
                   value={targetLanguageOverride}
                   onChange={(event) => setTargetLanguageOverride(event.target.value)}
                   disabled={creatingBatch}
                   className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-400 focus:outline-none"
                 >
-                  <option value="">Auto (match job posting)</option>
-                  <option value="en">English (en)</option>
-                  <option value="pt">Portuguese (pt)</option>
-                  <option value="es">Spanish (es)</option>
+                  <option value="">{t("batches.autoMatchPosting")}</option>
+                  <option value="en">{t("common.lang.en")} (en)</option>
+                  <option value="pt">{t("common.lang.pt")} (pt)</option>
+                  <option value="es">{t("common.lang.es")} (es)</option>
                 </select>
               </label>
 
               <label className="block text-xs text-slate-300">
-                <span>Candidate Name Override (optional)</span>
+                <span>{t("batches.candidateNameOverride")}</span>
                 <input
                   type="text"
                   value={candidateName}
                   onChange={(event) => setCandidateName(event.target.value)}
                   disabled={creatingBatch}
-                  placeholder="Uses Base CV name if blank"
+                  placeholder={t("batches.candidateNamePlaceholder")}
                   className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
                 />
               </label>
@@ -1077,25 +1058,27 @@ export function BatchQueue() {
                 className="rounded-lg bg-sky-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {creatingBatch
-                  ? "Starting Batch..."
-                  : `Start Linear Batch${totalSelectedCount > 0 ? ` (${totalSelectedCount})` : ""}`}
+                  ? t("batches.startingBatch")
+                  : totalSelectedCount > 0
+                    ? t("batches.startBatchCount", { count: totalSelectedCount })
+                    : t("batches.startBatch")}
               </button>
             </div>
           </form>
         </section>
 
         {/* Active Batch Timeline */}
-        <section aria-label="Active batch timeline" className="mt-8">
+        <section aria-label={t("batches.timelineAria")} className="mt-8">
           {loadingBatch && !activeBatch ? (
             <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 text-sm text-slate-400">
-              Loading batch timeline...
+              {t("batches.loadingTimeline")}
             </div>
           ) : !activeBatch ? (
             <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 p-8 text-center">
-              <p className="text-sm font-medium text-slate-200">No batch selected yet</p>
-              <p className="mt-1 text-xs text-slate-400">
-                Paste job URLs above or attach captured jobs to start a linear tailoring queue.
+              <p className="text-sm font-medium text-slate-200">
+                {t("batches.noBatchSelected")}
               </p>
+              <p className="mt-1 text-xs text-slate-400">{t("batches.noBatchHint")}</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -1110,17 +1093,20 @@ export function BatchQueue() {
                         {formatStatusLabel(activeBatch.status)}
                       </span>
                       <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs text-slate-300">
-                        {activeBatch.tailoring_level}
+                        {getLevelLabel(activeBatch.tailoring_level)}
                       </span>
                       {activeBatch.target_language_override ? (
                         <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs text-slate-300">
-                          CV Lang: {getLanguageLabel(activeBatch.target_language_override)}
+                          {t("batches.cvLangTag", {
+                            lang: getLanguageLabel(activeBatch.target_language_override),
+                          })}
                         </span>
                       ) : null}
                       {activeBatch.key_pool_reset_count > 0 ? (
                         <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs text-emerald-200">
-                          Key Pool Reset: {activeBatch.key_pool_reset_count}{" "}
-                          {activeBatch.key_pool_reset_count === 1 ? "key" : "keys"}
+                          {t("batches.keyPoolResetTag", {
+                            count: activeBatch.key_pool_reset_count,
+                          })}
                         </span>
                       ) : null}
                       <span
@@ -1142,24 +1128,29 @@ export function BatchQueue() {
                           }`}
                         />
                         {sseState === "connected"
-                          ? "Live SSE"
+                          ? t("batches.sse.connected")
                           : sseState === "reconnecting"
-                            ? "Reconnecting (polling)"
+                            ? t("batches.sse.reconnecting")
                             : sseState === "closed"
-                              ? "Stream complete"
-                              : "Connecting..."}
+                              ? t("batches.sse.closed")
+                              : t("batches.sse.connecting")}
                       </span>
                     </div>
 
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
                       <span>
-                        Started:{" "}
-                        {formatLocalTimestamp(activeBatch.started_at ?? activeBatch.created_at) ??
-                          "—"}
+                        {t("batches.startedAt", {
+                          ts:
+                            formatLocalTimestamp(
+                              activeBatch.started_at ?? activeBatch.created_at,
+                            ) ?? "—",
+                        })}
                       </span>
                       {activeBatch.completed_at ? (
                         <span>
-                          Finished: {formatLocalTimestamp(activeBatch.completed_at) ?? "—"}
+                          {t("batches.finishedAt", {
+                            ts: formatLocalTimestamp(activeBatch.completed_at) ?? "—",
+                          })}
                         </span>
                       ) : null}
                     </div>
@@ -1172,7 +1163,7 @@ export function BatchQueue() {
                         download
                         className="inline-flex items-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/25"
                       >
-                        Download All (ZIP)
+                        {t("batches.downloadAllZip")}
                       </a>
                     ) : null}
                     {!isTerminalBatch ? (
@@ -1182,7 +1173,9 @@ export function BatchQueue() {
                         disabled={cancellingBatch}
                         className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3.5 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-900/50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {cancellingBatch ? "Cancelling..." : "Cancel Remaining Queue"}
+                        {cancellingBatch
+                          ? t("batches.cancelling")
+                          : t("batches.cancelRemaining")}
                       </button>
                     ) : null}
                   </div>
@@ -1192,12 +1185,21 @@ export function BatchQueue() {
                 <div className="mt-4">
                   <div className="flex items-center justify-between text-xs text-slate-300">
                     <span>
-                      Global Progress: {processedItems} / {activeBatch.total_items} finished (
-                      {activeBatch.completed_items} completed
-                      {activeBatch.skipped_items > 0
-                        ? `, ${activeBatch.skipped_items} skipped`
-                        : ""}
-                      {activeBatch.failed_items > 0 ? `, ${activeBatch.failed_items} failed` : ""})
+                      {t("batches.globalProgress", {
+                        processed: processedItems,
+                        total: activeBatch.total_items,
+                        completed: activeBatch.completed_items,
+                        skipped:
+                          activeBatch.skipped_items > 0
+                            ? t("batches.skippedPart", {
+                                count: activeBatch.skipped_items,
+                              })
+                            : "",
+                        failed:
+                          activeBatch.failed_items > 0
+                            ? t("batches.failedPart", { count: activeBatch.failed_items })
+                            : "",
+                      })}
                     </span>
                     <span className="font-semibold text-white">{globalPct}%</span>
                   </div>
@@ -1226,7 +1228,7 @@ export function BatchQueue() {
                   const heading =
                     [jobMeta?.company, jobMeta?.title].filter(Boolean).join(" · ") ||
                     item.input_url ||
-                    `Job #${item.position}`;
+                    t("batches.jobPosition", { pos: item.position });
                   const safeUrl = getSafeExternalUrl(item.input_url ?? jobMeta?.source_url);
                   const runId = item.tailor_run?.id ?? item.tailor_run_id;
                   const score =
@@ -1245,7 +1247,9 @@ export function BatchQueue() {
                             <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-200">
                               #{item.position}
                             </span>
-                            <h4 className="truncate text-sm font-semibold text-white">{heading}</h4>
+                            <h4 className="truncate text-sm font-semibold text-white">
+                              {heading}
+                            </h4>
                           </div>
 
                           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
@@ -1285,7 +1289,9 @@ export function BatchQueue() {
                               disabled={skippingItemId === item.id}
                               className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white disabled:opacity-50"
                             >
-                              {skippingItemId === item.id ? "Skipping..." : "Skip Job"}
+                              {skippingItemId === item.id
+                                ? t("batches.skipping")
+                                : t("batches.skipJob")}
                             </button>
                           ) : null}
                         </div>
@@ -1319,10 +1325,12 @@ export function BatchQueue() {
                           <div className="flex items-center gap-2">
                             {score !== null ? (
                               <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
-                                Recruiter Score: {score}/100
+                                {t("batches.recruiterScoreBadge", { score })}
                               </span>
                             ) : (
-                              <span className="text-xs text-emerald-200">Tailored CV ready</span>
+                              <span className="text-xs text-emerald-200">
+                                {t("batches.tailoredCvReady")}
+                              </span>
                             )}
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
@@ -1330,7 +1338,7 @@ export function BatchQueue() {
                               href={`/delivery/${encodeURIComponent(runId)}`}
                               className="rounded-lg border border-sky-500/50 bg-sky-500/20 px-3 py-1 text-xs font-semibold text-sky-100 transition hover:bg-sky-500/30"
                             >
-                              Open Delivery Panel
+                              {t("common.openDeliveryPanel")}
                             </Link>
                             {(() => {
                               const rawFormats =
