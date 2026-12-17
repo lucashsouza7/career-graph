@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { KeyHealthPanel } from "@/components/key-health-panel";
 import { TopNav } from "@/components/top-nav";
 import { formatLocalTimestamp } from "@/lib/format";
 
@@ -274,6 +275,7 @@ export function LlmSettings() {
   } | null>(null);
   const cancelBatchTestRef = useRef(false);
   const [poolFeedback, setPoolFeedback] = useState<FeedbackMessage | null>(null);
+  const [healthRefreshKey, setHealthRefreshKey] = useState(0);
 
   // Ollama test state
   const [ollamaModelName, setOllamaModelName] = useState("");
@@ -291,6 +293,11 @@ export function LlmSettings() {
       setKeys(response.data.keys);
     }
   }, []);
+
+  const refreshKeysAndHealth = useCallback(async () => {
+    await fetchKeys();
+    setHealthRefreshKey((prev) => prev + 1);
+  }, [fetchKeys]);
 
   const fetchAll = useCallback(async () => {
     setInitialLoading(true);
@@ -425,7 +432,7 @@ export function LlmSettings() {
     setVault(res.data);
     setUnlockPassphrase("");
     setVaultFeedback({ kind: "success", text: "Vault unlocked." });
-    await fetchKeys();
+    await refreshKeysAndHealth();
   }
 
   async function handleReturnToAutoMode(event: FormEvent) {
@@ -482,7 +489,7 @@ export function LlmSettings() {
       return;
     }
 
-    await fetchKeys();
+    await refreshKeysAndHealth();
     setPoolFeedback({
       kind: "success",
       text:
@@ -531,7 +538,7 @@ export function LlmSettings() {
 
     setSingleLabel("");
     setSingleApiKey("");
-    await fetchKeys();
+    await refreshKeysAndHealth();
     setPoolFeedback({
       kind: "success",
       text: `Saved key "${trimmedLabel}" for ${getProviderLabel(activeProvider)}.`,
@@ -578,7 +585,7 @@ export function LlmSettings() {
     }
 
     setBulkKeysText("");
-    await fetchKeys();
+    await refreshKeysAndHealth();
     setPoolFeedback({
       kind: "success",
       text: `Saved ${res.data.count} key${res.data.count === 1 ? "" : "s"} for ${getProviderLabel(activeProvider)}.`,
@@ -602,7 +609,7 @@ export function LlmSettings() {
       return;
     }
 
-    await fetchKeys();
+    await refreshKeysAndHealth();
     setPoolFeedback({
       kind: res.data.ok ? "success" : "error",
       text: `${key.label} (${res.data.model_name}): ${res.data.message}`,
@@ -626,7 +633,7 @@ export function LlmSettings() {
       return;
     }
 
-    await fetchKeys();
+    await refreshKeysAndHealth();
   }
 
   async function handleDeleteKey(key: LlmApiKey) {
@@ -645,7 +652,7 @@ export function LlmSettings() {
       return;
     }
 
-    await fetchKeys();
+    await refreshKeysAndHealth();
     setPoolFeedback({
       kind: "success",
       text: `Deleted key "${key.label}".`,
@@ -709,7 +716,7 @@ export function LlmSettings() {
     }
 
     cancelEditKey();
-    await fetchKeys();
+    await refreshKeysAndHealth();
     setPoolFeedback({
       kind: "success",
       text: trimmedSecret
@@ -759,7 +766,7 @@ export function LlmSettings() {
         failedCount += 1;
       }
 
-      await fetchKeys();
+      await refreshKeysAndHealth();
     }
 
     setTestingKeyId(null);
@@ -902,6 +909,7 @@ export function LlmSettings() {
         ...(res.data.agent_overrides ?? {}),
       },
     });
+    setHealthRefreshKey((prev) => prev + 1);
     setRoutingFeedback({
       kind: "success",
       text: "Routing settings saved.",
@@ -953,6 +961,11 @@ export function LlmSettings() {
             changing API keys.
           </div>
         )}
+
+        <KeyHealthPanel
+          refreshSignal={healthRefreshKey}
+          onHealthChanged={() => void fetchAll()}
+        />
 
         {/* Section 1: Local Vault Security */}
         <section
