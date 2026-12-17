@@ -31,9 +31,7 @@ logger = logging.getLogger("career_graph.batch_orchestrator")
 TERMINAL_BATCH_STATUSES: frozenset[str] = frozenset(
     {"completed", "completed_with_errors", "cancelled", "failed"}
 )
-TERMINAL_ITEM_STATUSES: frozenset[str] = frozenset(
-    {"completed", "skipped", "failed", "cancelled"}
-)
+TERMINAL_ITEM_STATUSES: frozenset[str] = frozenset({"completed", "skipped", "failed", "cancelled"})
 
 SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
@@ -619,13 +617,10 @@ class BatchOrchestrator:
                     raise ValueError("No active Base CV found. Upload your Base CV first.")
 
                 routing = await self._get_or_create_routing(session)
-                target_language = (
-                    batch.target_language_override
-                    or (
-                        job.target_cv_language
-                        if job.target_cv_language and job.target_cv_language != "unknown"
-                        else "en"
-                    )
+                target_language = batch.target_language_override or (
+                    job.target_cv_language
+                    if job.target_cv_language and job.target_cv_language != "unknown"
+                    else "en"
                 )
                 job_title = job.title
                 job_company = job.company

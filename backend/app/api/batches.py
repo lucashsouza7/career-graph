@@ -714,9 +714,7 @@ async def resolve_rag_conflict_hitl(
     raw_conflicts = (
         item.hitl_payload.get("conflicts", []) if isinstance(item.hitl_payload, dict) else []
     )
-    expected_ids = {
-        str(c.get("id")) for c in raw_conflicts if isinstance(c, dict) and c.get("id")
-    }
+    expected_ids = {str(c.get("id")) for c in raw_conflicts if isinstance(c, dict) and c.get("id")}
 
     now = datetime.now(UTC)
     facts_saved: list[RagFact] = []
@@ -763,9 +761,7 @@ async def resolve_rag_conflict_hitl(
     await session.flush()
 
     remaining_conflicts = [
-        c
-        for c in raw_conflicts
-        if isinstance(c, dict) and str(c.get("id")) not in resolved_ids
+        c for c in raw_conflicts if isinstance(c, dict) and str(c.get("id")) not in resolved_ids
     ]
     all_resolved = len(remaining_conflicts) == 0 or (
         expected_ids and expected_ids.issubset(resolved_ids)

@@ -413,9 +413,7 @@ async def test_linear_two_job_flow_with_novel_question_and_rag_propagation(
     async def fake_run_agent1(**kwargs: Any) -> tuple[AnalystOutput, list[str], LlmExecutionMeta]:
         title = kwargs["job_title"]
         execution_order.append(f"agent1:{title}")
-        active_facts = [
-            f"[{f.category}] {f.content}" for f in db.rag_facts.values() if f.is_active
-        ]
+        active_facts = [f"[{f.category}] {f.content}" for f in db.rag_facts.values() if f.is_active]
         if title == "Platform Engineer":
             job2_seen_rag_facts.extend(active_facts)
 
@@ -785,9 +783,7 @@ async def test_rag_conflict_hitl_resolutions(
         batch_id = uuid.UUID(r.json()["id"])
         item_id = uuid.UUID(r.json()["items"][0]["id"])
 
-        await _wait_for_condition(
-            lambda: db.batch_items[item_id].hitl_type == "novel_question"
-        )
+        await _wait_for_condition(lambda: db.batch_items[item_id].hitl_type == "novel_question")
 
         # Submit answer that triggers a conflict -> transitions to rag_conflict
         ans_r = await client.post(
