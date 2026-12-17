@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { href: "/onboarding", label: "Onboarding" },
   { href: "/jobs", label: "Jobs" },
   { href: "/batches", label: "Batch Queue" },
+  { href: "/memory", label: "RAG Memory" },
   { href: "/settings", label: "LLM & Vault" },
 ] as const;
 
@@ -26,7 +27,7 @@ export function TopNav() {
           </p>
         </div>
 
-        <nav aria-label="Primary" className="flex items-center gap-1.5">
+        <nav aria-label="Primary" className="flex flex-wrap items-center gap-1.5">
           {NAV_ITEMS.map((item) => {
             const isActive = pathname === item.href;
             return (

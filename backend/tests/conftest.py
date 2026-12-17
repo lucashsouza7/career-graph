@@ -185,6 +185,14 @@ class InMemoryAsyncSession:
         elif isinstance(obj, KeyModelHealth):
             self.health_rows.pop(obj.id, None)
             self._sync_relationships()
+        elif isinstance(obj, RagFact):
+            self.rag_facts.pop(obj.id, None)
+            to_remove = [
+                cid for cid, c in self.fact_conflicts.items() if c.existing_fact_id == obj.id
+            ]
+            for cid in to_remove:
+                self.fact_conflicts.pop(cid, None)
+            self._sync_relationships()
         elif isinstance(obj, JobPosting):
             self.job_postings.pop(obj.id, None)
 
