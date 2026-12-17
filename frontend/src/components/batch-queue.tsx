@@ -1165,16 +1165,27 @@ export function BatchQueue() {
                     </div>
                   </div>
 
-                  {!isTerminalBatch ? (
-                    <button
-                      type="button"
-                      onClick={() => void handleCancelBatch()}
-                      disabled={cancellingBatch}
-                      className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3.5 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-900/50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {cancellingBatch ? "Cancelling..." : "Cancel Remaining Queue"}
-                    </button>
-                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {activeBatch.completed_items > 0 ? (
+                      <a
+                        href={`/api/backend/api/v1/batches/${encodeURIComponent(activeBatch.id)}/export.zip`}
+                        download
+                        className="inline-flex items-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/25"
+                      >
+                        Download All (ZIP)
+                      </a>
+                    ) : null}
+                    {!isTerminalBatch ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleCancelBatch()}
+                        disabled={cancellingBatch}
+                        className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3.5 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-900/50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {cancellingBatch ? "Cancelling..." : "Cancel Remaining Queue"}
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
 
                 {/* Global progress bar */}
@@ -1315,6 +1326,12 @@ export function BatchQueue() {
                             )}
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              href={`/delivery/${encodeURIComponent(runId)}`}
+                              className="rounded-lg border border-sky-500/50 bg-sky-500/20 px-3 py-1 text-xs font-semibold text-sky-100 transition hover:bg-sky-500/30"
+                            >
+                              Open Delivery Panel
+                            </Link>
                             {(() => {
                               const rawFormats =
                                 item.tailor_run?.available_formats ??
