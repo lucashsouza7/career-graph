@@ -4,7 +4,7 @@
 
 CareerGraph is a local-first, open-source multi-agent application that tailors resumes to specific job postings and verifies the exported files against a real PDF parser.
 
-> **Project Status:** Sprint 06 complete (`BL-001` through `BL-006`). The Docker Compose stack, encrypted AES-256-GCM / Argon2id local vault, Multi-LLM Provider Factory with Key Pool failover and optional local Ollama fallback, 4-step `/onboarding` wizard (Base CV upload, local multilingual `pgvector` RAG, Agent 0 gap interview, conflict resolution), `/jobs` 3-layer ethical Job Ingestion & ATS Inspector, the 4-agent LangGraph tailoring pipeline with PDF/DOCX/Markdown ATS-safe export (`pdfplumber` audited), the 1-click local browser extension (`extension/`), and `/batches` Linear Batch Queue with Live SSE Timeline & inline HITL cards are live. Next up: Delivery Panel, Explainable Diff & Cover Letter (`BL-007`).
+> **Project Status:** Sprint 07 complete (`BL-001` through `BL-007b`). The Docker Compose stack, encrypted AES-256-GCM / Argon2id local vault, Multi-LLM Provider Factory with Key Pool failover and optional local Ollama fallback, 4-step `/onboarding` wizard (Base CV upload, local multilingual `pgvector` RAG, Agent 0 gap interview, conflict resolution), `/jobs` 3-layer ethical Job Ingestion & ATS Inspector, the 4-agent LangGraph tailoring pipeline with PDF/DOCX/Markdown ATS-safe export (`pdfplumber` audited), the 1-click local browser extension (`extension/`), `/batches` Linear Batch Queue with Live SSE Timeline, inline HITL cards & Batch ZIP Export, and the unified `/delivery/[runId]` Delivery Panel (Recruiter Scorecard, Explainable Diff, side-by-side Human vs. Machine preview, and optional on-demand Cover Letter PDF/TXT/MD & Recruiter Message) are live. Next up: RAG Memory Manager, JSON Backup & Key Health Panel (`BL-008`).
 
 ## What It Does
 - **Captures job postings in one click (recommended) or by URL:** Use the local browser extension (`extension/`) to send any open job tab—including login-gated portals like LinkedIn, Indeed, or Glassdoor—straight to your local CareerGraph workspace. You can also paste any public job URL directly in `/jobs`; when a site blocks bots or requires login, CareerGraph pauses cleanly for manual paste instead of bypassing protections.
@@ -16,7 +16,8 @@ CareerGraph is a local-first, open-source multi-agent application that tailors r
   4. **Agent 3 — Recruiter & ATS Evaluator:** Scores alignment, blocks any unsupported claim, and requests bounded revisions when needed.
   5. **Agent 4 — AI-First Auditor:** Generates ATS-safe PDF (`WeasyPrint`), DOCX (`python-docx`), and Markdown files, then runs `pdfplumber` round-trip extraction so you can inspect the raw text a machine reads.
 - **Works with multiple LLM providers and key pools:** Supports Google Gemini, OpenAI, Anthropic Claude, GitHub Models / Azure OpenAI, and local Ollama. Multiple keys per provider rotate automatically per `(key, model)` on quota or rate limits, update live health status on every agent call, can optionally fall back to local Ollama when all cloud keys are exhausted, and reset when you start a new batch.
-- **Processes 1 to 25 jobs in a live sequential queue (`/batches`):** Paste multiple job links or attach jobs already captured by the browser extension. Jobs run strictly one by one with live global and per-job SSE progress bars, resetting transient Key Pool cooldowns at batch start. When a job hits a login wall, asks a novel question, or conflicts with existing RAG memory, an inline HITL card pauses only that item—and every answer you save feeds straight into `pgvector` RAG for the next job in line.
+- **Processes 1 to 25 jobs in a live sequential queue (`/batches`):** Paste multiple job links or attach jobs already captured by the browser extension. Jobs run strictly one by one with live global and per-job SSE progress bars, resetting transient Key Pool cooldowns at batch start. When a job hits a login wall, asks a novel question, or conflicts with existing RAG memory, an inline HITL card pauses only that item—and every answer you save feeds straight into `pgvector` RAG for the next job in line. Finished batches also support one-click **Download All (ZIP)** export.
+- **Inspects every tailored resume in a unified Delivery Panel (`/delivery/[runId]`):** Open any completed run from `/jobs` or `/batches` to review the Recruiter Scorecard, read a structured **"What Changed & Why"** diff against your Base CV, compare the rendered PDF side by side against raw `pdfplumber` parser text (**"Human vs. Machine"**), download PDF/DOCX/Markdown files, and optionally generate a grounded **Cover Letter** (with PDF/TXT/MD download and Copy) or **Recruiter Message** (Copy) in the exact language you pick.
 - **Runs locally with zero `.env` setup:** API keys are entered in the browser and encrypted at rest with AES-256-GCM inside a local Docker volume (with an optional Argon2id passphrase). Resumes, RAG facts, and keys never leave your machine.
 
 ## Quick Start (Zero `.env` Required)
@@ -30,7 +31,8 @@ docker compose up --build
 - Web UI (System Status): `http://localhost:3000`
 - Onboarding Wizard (Base CV & Agent 0): `http://localhost:3000/onboarding`
 - Job Ingestion, ATS Inspector & Tailor CV: `http://localhost:3000/jobs`
-- Linear Batch Queue & Live SSE Timeline: `http://localhost:3000/batches`
+- Linear Batch Queue, Live SSE Timeline & Batch ZIP Export: `http://localhost:3000/batches`
+- Delivery Panel (opened from any completed run in `/jobs` or `/batches`): `http://localhost:3000/delivery/<runId>`
 - LLM & Vault Settings: `http://localhost:3000/settings`
 - Backend Readiness API: `http://localhost:8000/api/v1/health/ready`
 - Arize Phoenix traces: `http://localhost:6006`
