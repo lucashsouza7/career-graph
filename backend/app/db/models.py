@@ -372,3 +372,90 @@ class TailorRun(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+
+
+class Batch(Base):
+    """Linear sequential batch queue run for tailoring multiple jobs."""
+
+    __tablename__ = "batches"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued", index=True)
+    tailoring_level: Mapped[str] = mapped_column(String(32), nullable=False, default="balanced")
+    target_language_override: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    candidate_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    total_items: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    completed_items: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    failed_items: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    skipped_items: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    key_pool_reset_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    correlation_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+        onupdate=_utc_now,
+    )
+
+    items: Mapped[list[BatchItem]] = relationship(
+        back_populates="batch",
+        cascade="all, delete-orphan",
+        order_by="BatchItem.position",
+        lazy="selectin",
+    )
+
+
+class BatchItem(Base):
+    """Single ordered job item inside a linear batch queue with HITL pause state."""
+
+    __tablename__ = "batch_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    batch_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("batches.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    input_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    job_posting_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("job_postings.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    tailor_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("tailor_runs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued", index=True)
+    stage_label: Mapped[str] = mapped_column(String(120), nullable=False, default="Queued")
+    progress_pct: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    hitl_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    hitl_payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    error_message: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+        onupdate=_utc_now,
+    )
+
+    batch: Mapped[Batch] = relationship(back_populates="items")
+    job_posting: Mapped[JobPosting | None] = relationship(lazy="selectin")
+    tailor_run: Mapped[TailorRun | None] = relationship(lazy="selectin")
