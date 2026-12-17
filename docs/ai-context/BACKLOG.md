@@ -5,8 +5,6 @@
 ## Up Next (Prioritized Queue)
 | ID | Priority | Title & User Value (Humanized) | Depends On | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| BL-009 | P2 | **Mini Application Tracker & Bilingual UI (EN / PT-BR):** Track every batch, job, ATS platform, generated CV, score, and status (`Generated`, `Applied`, `Interview`, `Rejected`) in a table/Kanban view, with full English and Portuguese interface switching. | BL-007 | READY |
-| BL-010 | P2 | **Automated LLM Evals:** Add automated RAG and agent quality checks (`DeepEval` / `RAGAS`) plus end-to-end regression tests to verify grounding, retrieval accuracy, and anti-hallucination rules. | BL-008, BL-009 | READY |
 | BL-011 | P2 | **Frontend & Extension Visual Redesign + Brand Logo:** Refresh the Web UI and browser extension layout, typography, colors, navigation, and components from scratch under one cohesive design system, and create a custom CareerGraph logo/icon for the extension and app. | BL-007 | READY |
 | BL-012 | P2 | **Public Release Polish:** Create demo media, finalize public documentation, and add a contributor guide once the Web UI and browser extension redesign are complete. | BL-010, BL-011 | READY |
 
@@ -24,3 +22,5 @@
 | BL-007 | Sprint 07 | Unified Delivery Panel (`/delivery/[runId]`, linked from `/jobs` and `/batches`) with Recruiter Scorecard, deterministic "What Changed & Why" explainable diff, side-by-side "Human vs. Machine" inline PDF vs. raw `pdfplumber` text, direct PDF/DOCX/MD downloads, and optional on-demand Cover Letter (PDF/TXT/MD + Copy) and Recruiter Message (Copy) with per-card language selection and grounded natural copy. |
 | BL-007b | Sprint 07 | One-click Batch ZIP Export (`Download All (ZIP)` on `/batches`) bundling all completed tailored resumes and generated outreach drafts from a finished batch into a safe, ordered `.zip` archive. |
 | BL-008 | Sprint 08 | RAG Memory Manager & zero-secret JSON Backup (`/memory`) with browse/filter, keyword + cross-lingual semantic search, add/edit (auto re-embedding) and delete, merge/replace JSON backup import, plus Live Key Health & Observability Panel (`/settings`) with per-`(provider, key, model)` status, manual Test/Reset, local timestamps, and live Arize Phoenix link. |
+| BL-009 | Sprint 09 | Mini Application Tracker (`/tracker`) with Table & 4-column Kanban views (`Generated`, `Applied`, `Interview`, `Rejected`), status/ATS/batch/search filters, persisted notes, Delivery links & PDF/DOCX/MD downloads, plus full `EN` / `PT-BR` interface switching across all Web UI routes with automated key-parity checks. |
+| BL-010 | Sprint 09 | Two-tier Automated LLM Evals & E2E Regression Suite: deterministic offline CI evals (`pytest -m eval`) for cross-lingual RAG retrieval (`Recall@3`/`MRR`), grounding/anti-hallucination, ATS `pdfplumber` round-trip, and E2E tracker regression, plus optional local Ollama / `DeepEval` LLM-as-a-Judge (`DEEPEVAL_TELEMETRY_OPT_OUT=YES`). |
