@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated, Any
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import APIRouter, Depends, Query, Response
@@ -87,6 +89,14 @@ class PoolResetRequest(BaseModel):
     include_invalid: bool = False
 
 
+class ResetEntryRequest(BaseModel):
+    """Reset a single (key_id, model_name) circuit-breaker entry back to ACTIVE."""
+
+    key_id: uuid.UUID
+    model_name: str = Field(..., min_length=1, max_length=128)
+    include_invalid: bool = True
+
+
 class OllamaTestRequest(BaseModel):
     """Probe local Ollama availability and optionally run a short completion."""
 
@@ -132,6 +142,52 @@ def _vault_locked_response() -> JSONResponse:
 
 def _bad_request(message: str, error: str = "invalid_request") -> JSONResponse:
     return JSONResponse(status_code=400, content={"error": error, "message": message})
+
+
+def _iso_utc(dt: datetime | None) -> str | None:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _phoenix_urls() -> tuple[str, str]:
+    """Derive internal probe URL and local browser UI URL from configured Phoenix endpoint."""
+    endpoint = (get_settings().phoenix_collector_endpoint or "").strip()
+    parts = urlsplit(endpoint)
+    if parts.scheme in ("http", "https") and parts.netloc:
+        internal_base = f"{parts.scheme}://{parts.netloc}"
+        port = parts.port or 6006
+        ui_url = f"http://localhost:{port}"
+        return internal_base, ui_url
+    return "http://phoenix:6006", "http://localhost:6006"
+
+
+async def _probe_phoenix() -> dict[str, Any]:
+    """Run a fast internal reachability check against Arize Phoenix without ever raising."""
+    internal_base, ui_url = _phoenix_urls()
+    reachable = False
+    try:
+        async with httpx.AsyncClient(timeout=1.5) as client:
+            resp = await client.get(f"{internal_base}/")
+            reachable = resp.status_code < 500
+    except Exception:
+        reachable = False
+    return {"reachable": reachable, "ui_url": ui_url}
+
+
+def _default_model_for_provider(provider: str, routing: LlmRoutingConfig) -> str:
+    if routing.default_provider == provider and routing.default_model:
+        return routing.default_model
+    overrides = routing.agent_overrides if isinstance(routing.agent_overrides, dict) else {}
+    for slot in AGENT_SLOTS:
+        slot_cfg = overrides.get(slot)
+        if isinstance(slot_cfg, dict) and slot_cfg.get("provider") == provider:
+            model = str(slot_cfg.get("model", "")).strip()
+            if model:
+                return model
+    return DEFAULT_MODELS_BY_PROVIDER.get(provider, "default")
 
 
 def _serialize_key(key_row: LlmApiKey) -> dict[str, Any]:
@@ -541,6 +597,123 @@ async def test_key(
         "model_name": model_name,
         "status": STATUS_ACTIVE,
         "message": "Connection succeeded.",
+    }
+
+
+@router.get("/pool/health")
+async def get_pool_health(
+    session: DbSession,
+    provider: str | None = Query(default=None),
+) -> Any:
+    """Return live per-(provider, key, model) circuit-breaker health and Phoenix status."""
+    if provider is not None and provider not in SUPPORTED_PROVIDERS:
+        return _bad_request(f"Unsupported provider '{provider}'.")
+
+    stmt = (
+        select(LlmApiKey)
+        .options(selectinload(LlmApiKey.model_health))
+        .order_by(LlmApiKey.priority.asc(), LlmApiKey.created_at.asc())
+    )
+    if provider is not None:
+        stmt = stmt.where(LlmApiKey.provider == provider)
+
+    rows = list((await session.execute(stmt)).scalars().all())
+    routing = await _get_or_create_routing(session)
+
+    entries: list[dict[str, Any]] = []
+    for key_row in rows:
+        if key_row.model_health:
+            for item in sorted(key_row.model_health, key=lambda h: h.model_name):
+                effective_status = STATUS_INVALID if key_row.is_invalid else item.status
+                entries.append(
+                    {
+                        "key_id": str(key_row.id),
+                        "provider": key_row.provider,
+                        "label": key_row.label,
+                        "masked_key": key_row.masked_key,
+                        "priority": key_row.priority,
+                        "enabled": key_row.enabled,
+                        "is_invalid": key_row.is_invalid,
+                        "model_name": item.model_name,
+                        "status": effective_status,
+                        "cooldown_until": _iso_utc(item.cooldown_until),
+                        "last_error_code": item.last_error_code,
+                        "updated_at": _iso_utc(item.updated_at),
+                        "has_health_record": True,
+                    }
+                )
+        else:
+            default_model = _default_model_for_provider(key_row.provider, routing)
+            entries.append(
+                {
+                    "key_id": str(key_row.id),
+                    "provider": key_row.provider,
+                    "label": key_row.label,
+                    "masked_key": key_row.masked_key,
+                    "priority": key_row.priority,
+                    "enabled": key_row.enabled,
+                    "is_invalid": key_row.is_invalid,
+                    "model_name": default_model,
+                    "status": STATUS_INVALID if key_row.is_invalid else "UNTESTED",
+                    "cooldown_until": None,
+                    "last_error_code": None,
+                    "updated_at": None,
+                    "has_health_record": False,
+                }
+            )
+
+    summary = {
+        "total_keys": len(rows),
+        "enabled_keys": sum(1 for row in rows if row.enabled),
+        "active_entries": sum(1 for entry in entries if entry["status"] == STATUS_ACTIVE),
+        "cooldown_entries": sum(1 for entry in entries if entry["status"] == STATUS_COOLDOWN),
+        "exhausted_entries": sum(1 for entry in entries if entry["status"] == STATUS_EXHAUSTED),
+        "invalid_entries": sum(1 for entry in entries if entry["status"] == STATUS_INVALID),
+        "untested_entries": sum(1 for entry in entries if entry["status"] == "UNTESTED"),
+    }
+
+    phoenix = await _probe_phoenix()
+    log_event(
+        logger,
+        logging.INFO,
+        "key_pool.health.checked",
+        total_keys=summary["total_keys"],
+        entries_count=len(entries),
+        phoenix_reachable=phoenix["reachable"],
+    )
+    return {"summary": summary, "entries": entries, "phoenix": phoenix}
+
+
+@router.post("/pool/reset-entry")
+async def reset_pool_entry(
+    payload: ResetEntryRequest,
+    session: DbSession,
+    vault: VaultDep,
+) -> Any:
+    """Reset a single (key_id, model_name) circuit-breaker state back to ACTIVE."""
+    model_name = payload.model_name.strip()
+    if not model_name:
+        return _bad_request("Model name cannot be empty.")
+
+    key_row = await session.get(LlmApiKey, payload.key_id)
+    if key_row is None:
+        return JSONResponse(
+            status_code=404,
+            content={"error": "key_not_found", "message": "API key not found."},
+        )
+
+    pool = KeyPoolManager(vault=vault)
+    await pool.reset_single_entry(
+        session,
+        payload.key_id,
+        model_name,
+        include_invalid=payload.include_invalid,
+    )
+    return {
+        "key_id": str(payload.key_id),
+        "model_name": model_name,
+        "status": STATUS_ACTIVE,
+        "reset": True,
     }
 
 

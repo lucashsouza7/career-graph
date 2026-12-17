@@ -406,3 +406,47 @@ class KeyPoolManager:
             reset_count=reset_count,
         )
         return reset_count
+
+    async def reset_single_entry(
+        self,
+        session: AsyncSession,
+        key_id: uuid.UUID,
+        model_name: str,
+        include_invalid: bool = True,
+    ) -> KeyModelHealth:
+        """Reset a single (key_id, model_name) circuit-breaker state back to ACTIVE."""
+        stmt = select(KeyModelHealth).where(
+            KeyModelHealth.key_id == key_id,
+            KeyModelHealth.model_name == model_name,
+        )
+        health = (await session.execute(stmt)).scalar_one_or_none()
+        now = datetime.now(UTC)
+
+        if health is None:
+            health = KeyModelHealth(
+                key_id=key_id,
+                model_name=model_name,
+                status=STATUS_ACTIVE,
+            )
+            session.add(health)
+
+        health.status = STATUS_ACTIVE
+        health.cooldown_until = None
+        health.last_error_code = None
+        health.updated_at = now
+
+        if include_invalid:
+            key_row = await session.get(LlmApiKey, key_id)
+            if key_row is not None and key_row.is_invalid:
+                key_row.is_invalid = False
+
+        await session.commit()
+        log_event(
+            logger,
+            logging.INFO,
+            "key_pool.entry_reset",
+            key_id=str(key_id),
+            model_name=model_name,
+            include_invalid=include_invalid,
+        )
+        return health
