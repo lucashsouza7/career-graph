@@ -14,6 +14,7 @@ const ALLOWED_PREFIXES = [
   "api/v1/rag",
   "api/v1/jobs",
   "api/v1/tailor",
+  "api/v1/batches",
 ] as const;
 const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
 
@@ -49,7 +50,7 @@ function isAllowedPath(segments: string[]): string | null {
 async function proxyRequest(
   request: NextRequest,
   context: RouteContext,
-): Promise<NextResponse> {
+): Promise<Response> {
   const correlationId = resolveCorrelationId(request.headers.get("x-correlation-id"));
   const { path } = await context.params;
   const joinedPath = isAllowedPath(path ?? []);
@@ -81,12 +82,21 @@ async function proxyRequest(
   const query = request.nextUrl.search;
   const targetUrl = `${backendBaseUrl}/${joinedPath}${query}`;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const isSseRequest =
+    Boolean(
+      request.headers.get("accept")?.toLowerCase().includes("text/event-stream"),
+    ) || joinedPath.endsWith("/events");
+
+  const controller = isSseRequest ? null : new AbortController();
+  const timer = controller
+    ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    : null;
 
   try {
     const headers: Record<string, string> = {
-      Accept: request.headers.get("accept") || "application/json",
+      Accept:
+        request.headers.get("accept") ||
+        (isSseRequest ? "text/event-stream" : "application/json"),
       "X-Correlation-ID": correlationId,
     };
 
@@ -113,7 +123,7 @@ async function proxyRequest(
       headers,
       body,
       cache: "no-store",
-      signal: controller.signal,
+      signal: isSseRequest ? request.signal : controller?.signal,
     });
 
     const upstreamCorrelationId = resolveCorrelationId(
@@ -139,6 +149,18 @@ async function proxyRequest(
     const upstreamContentType = (
       upstream.headers.get("content-type") || ""
     ).toLowerCase();
+
+    if (upstreamContentType.includes("text/event-stream")) {
+      return new Response(upstream.body, {
+        status: upstream.status,
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          "X-Accel-Buffering": "no",
+          "X-Correlation-ID": upstreamCorrelationId,
+        },
+      });
+    }
     const upstreamDisposition = (
       upstream.headers.get("content-disposition") || ""
     ).toLowerCase();
@@ -191,23 +213,34 @@ async function proxyRequest(
       },
     });
   } catch (error: unknown) {
-    const isTimeout = error instanceof Error && error.name === "AbortError";
+    const isAbort = error instanceof Error && error.name === "AbortError";
+    const isTimeout = isAbort && !isSseRequest;
 
     logEvent("ERROR", "backend_proxy.request.failed", correlationId, {
       method: request.method,
       path: joinedPath,
-      reason: isTimeout ? "timeout" : "backend_unreachable",
+      reason: isTimeout
+        ? "timeout"
+        : isAbort
+          ? "client_disconnected"
+          : "backend_unreachable",
     });
 
     return NextResponse.json(
       {
-        error: isTimeout ? "backend_timeout" : "backend_unreachable",
+        error: isTimeout
+          ? "backend_timeout"
+          : isAbort
+            ? "client_disconnected"
+            : "backend_unreachable",
         message: isTimeout
           ? "Backend request timed out. Try again or check provider connectivity."
-          : "Backend API is unreachable. Check that the backend container is running.",
+          : isAbort
+            ? "Client closed the stream connection."
+            : "Backend API is unreachable. Check that the backend container is running.",
       },
       {
-        status: isTimeout ? 504 : 503,
+        status: isTimeout ? 504 : isAbort ? 499 : 503,
         headers: {
           "X-Correlation-ID": correlationId,
           "Cache-Control": "no-store",
@@ -215,41 +248,43 @@ async function proxyRequest(
       },
     );
   } finally {
-    clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
   }
 }
 
 export async function GET(
   request: NextRequest,
   context: RouteContext,
-): Promise<NextResponse> {
+): Promise<Response> {
   return proxyRequest(request, context);
 }
 
 export async function POST(
   request: NextRequest,
   context: RouteContext,
-): Promise<NextResponse> {
+): Promise<Response> {
   return proxyRequest(request, context);
 }
 
 export async function PUT(
   request: NextRequest,
   context: RouteContext,
-): Promise<NextResponse> {
+): Promise<Response> {
   return proxyRequest(request, context);
 }
 
 export async function PATCH(
   request: NextRequest,
   context: RouteContext,
-): Promise<NextResponse> {
+): Promise<Response> {
   return proxyRequest(request, context);
 }
 
 export async function DELETE(
   request: NextRequest,
   context: RouteContext,
-): Promise<NextResponse> {
+): Promise<Response> {
   return proxyRequest(request, context);
 }

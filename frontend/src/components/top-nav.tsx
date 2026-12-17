@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { href: "/", label: "System Status" },
   { href: "/onboarding", label: "Onboarding" },
   { href: "/jobs", label: "Jobs" },
+  { href: "/batches", label: "Batch Queue" },
   { href: "/settings", label: "LLM & Vault" },
 ] as const;
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from typing import Any, Literal, TypedDict
@@ -90,6 +91,10 @@ class TailorGraphState(TypedDict, total=False):
     agent_execution_meta: dict[str, Any]
 
 
+StageChangeCallback = Callable[[str, int, dict[str, Any]], Awaitable[None]]
+PrecomputedAnalyst = tuple[AnalystOutput, list[str], LlmExecutionMeta]
+
+
 @dataclass
 class TailorRuntimeContext:
     """Non-serialized runtime dependencies and binary export holder for a single graph run."""
@@ -101,6 +106,8 @@ class TailorRuntimeContext:
     correlation_id: str
     export_bundle: ExportBundle | None = None
     agent_meta: dict[str, dict[str, Any]] = field(default_factory=dict)
+    precomputed_analyst: PrecomputedAnalyst | None = None
+    on_stage_change: StageChangeCallback | None = None
 
 
 @dataclass(frozen=True)
@@ -129,7 +136,25 @@ def _postgres_dsn_from_settings() -> str:
 def _build_tailor_graph(ctx: TailorRuntimeContext) -> StateGraph[TailorGraphState]:
     """Construct the Agents 1-4 StateGraph bound to the current run's runtime context."""
 
+    async def _notify_stage(
+        stage: str,
+        progress_pct: int,
+        detail: dict[str, Any] | None = None,
+    ) -> None:
+        if ctx.on_stage_change is not None:
+            await ctx.on_stage_change(stage, progress_pct, detail or {})
+
     async def agent_1_node(state: TailorGraphState) -> dict[str, Any]:
+        if ctx.precomputed_analyst is not None:
+            analyst_output, rag_facts, llm_meta = ctx.precomputed_analyst
+            ctx.agent_meta["agent_1"] = _meta_dict(llm_meta)
+            return {
+                "rag_facts": list(rag_facts),
+                "analyst_output": analyst_output.model_dump(),
+                "agent_execution_meta": dict(ctx.agent_meta),
+            }
+
+        await _notify_stage("analyzing", 30, {"agent": "agent_1"})
         started = time.monotonic()
         analyst_output, rag_facts, llm_meta = await run_agent1_analyst(
             session=ctx.session,
@@ -165,9 +190,10 @@ def _build_tailor_graph(ctx: TailorRuntimeContext) -> StateGraph[TailorGraphStat
         }
 
     async def agent_2_node(state: TailorGraphState) -> dict[str, Any]:
+        revision_count = state.get("revision_count", 0)
+        await _notify_stage("writing", 55, {"agent": "agent_2", "revision_count": revision_count})
         started = time.monotonic()
         analyst_output = AnalystOutput.model_validate(state.get("analyst_output", {}))
-        revision_count = state.get("revision_count", 0)
         tailored_cv, llm_meta = await run_agent2_writer(
             session=ctx.session,
             routing=ctx.routing,
@@ -202,9 +228,14 @@ def _build_tailor_graph(ctx: TailorRuntimeContext) -> StateGraph[TailorGraphStat
         }
 
     async def agent_3_node(state: TailorGraphState) -> dict[str, Any]:
+        current_revisions = state.get("revision_count", 0)
+        await _notify_stage(
+            "evaluating",
+            75,
+            {"agent": "agent_3", "revision_count": current_revisions},
+        )
         started = time.monotonic()
         tailored_cv = TailoredCv.model_validate(state["structured_cv"])
-        current_revisions = state.get("revision_count", 0)
         audit, llm_meta = await run_agent3_recruiter(
             session=ctx.session,
             routing=ctx.routing,
@@ -262,6 +293,7 @@ def _build_tailor_graph(ctx: TailorRuntimeContext) -> StateGraph[TailorGraphStat
         return "agent_4_auditor"
 
     async def agent_4_node(state: TailorGraphState) -> dict[str, Any]:
+        await _notify_stage("auditing", 90, {"agent": "agent_4"})
         started = time.monotonic()
         tailored_cv = TailoredCv.model_validate(state["structured_cv"])
         candidate_name = (
@@ -361,6 +393,9 @@ async def run_tailor_pipeline(
     embedder: EmbeddingProvider,
     correlation_id: str,
     use_postgres_checkpointer: bool | None = None,
+    allow_checkpointer_setup: bool = True,
+    precomputed_analyst: PrecomputedAnalyst | None = None,
+    on_stage_change: StageChangeCallback | None = None,
 ) -> TailorPipelineResult:
     """Execute the full Agents 1-4 LangGraph pipeline with checkpoint persistence."""
     ctx = TailorRuntimeContext(
@@ -369,6 +404,8 @@ async def run_tailor_pipeline(
         vault=vault,
         embedder=embedder,
         correlation_id=correlation_id,
+        precomputed_analyst=precomputed_analyst,
+        on_stage_change=on_stage_change,
     )
     builder = _build_tailor_graph(ctx)
 
@@ -401,13 +438,13 @@ async def run_tailor_pipeline(
 
     async with AsyncExitStack() as stack:
         checkpointer: Any = MemorySaver()
-        if should_use_pg:
+        if should_use_pg and (_CHECKPOINTER_INITIALIZED or allow_checkpointer_setup):
             try:
                 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
                 dsn = _postgres_dsn_from_settings()
                 pg_saver = await stack.enter_async_context(AsyncPostgresSaver.from_conn_string(dsn))
-                if not _CHECKPOINTER_INITIALIZED:
+                if not _CHECKPOINTER_INITIALIZED and allow_checkpointer_setup:
                     await asyncio.wait_for(pg_saver.setup(), timeout=10.0)
                     globals()["_CHECKPOINTER_INITIALIZED"] = True
                 checkpointer = pg_saver

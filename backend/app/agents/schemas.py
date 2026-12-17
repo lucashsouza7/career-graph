@@ -5,6 +5,15 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 
+class NovelQuestion(BaseModel):
+    """Targeted HITL question for a high-priority skill missing from Base CV and RAG."""
+
+    id: str = Field(default="q1", min_length=1, max_length=32)
+    skill: str = Field(..., min_length=1, max_length=120)
+    question: str = Field(..., min_length=5, max_length=500)
+    rationale: str = Field(default="", max_length=300)
+
+
 class AnalystOutput(BaseModel):
     """Structured output from Agent 1 (Job Analyst & Cross-Lingual RAG Matcher)."""
 
@@ -14,6 +23,7 @@ class AnalystOutput(BaseModel):
     missing_gaps: list[str] = Field(default_factory=list)
     ats_keywords: list[str] = Field(default_factory=list)
     tailoring_strategy: str = Field(default="", max_length=2000)
+    novel_questions: list[NovelQuestion] = Field(default_factory=list)
 
 
 class CvExperience(BaseModel):
