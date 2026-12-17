@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { TopNav } from "@/components/top-nav";
 import { formatLocalTimestamp } from "@/lib/format";
+import { type TranslationKey, useI18n } from "@/lib/i18n";
 
 interface CheckStatus {
   status: "ok" | "error";
@@ -25,7 +26,12 @@ interface HealthPayload {
 
 const PHOENIX_URL = process.env.NEXT_PUBLIC_PHOENIX_URL || "http://localhost:6006";
 
-function StatusBadge({ status }: { status: "ok" | "degraded" | "unavailable" | "error" | "loading" }) {
+function StatusBadge({
+  status,
+}: {
+  status: "ok" | "degraded" | "unavailable" | "error" | "loading";
+}) {
+  const { t } = useI18n();
   const styles: Record<string, string> = {
     ok: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
     degraded: "bg-amber-500/15 text-amber-300 border-amber-500/40",
@@ -34,24 +40,25 @@ function StatusBadge({ status }: { status: "ok" | "degraded" | "unavailable" | "
     loading: "bg-slate-700/40 text-slate-300 border-slate-600",
   };
 
-  const labels: Record<string, string> = {
-    ok: "OK",
-    degraded: "Degraded",
-    unavailable: "Unavailable",
-    error: "Error",
-    loading: "Checking...",
+  const labelKeys: Record<string, TranslationKey> = {
+    ok: "status.badge.ok",
+    degraded: "status.badge.degraded",
+    unavailable: "status.badge.unavailable",
+    error: "status.badge.error",
+    loading: "status.badge.loading",
   };
 
   return (
     <span
       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${styles[status]}`}
     >
-      {labels[status]}
+      {t(labelKeys[status])}
     </span>
   );
 }
 
 export function StatusDashboard() {
+  const { t } = useI18n();
   const [data, setData] = useState<HealthPayload | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -69,14 +76,14 @@ export function StatusDashboard() {
         timestamp: new Date().toISOString(),
         correlation_id: "unavailable",
         checks: {
-          database: { status: "error", detail: "Could not reach /api/health" },
-          pgvector: { status: "error", detail: "Could not reach /api/health" },
+          database: { status: "error", detail: t("status.healthUnreachable") },
+          pgvector: { status: "error", detail: t("status.healthUnreachable") },
         },
       });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void fetchHealth();
@@ -97,12 +104,12 @@ export function StatusDashboard() {
         <TopNav />
 
         <section
-          aria-label="System Status"
+          aria-label={t("status.sectionAria")}
           className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
             <div className="flex items-center gap-3">
-              <h2 className="text-lg font-medium text-white">System Status</h2>
+              <h2 className="text-lg font-medium text-white">{t("status.title")}</h2>
               <StatusBadge status={overallStatus} />
             </div>
             <button
@@ -111,18 +118,20 @@ export function StatusDashboard() {
               disabled={loading}
               className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {loading ? "Refreshing..." : "Refresh"}
+              {loading ? t("common.refreshing") : t("common.refresh")}
             </button>
           </div>
 
           <dl className="divide-y divide-slate-800/80">
             <div className="flex items-center justify-between py-3.5">
               <div>
-                <dt className="text-sm font-medium text-slate-200">Backend API (FastAPI)</dt>
+                <dt className="text-sm font-medium text-slate-200">
+                  {t("status.backendApi")}
+                </dt>
                 <dd className="text-xs text-slate-400">
                   {data?.version && data.version !== "unknown"
-                    ? `Version ${data.version}`
-                    : "Waiting for API response"}
+                    ? t("status.version", { version: data.version })
+                    : t("status.waitingApi")}
                 </dd>
               </div>
               <StatusBadge status={backendStatus} />
@@ -130,9 +139,11 @@ export function StatusDashboard() {
 
             <div className="flex items-center justify-between py-3.5">
               <div>
-                <dt className="text-sm font-medium text-slate-200">PostgreSQL 16</dt>
+                <dt className="text-sm font-medium text-slate-200">
+                  {t("status.postgres")}
+                </dt>
                 <dd className="text-xs text-slate-400">
-                  {data?.checks.database.detail || "Relational store, RAG vectors, and checkpoints"}
+                  {data?.checks.database.detail || t("status.postgresDesc")}
                 </dd>
               </div>
               <StatusBadge status={dbStatus} />
@@ -140,11 +151,15 @@ export function StatusDashboard() {
 
             <div className="flex items-center justify-between py-3.5">
               <div>
-                <dt className="text-sm font-medium text-slate-200">pgvector Extension</dt>
+                <dt className="text-sm font-medium text-slate-200">
+                  {t("status.pgvector")}
+                </dt>
                 <dd className="text-xs text-slate-400">
                   {data?.checks.pgvector.version
-                    ? `Installed (v${data.checks.pgvector.version})`
-                    : data?.checks.pgvector.detail || "Vector similarity search extension"}
+                    ? t("status.pgvectorInstalled", {
+                        version: data.checks.pgvector.version,
+                      })
+                    : data?.checks.pgvector.detail || t("status.pgvectorDesc")}
                 </dd>
               </div>
               <StatusBadge status={pgvectorStatus} />
@@ -153,11 +168,9 @@ export function StatusDashboard() {
             <div className="flex items-center justify-between py-3.5">
               <div>
                 <dt className="text-sm font-medium text-slate-200">
-                  Observability (Arize Phoenix)
+                  {t("status.phoenix")}
                 </dt>
-                <dd className="text-xs text-slate-400">
-                  OpenTelemetry traces on port 6006
-                </dd>
+                <dd className="text-xs text-slate-400">{t("status.phoenixDesc")}</dd>
               </div>
               <a
                 href={PHOENIX_URL}
@@ -175,21 +188,21 @@ export function StatusDashboard() {
               role="alert"
               className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm text-rose-200"
             >
-              Backend API is not responding. Inspect container logs with{" "}
+              {t("status.backendDownPrefix")}{" "}
               <code className="rounded bg-slate-950 px-1.5 py-0.5 text-xs text-rose-100">
                 docker compose logs -f backend
               </code>{" "}
-              and click Refresh.
+              {t("status.backendDownSuffix")}
             </div>
           )}
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4 text-xs text-slate-400">
             <span>
-              Correlation ID:{" "}
+              {t("status.correlationId")}{" "}
               <code className="text-slate-300">{data?.correlation_id ?? "—"}</code>
             </span>
             <span>
-              Last checked:{" "}
+              {t("status.lastChecked")}{" "}
               <code className="text-slate-300">
                 {formatLocalTimestamp(data?.timestamp) ?? "—"}
               </code>
@@ -198,35 +211,34 @@ export function StatusDashboard() {
         </section>
 
         <section
-          aria-label="Career Onboarding"
+          aria-label={t("status.onboardingTitle")}
           className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
         >
           <div className="max-w-xl space-y-1">
-            <h2 className="text-base font-medium text-white">Career Onboarding</h2>
-            <p className="text-sm text-slate-400">
-              Upload your base CV, answer Agent 0&apos;s follow-up questions, and resolve
-              conflicting facts to build your local RAG memory.
-            </p>
+            <h2 className="text-base font-medium text-white">
+              {t("status.onboardingTitle")}
+            </h2>
+            <p className="text-sm text-slate-400">{t("status.onboardingDesc")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/onboarding"
               className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30"
             >
-              Open Onboarding Wizard &rarr;
+              {t("status.openOnboarding")} &rarr;
             </Link>
             <Link
               href="/settings"
               className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
             >
-              LLM &amp; Vault
+              {t("status.llmVaultLink")}
             </Link>
           </div>
         </section>
       </div>
 
       <footer className="mt-10 border-t border-slate-800/80 pt-5 text-xs text-slate-500">
-        Local-first privacy: resumes, RAG memory, and API keys stay on your machine.
+        {t("common.footerPrivacy")}
       </footer>
     </main>
   );

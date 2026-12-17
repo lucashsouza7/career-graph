@@ -84,6 +84,11 @@ jobs:
         working-directory: backend
         run: uv run pytest
 
+      - name: Run Tier 1 Evals & Regression Suite
+        if: steps.check_backend.outputs.exists == 'true'
+        working-directory: backend
+        run: uv run pytest -m eval -v
+
       - name: Run pip-audit
         if: steps.check_backend.outputs.exists == 'true'
         working-directory: backend

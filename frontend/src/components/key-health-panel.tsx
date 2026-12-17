@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { formatLocalTimestamp } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 type PoolHealthStatus =
   | "ACTIVE"
@@ -59,15 +60,6 @@ interface FeedbackMessage {
   kind: "success" | "error";
   text: string;
 }
-
-const PROVIDER_OPTIONS: ReadonlyArray<{ id: string; label: string }> = [
-  { id: "", label: "All Providers" },
-  { id: "gemini", label: "Gemini" },
-  { id: "openai", label: "OpenAI" },
-  { id: "anthropic", label: "Claude" },
-  { id: "github_models", label: "GitHub Models" },
-  { id: "azure_openai", label: "Azure OpenAI" },
-];
 
 const PROVIDER_LABELS: Record<string, string> = {
   gemini: "Gemini",
@@ -145,7 +137,7 @@ async function apiRequest<T>(
       ok: false,
       status: 0,
       data: null,
-      error: "Could not reach the backend API. Make sure the backend container is running.",
+      error: null,
     };
   }
 }
@@ -157,6 +149,7 @@ function StatusBadge({
   status: PoolHealthStatus;
   enabled: boolean;
 }) {
+  const { t } = useI18n();
   const styles: Record<PoolHealthStatus, string> = {
     ACTIVE: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
     COOLDOWN_RATE_LIMIT: "border-amber-500/40 bg-amber-500/15 text-amber-300",
@@ -174,7 +167,7 @@ function StatusBadge({
       </span>
       {!enabled && (
         <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-400">
-          Disabled
+          {t("common.disabled")}
         </span>
       )}
     </div>
@@ -188,6 +181,7 @@ export function KeyHealthPanel({
   refreshSignal?: number;
   onHealthChanged?: () => void;
 }) {
+  const { t } = useI18n();
   const [providerFilter, setProviderFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -195,6 +189,15 @@ export function KeyHealthPanel({
   const [data, setData] = useState<PoolHealthResponse | null>(null);
   const [busyBulk, setBusyBulk] = useState(false);
   const [busyRowKey, setBusyRowKey] = useState<string | null>(null);
+
+  const providerOptions: ReadonlyArray<{ id: string; label: string }> = [
+    { id: "", label: t("keyHealth.allProviders") },
+    { id: "gemini", label: "Gemini" },
+    { id: "openai", label: "OpenAI" },
+    { id: "anthropic", label: "Claude" },
+    { id: "github_models", label: "GitHub Models" },
+    { id: "azure_openai", label: "Azure OpenAI" },
+  ];
 
   const loadHealth = useCallback(async () => {
     setLoading(true);
@@ -206,12 +209,15 @@ export function KeyHealthPanel({
     setLoading(false);
 
     if (!res.ok || !res.data) {
-      setError(res.error ?? "Could not load key health status.");
+      setError(
+        res.error ??
+          (res.status === 0 ? t("common.backendUnreachable") : t("keyHealth.errLoad")),
+      );
       return;
     }
 
     setData(res.data);
-  }, [providerFilter]);
+  }, [providerFilter, t]);
 
   useEffect(() => {
     void loadHealth();
@@ -233,20 +239,20 @@ export function KeyHealthPanel({
     if (!res.ok || !res.data) {
       setFeedback({
         kind: "error",
-        text: res.error ?? "Could not reset key pool entries.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("keyHealth.errResetPool")),
       });
       return;
     }
 
     await loadHealth();
     onHealthChanged?.();
-    const count = res.data.reset_count;
     setFeedback({
       kind: "success",
-      text:
-        count === 1
-          ? "Reset 1 key health entry back to ACTIVE."
-          : `Reset ${count} key health entries back to ACTIVE.`,
+      text: t("keyHealth.resetPoolSuccess", { count: res.data.reset_count }),
     });
   }
 
@@ -263,7 +269,14 @@ export function KeyHealthPanel({
     if (!res.ok || !res.data) {
       setFeedback({
         kind: "error",
-        text: res.error ?? `Test failed for "${entry.label}" (${entry.model_name}).`,
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("keyHealth.errTestEntry", {
+                label: entry.label,
+                model: entry.model_name,
+              })),
       });
       return;
     }
@@ -293,7 +306,14 @@ export function KeyHealthPanel({
     if (!res.ok) {
       setFeedback({
         kind: "error",
-        text: res.error ?? `Could not reset "${entry.label}" (${entry.model_name}).`,
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("keyHealth.errResetEntry", {
+                label: entry.label,
+                model: entry.model_name,
+              })),
       });
       return;
     }
@@ -302,29 +322,33 @@ export function KeyHealthPanel({
     onHealthChanged?.();
     setFeedback({
       kind: "success",
-      text: `Reset "${entry.label}" (${entry.model_name}) back to ACTIVE.`,
+      text: t("keyHealth.resetEntrySuccess", {
+        label: entry.label,
+        model: entry.model_name,
+      }),
     });
   }
 
   const summary = data?.summary;
   const entries = data?.entries ?? [];
   const phoenix = data?.phoenix ?? { reachable: false, ui_url: DEFAULT_PHOENIX_URL };
+  const phoenixStatusLabel =
+    loading && !data
+      ? t("common.checking")
+      : phoenix.reachable
+        ? t("keyHealth.online")
+        : t("keyHealth.unreachable");
 
   return (
     <section
-      aria-label="Live Key Health and Observability"
+      aria-label={t("keyHealth.sectionAria")}
       className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
     >
       {/* Header + Phoenix Reachability */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
-          <h2 className="text-lg font-medium text-white">
-            Live Key Health &amp; Observability
-          </h2>
-          <p className="mt-1 text-xs text-slate-400">
-            Per-model failover state across configured keys and local Arize Phoenix
-            tracing status.
-          </p>
+          <h2 className="text-lg font-medium text-white">{t("keyHealth.title")}</h2>
+          <p className="mt-1 text-xs text-slate-400">{t("keyHealth.subtitle")}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -340,7 +364,7 @@ export function KeyHealthPanel({
                 phoenix.reachable ? "bg-emerald-400" : "bg-amber-400"
               }`}
             />
-            Phoenix: {loading && !data ? "Checking..." : phoenix.reachable ? "Online" : "Unreachable"}
+            {t("keyHealth.phoenixStatus", { status: phoenixStatusLabel })}
           </span>
           <a
             href={phoenix.ui_url || DEFAULT_PHOENIX_URL}
@@ -348,7 +372,7 @@ export function KeyHealthPanel({
             rel="noopener noreferrer"
             className="inline-flex items-center rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-100 transition hover:bg-sky-500/25"
           >
-            Open Phoenix Traces &rarr;
+            {t("nav.openPhoenix")} &rarr;
           </a>
         </div>
       </div>
@@ -357,22 +381,22 @@ export function KeyHealthPanel({
       {summary && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200">
-            Total Keys: {summary.total_keys}
+            {t("keyHealth.totalKeys", { count: summary.total_keys })}
           </span>
           <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300">
-            Active: {summary.active_entries}
+            {t("keyHealth.active", { count: summary.active_entries })}
           </span>
           <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-300">
-            Cooldown: {summary.cooldown_entries}
+            {t("keyHealth.cooldown", { count: summary.cooldown_entries })}
           </span>
           <span className="rounded-full border border-orange-500/30 bg-orange-500/10 px-2.5 py-1 text-xs font-medium text-orange-300">
-            Exhausted: {summary.exhausted_entries}
+            {t("keyHealth.exhausted", { count: summary.exhausted_entries })}
           </span>
           <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300">
-            Invalid: {summary.invalid_entries}
+            {t("keyHealth.invalid", { count: summary.invalid_entries })}
           </span>
           <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-300">
-            Untested: {summary.untested_entries}
+            {t("keyHealth.untested", { count: summary.untested_entries })}
           </span>
         </div>
       )}
@@ -380,12 +404,12 @@ export function KeyHealthPanel({
       {/* Toolbar */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <select
-          aria-label="Filter key health by provider"
+          aria-label={t("keyHealth.filterProviderAria")}
           value={providerFilter}
           onChange={(e) => setProviderFilter(e.target.value)}
           className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-sky-500 focus:outline-none"
         >
-          {PROVIDER_OPTIONS.map((option) => (
+          {providerOptions.map((option) => (
             <option key={option.id || "all"} value={option.id}>
               {option.label}
             </option>
@@ -399,7 +423,7 @@ export function KeyHealthPanel({
             disabled={loading || busyBulk}
             className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:opacity-50"
           >
-            {loading ? "Refreshing..." : "Refresh"}
+            {loading ? t("common.refreshing") : t("common.refresh")}
           </button>
           <button
             type="button"
@@ -407,7 +431,7 @@ export function KeyHealthPanel({
             disabled={busyBulk || loading}
             className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-50"
           >
-            Reset Cooldowns
+            {t("keyHealth.resetCooldowns")}
           </button>
           <button
             type="button"
@@ -415,7 +439,7 @@ export function KeyHealthPanel({
             disabled={busyBulk || loading}
             className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-slate-700 disabled:opacity-50"
           >
-            Reset All
+            {t("keyHealth.resetAll")}
           </button>
         </div>
       </div>
@@ -446,24 +470,27 @@ export function KeyHealthPanel({
       <div className="mt-4 overflow-x-auto rounded-lg border border-slate-800">
         {loading && !data ? (
           <div className="p-6 text-center text-xs text-slate-400">
-            Loading key health matrix...
+            {t("keyHealth.loadingMatrix")}
           </div>
         ) : entries.length === 0 ? (
           <div className="p-6 text-center text-xs text-slate-400">
-            No API keys configured for this filter. Add keys in Section 2 below to track
-            per-model health.
+            {t("keyHealth.emptyMatrix")}
           </div>
         ) : (
           <table className="w-full min-w-[680px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-slate-800 bg-slate-950/70 text-[11px] uppercase tracking-wide text-slate-400">
-                <th className="px-3 py-2.5 font-medium">Provider</th>
-                <th className="px-3 py-2.5 font-medium">Key</th>
-                <th className="px-3 py-2.5 font-medium">Model</th>
-                <th className="px-3 py-2.5 font-medium">Status</th>
-                <th className="px-3 py-2.5 font-medium">Cooldown / Checked</th>
-                <th className="px-3 py-2.5 font-medium">Last Error</th>
-                <th className="px-3 py-2.5 text-right font-medium">Actions</th>
+                <th className="px-3 py-2.5 font-medium">{t("keyHealth.col.provider")}</th>
+                <th className="px-3 py-2.5 font-medium">{t("keyHealth.col.key")}</th>
+                <th className="px-3 py-2.5 font-medium">{t("keyHealth.col.model")}</th>
+                <th className="px-3 py-2.5 font-medium">{t("keyHealth.col.status")}</th>
+                <th className="px-3 py-2.5 font-medium">
+                  {t("keyHealth.col.cooldownChecked")}
+                </th>
+                <th className="px-3 py-2.5 font-medium">{t("keyHealth.col.lastError")}</th>
+                <th className="px-3 py-2.5 text-right font-medium">
+                  {t("keyHealth.col.actions")}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/80 bg-slate-950/30">
@@ -493,14 +520,16 @@ export function KeyHealthPanel({
                     <td className="px-3 py-2.5 text-[11px] text-slate-300">
                       {cooldownTs ? (
                         <div>
-                          <span className="text-amber-300">Until: </span>
+                          <span className="text-amber-300">
+                            {t("keyHealth.untilPrefix")}{" "}
+                          </span>
                           {cooldownTs}
                         </div>
                       ) : null}
                       {checkedTs ? (
                         <div className="text-slate-400">{checkedTs}</div>
                       ) : !cooldownTs ? (
-                        <span className="text-slate-500">Not tested</span>
+                        <span className="text-slate-500">{t("keyHealth.notTested")}</span>
                       ) : null}
                     </td>
                     <td className="px-3 py-2.5 font-mono text-[11px] text-slate-400">
@@ -514,7 +543,7 @@ export function KeyHealthPanel({
                           disabled={isRowBusy || busyBulk}
                           className="rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-200 transition hover:bg-sky-500/25 disabled:opacity-50"
                         >
-                          {isRowBusy ? "..." : "Test"}
+                          {isRowBusy ? "..." : t("keyHealth.test")}
                         </button>
                         <button
                           type="button"
@@ -522,7 +551,7 @@ export function KeyHealthPanel({
                           disabled={isRowBusy || busyBulk}
                           className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700 disabled:opacity-50"
                         >
-                          Reset
+                          {t("keyHealth.reset")}
                         </button>
                       </div>
                     </td>

@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { KeyHealthPanel } from "@/components/key-health-panel";
 import { TopNav } from "@/components/top-nav";
 import { formatLocalTimestamp } from "@/lib/format";
+import { type TranslationKey, useI18n } from "@/lib/i18n";
 
 type ProviderId =
   | "gemini"
@@ -96,12 +97,36 @@ const PROVIDERS: ReadonlyArray<{
   { id: "ollama", label: "Ollama", defaultModelHint: "qwen3:14b" },
 ];
 
-const AGENTS: ReadonlyArray<{ id: AgentId; title: string; role: string }> = [
-  { id: "agent_0", title: "Agent 0", role: "Knowledge Curator" },
-  { id: "agent_1", title: "Agent 1", role: "Job Analyst" },
-  { id: "agent_2", title: "Agent 2", role: "CV Writer" },
-  { id: "agent_3", title: "Agent 3", role: "Recruiter" },
-  { id: "agent_4", title: "Agent 4", role: "AI-First Auditor" },
+const AGENTS: ReadonlyArray<{
+  id: AgentId;
+  titleKey: TranslationKey;
+  roleKey: TranslationKey;
+}> = [
+  {
+    id: "agent_0",
+    titleKey: "settings.agentTitle.agent_0",
+    roleKey: "settings.agentRole.agent_0",
+  },
+  {
+    id: "agent_1",
+    titleKey: "settings.agentTitle.agent_1",
+    roleKey: "settings.agentRole.agent_1",
+  },
+  {
+    id: "agent_2",
+    titleKey: "settings.agentTitle.agent_2",
+    roleKey: "settings.agentRole.agent_2",
+  },
+  {
+    id: "agent_3",
+    titleKey: "settings.agentTitle.agent_3",
+    roleKey: "settings.agentRole.agent_3",
+  },
+  {
+    id: "agent_4",
+    titleKey: "settings.agentTitle.agent_4",
+    roleKey: "settings.agentRole.agent_4",
+  },
 ];
 
 const DEFAULT_ROUTING: RoutingConfig = {
@@ -194,7 +219,7 @@ async function apiRequest<T>(
       ok: false,
       status: 0,
       data: null,
-      error: "Could not reach the backend API. Make sure the backend container is running.",
+      error: null,
     };
   }
 }
@@ -241,6 +266,7 @@ function FeedbackBanner({ feedback }: { feedback: FeedbackMessage | null }) {
 }
 
 export function LlmSettings() {
+  const { t } = useI18n();
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -310,7 +336,12 @@ export function LlmSettings() {
     ]);
 
     if (!vaultRes.ok) {
-      setLoadError(vaultRes.error ?? "Failed to load vault status.");
+      setLoadError(
+        vaultRes.error ??
+          (vaultRes.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errLoadVault")),
+      );
     } else if (vaultRes.data) {
       setVault(vaultRes.data);
     }
@@ -331,7 +362,7 @@ export function LlmSettings() {
     }
 
     setInitialLoading(false);
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void fetchAll();
@@ -343,17 +374,11 @@ export function LlmSettings() {
     setVaultFeedback(null);
 
     if (newPassphrase.length < 8) {
-      setVaultFeedback({
-        kind: "error",
-        text: "Passphrase must be at least 8 characters.",
-      });
+      setVaultFeedback({ kind: "error", text: t("settings.errPassphraseShort") });
       return;
     }
     if (newPassphrase !== confirmPassphrase) {
-      setVaultFeedback({
-        kind: "error",
-        text: "Passphrases do not match.",
-      });
+      setVaultFeedback({ kind: "error", text: t("settings.errPassphraseMismatch") });
       return;
     }
 
@@ -367,7 +392,11 @@ export function LlmSettings() {
     if (!res.ok || !res.data) {
       setVaultFeedback({
         kind: "error",
-        text: res.error ?? "Could not enable passphrase mode.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errEnablePassphrase")),
       });
       return;
     }
@@ -375,10 +404,7 @@ export function LlmSettings() {
     setVault(res.data);
     setNewPassphrase("");
     setConfirmPassphrase("");
-    setVaultFeedback({
-      kind: "success",
-      text: "Passphrase mode enabled. All saved keys were re-encrypted.",
-    });
+    setVaultFeedback({ kind: "success", text: t("settings.passphraseEnabled") });
   }
 
   async function handleLockVault() {
@@ -392,17 +418,18 @@ export function LlmSettings() {
     if (!res.ok || !res.data) {
       setVaultFeedback({
         kind: "error",
-        text: res.error ?? "Could not lock vault.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errLockVault")),
       });
       return;
     }
 
     setVault(res.data);
     setShowAutoModeForm(false);
-    setVaultFeedback({
-      kind: "success",
-      text: "Vault locked. Enter your passphrase to unlock it again.",
-    });
+    setVaultFeedback({ kind: "success", text: t("settings.vaultLockedSuccess") });
   }
 
   async function handleUnlockVault(event: FormEvent) {
@@ -410,7 +437,7 @@ export function LlmSettings() {
     setVaultFeedback(null);
 
     if (!unlockPassphrase) {
-      setVaultFeedback({ kind: "error", text: "Enter your vault passphrase." });
+      setVaultFeedback({ kind: "error", text: t("settings.errEnterPassphrase") });
       return;
     }
 
@@ -424,14 +451,18 @@ export function LlmSettings() {
     if (!res.ok || !res.data) {
       setVaultFeedback({
         kind: "error",
-        text: res.error ?? "Incorrect vault passphrase.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errWrongPassphrase")),
       });
       return;
     }
 
     setVault(res.data);
     setUnlockPassphrase("");
-    setVaultFeedback({ kind: "success", text: "Vault unlocked." });
+    setVaultFeedback({ kind: "success", text: t("settings.vaultUnlockedSuccess") });
     await refreshKeysAndHealth();
   }
 
@@ -440,10 +471,7 @@ export function LlmSettings() {
     setVaultFeedback(null);
 
     if (!autoModePassphrase) {
-      setVaultFeedback({
-        kind: "error",
-        text: "Enter your current passphrase to switch back to Auto Key mode.",
-      });
+      setVaultFeedback({ kind: "error", text: t("settings.errCurrentPassphrase") });
       return;
     }
 
@@ -457,7 +485,11 @@ export function LlmSettings() {
     if (!res.ok || !res.data) {
       setVaultFeedback({
         kind: "error",
-        text: res.error ?? "Could not switch to Auto Key mode.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errAutoMode")),
       });
       return;
     }
@@ -465,10 +497,7 @@ export function LlmSettings() {
     setVault(res.data);
     setAutoModePassphrase("");
     setShowAutoModeForm(false);
-    setVaultFeedback({
-      kind: "success",
-      text: "Returned to Auto Key mode. Keys were re-encrypted with the local master key.",
-    });
+    setVaultFeedback({ kind: "success", text: t("settings.autoModeSuccess") });
   }
 
   // Key Pool handlers
@@ -484,7 +513,11 @@ export function LlmSettings() {
     if (!res.ok || !res.data) {
       setPoolFeedback({
         kind: "error",
-        text: res.error ?? "Could not reset key pool.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errResetPool")),
       });
       return;
     }
@@ -492,10 +525,7 @@ export function LlmSettings() {
     await refreshKeysAndHealth();
     setPoolFeedback({
       kind: "success",
-      text:
-        res.data.reset_count === 1
-          ? "Reset 1 key health entry back to ACTIVE."
-          : `Reset ${res.data.reset_count} key health entries back to ACTIVE.`,
+      text: t("keyHealth.resetPoolSuccess", { count: res.data.reset_count }),
     });
   }
 
@@ -506,10 +536,7 @@ export function LlmSettings() {
     const trimmedKey = singleApiKey.trim();
     const trimmedLabel = singleLabel.trim();
     if (!trimmedLabel || !trimmedKey) {
-      setPoolFeedback({
-        kind: "error",
-        text: "Enter both a label and an API key.",
-      });
+      setPoolFeedback({ kind: "error", text: t("settings.errLabelKeyRequired") });
       return;
     }
 
@@ -531,7 +558,11 @@ export function LlmSettings() {
     if (!res.ok) {
       setPoolFeedback({
         kind: "error",
-        text: res.error ?? "Could not save API key.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errSaveKey")),
       });
       return;
     }
@@ -541,7 +572,10 @@ export function LlmSettings() {
     await refreshKeysAndHealth();
     setPoolFeedback({
       kind: "success",
-      text: `Saved key "${trimmedLabel}" for ${getProviderLabel(activeProvider)}.`,
+      text: t("settings.keySaved", {
+        label: trimmedLabel,
+        provider: getProviderLabel(activeProvider),
+      }),
     });
   }
 
@@ -555,10 +589,7 @@ export function LlmSettings() {
       .filter((line) => line.length > 0);
 
     if (parsedKeys.length === 0) {
-      setPoolFeedback({
-        kind: "error",
-        text: "Paste at least one API key (one key per line).",
-      });
+      setPoolFeedback({ kind: "error", text: t("settings.errBulkEmpty") });
       return;
     }
 
@@ -579,7 +610,11 @@ export function LlmSettings() {
     if (!res.ok || !res.data) {
       setPoolFeedback({
         kind: "error",
-        text: res.error ?? "Could not save pasted keys.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errBulkSave")),
       });
       return;
     }
@@ -588,7 +623,10 @@ export function LlmSettings() {
     await refreshKeysAndHealth();
     setPoolFeedback({
       kind: "success",
-      text: `Saved ${res.data.count} key${res.data.count === 1 ? "" : "s"} for ${getProviderLabel(activeProvider)}.`,
+      text: t("settings.bulkSaved", {
+        count: res.data.count,
+        provider: getProviderLabel(activeProvider),
+      }),
     });
   }
 
@@ -604,7 +642,11 @@ export function LlmSettings() {
     if (!res.ok || !res.data) {
       setPoolFeedback({
         kind: "error",
-        text: res.error ?? `Test failed for "${key.label}".`,
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errTestKey", { label: key.label })),
       });
       return;
     }
@@ -628,7 +670,11 @@ export function LlmSettings() {
     if (!res.ok) {
       setPoolFeedback({
         kind: "error",
-        text: res.error ?? `Could not update "${key.label}".`,
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errUpdateKey", { label: key.label })),
       });
       return;
     }
@@ -647,7 +693,11 @@ export function LlmSettings() {
     if (!res.ok) {
       setPoolFeedback({
         kind: "error",
-        text: res.error ?? `Could not delete "${key.label}".`,
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errDeleteKey", { label: key.label })),
       });
       return;
     }
@@ -655,7 +705,7 @@ export function LlmSettings() {
     await refreshKeysAndHealth();
     setPoolFeedback({
       kind: "success",
-      text: `Deleted key "${key.label}".`,
+      text: t("settings.keyDeleted", { label: key.label }),
     });
   }
 
@@ -681,14 +731,11 @@ export function LlmSettings() {
     const trimmedSecret = editApiKey.trim();
 
     if (!trimmedLabel) {
-      setPoolFeedback({ kind: "error", text: "Label cannot be empty." });
+      setPoolFeedback({ kind: "error", text: t("settings.errLabelEmpty") });
       return;
     }
     if (!Number.isFinite(parsedPriority) || parsedPriority < 1 || parsedPriority > 10000) {
-      setPoolFeedback({
-        kind: "error",
-        text: "Priority must be a whole number between 1 and 10000.",
-      });
+      setPoolFeedback({ kind: "error", text: t("settings.errPriorityRange") });
       return;
     }
 
@@ -710,7 +757,11 @@ export function LlmSettings() {
     if (!res.ok) {
       setPoolFeedback({
         kind: "error",
-        text: res.error ?? `Could not update "${key.label}".`,
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errUpdateKey", { label: key.label })),
       });
       return;
     }
@@ -720,8 +771,8 @@ export function LlmSettings() {
     setPoolFeedback({
       kind: "success",
       text: trimmedSecret
-        ? `Updated "${trimmedLabel}" and encrypted the replacement key.`
-        : `Updated "${trimmedLabel}".`,
+        ? t("settings.keyUpdatedRotated", { label: trimmedLabel })
+        : t("settings.keyUpdated", { label: trimmedLabel }),
     });
   }
 
@@ -772,10 +823,17 @@ export function LlmSettings() {
     setTestingKeyId(null);
     setBatchTestProgress(null);
 
-    const stoppedLabel = cancelBatchTestRef.current ? " (stopped early)" : "";
+    const stoppedLabel = cancelBatchTestRef.current ? t("settings.stoppedEarly") : "";
     setPoolFeedback({
       kind: failedCount === 0 ? "success" : "error",
-      text: `Tested ${testedCount} of ${targets.length} ${getProviderLabel(activeProvider)} keys${stoppedLabel}: ${activeCount} active, ${failedCount} failed.`,
+      text: t("settings.batchTestSummary", {
+        tested: testedCount,
+        total: targets.length,
+        provider: getProviderLabel(activeProvider),
+        stopped: stoppedLabel,
+        active: activeCount,
+        failed: failedCount,
+      }),
     });
   }
 
@@ -801,7 +859,11 @@ export function LlmSettings() {
         base_url: routing.ollama_base_url,
         models: [],
         tested_model: null,
-        message: res.error ?? "Ollama connection test failed.",
+        message:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errOllamaTest")),
       });
       return;
     }
@@ -868,7 +930,7 @@ export function LlmSettings() {
     if (!routing.default_model.trim()) {
       setRoutingFeedback({
         kind: "error",
-        text: "Enter a default model name before saving.",
+        text: t("settings.errDefaultModelEmpty"),
       });
       return;
     }
@@ -896,7 +958,11 @@ export function LlmSettings() {
     if (!res.ok || !res.data) {
       setRoutingFeedback({
         kind: "error",
-        text: res.error ?? "Could not save routing configuration.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("settings.errSaveRouting")),
       });
       return;
     }
@@ -910,10 +976,7 @@ export function LlmSettings() {
       },
     });
     setHealthRefreshKey((prev) => prev + 1);
-    setRoutingFeedback({
-      kind: "success",
-      text: "Routing settings saved.",
-    });
+    setRoutingFeedback({ kind: "success", text: t("settings.routingSaved") });
   }
 
   const activeProviderKeys = keys.filter((item) => item.provider === activeProvider);
@@ -940,7 +1003,7 @@ export function LlmSettings() {
         <TopNav />
 
         <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-100">
-          API keys are encrypted locally with AES-256-GCM and stay on your machine.
+          {t("settings.privacyBanner")}
         </div>
 
         {loadError && (
@@ -957,8 +1020,7 @@ export function LlmSettings() {
             role="alert"
             className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-100"
           >
-            The local vault is locked. Unlock it in Section 1 before adding, testing, or
-            changing API keys.
+            {t("settings.vaultLockedBanner")}
           </div>
         )}
 
@@ -969,19 +1031,26 @@ export function LlmSettings() {
 
         {/* Section 1: Local Vault Security */}
         <section
-          aria-label="Local Vault Security"
+          aria-label={t("settings.section1Aria")}
           className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
-              <h2 className="text-lg font-medium text-white">1. Local Vault Security</h2>
+              <h2 className="text-lg font-medium text-white">
+                {t("settings.section1Title")}
+              </h2>
               <p className="mt-1 text-xs text-slate-400">
-                Choose between automatic local key management or an Argon2id passphrase.
+                {t("settings.section1Desc")}
               </p>
             </div>
             <div className="flex items-center gap-2">
               <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-200">
-                Mode: {vault.mode === "auto_key" ? "Auto Key" : "Passphrase"}
+                {t("settings.modeBadge", {
+                  mode:
+                    vault.mode === "auto_key"
+                      ? t("settings.modeAutoKey")
+                      : t("settings.modePassphrase"),
+                })}
               </span>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
@@ -990,7 +1059,11 @@ export function LlmSettings() {
                     : "border-amber-500/40 bg-amber-500/15 text-amber-300"
                 }`}
               >
-                {initialLoading ? "Checking..." : vault.unlocked ? "Unlocked" : "Locked"}
+                {initialLoading
+                  ? t("common.checking")
+                  : vault.unlocked
+                    ? t("settings.unlocked")
+                    : t("settings.locked")}
               </span>
             </div>
           </div>
@@ -1000,18 +1073,14 @@ export function LlmSettings() {
 
             {vault.mode === "auto_key" && (
               <form onSubmit={handleEnablePassphrase} className="space-y-3">
-                <p className="text-sm text-slate-300">
-                  Keys are currently encrypted with an auto-generated master key stored on
-                  disk. Set a passphrase (minimum 8 characters) if you want to lock the
-                  vault manually.
-                </p>
+                <p className="text-sm text-slate-300">{t("settings.autoKeyInfo")}</p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label
                       htmlFor="vault-new-passphrase"
                       className="block text-xs font-medium text-slate-300"
                     >
-                      New Passphrase (min 8 chars)
+                      {t("settings.newPassphrase")}
                     </label>
                     <input
                       id="vault-new-passphrase"
@@ -1019,7 +1088,7 @@ export function LlmSettings() {
                       minLength={8}
                       value={newPassphrase}
                       onChange={(e) => setNewPassphrase(e.target.value)}
-                      placeholder="Enter passphrase"
+                      placeholder={t("settings.enterPassphrase")}
                       className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                     />
                   </div>
@@ -1028,7 +1097,7 @@ export function LlmSettings() {
                       htmlFor="vault-confirm-passphrase"
                       className="block text-xs font-medium text-slate-300"
                     >
-                      Confirm Passphrase
+                      {t("settings.confirmPassphrase")}
                     </label>
                     <input
                       id="vault-confirm-passphrase"
@@ -1036,7 +1105,7 @@ export function LlmSettings() {
                       minLength={8}
                       value={confirmPassphrase}
                       onChange={(e) => setConfirmPassphrase(e.target.value)}
-                      placeholder="Repeat passphrase"
+                      placeholder={t("settings.repeatPassphrase")}
                       className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                     />
                   </div>
@@ -1046,7 +1115,7 @@ export function LlmSettings() {
                   disabled={vaultBusy}
                   className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {vaultBusy ? "Enabling..." : "Enable Passphrase Mode"}
+                  {vaultBusy ? t("settings.enabling") : t("settings.enablePassphrase")}
                 </button>
               </form>
             )}
@@ -1060,14 +1129,16 @@ export function LlmSettings() {
                     disabled={vaultBusy}
                     className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-sm font-medium text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {vaultBusy ? "Locking..." : "Lock Vault"}
+                    {vaultBusy ? t("settings.locking") : t("settings.lockVault")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowAutoModeForm((prev) => !prev)}
                     className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
                   >
-                    {showAutoModeForm ? "Cancel" : "Return to Auto Key Mode"}
+                    {showAutoModeForm
+                      ? t("common.cancel")
+                      : t("settings.returnAutoMode")}
                   </button>
                 </div>
 
@@ -1081,14 +1152,14 @@ export function LlmSettings() {
                         htmlFor="vault-auto-passphrase"
                         className="block text-xs font-medium text-slate-300"
                       >
-                        Current Passphrase
+                        {t("settings.currentPassphrase")}
                       </label>
                       <input
                         id="vault-auto-passphrase"
                         type="password"
                         value={autoModePassphrase}
                         onChange={(e) => setAutoModePassphrase(e.target.value)}
-                        placeholder="Confirm current passphrase"
+                        placeholder={t("settings.confirmCurrentPassphrase")}
                         className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                       />
                     </div>
@@ -1097,7 +1168,9 @@ export function LlmSettings() {
                       disabled={vaultBusy}
                       className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {vaultBusy ? "Switching..." : "Switch to Auto Key"}
+                      {vaultBusy
+                        ? t("settings.switching")
+                        : t("settings.switchToAutoKey")}
                     </button>
                   </form>
                 )}
@@ -1114,14 +1187,14 @@ export function LlmSettings() {
                     htmlFor="vault-unlock-passphrase"
                     className="block text-xs font-medium text-slate-300"
                   >
-                    Vault Passphrase
+                    {t("settings.vaultPassphrase")}
                   </label>
                   <input
                     id="vault-unlock-passphrase"
                     type="password"
                     value={unlockPassphrase}
                     onChange={(e) => setUnlockPassphrase(e.target.value)}
-                    placeholder="Enter passphrase to unlock"
+                    placeholder={t("settings.enterPassphraseUnlock")}
                     className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
@@ -1130,7 +1203,7 @@ export function LlmSettings() {
                   disabled={vaultBusy}
                   className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {vaultBusy ? "Unlocking..." : "Unlock Vault"}
+                  {vaultBusy ? t("settings.unlocking") : t("settings.unlockVault")}
                 </button>
               </form>
             )}
@@ -1139,17 +1212,16 @@ export function LlmSettings() {
 
         {/* Section 2: Provider API Keys & Pool Health */}
         <section
-          aria-label="Provider API Keys and Pool Health"
+          aria-label={t("settings.section2Aria")}
           className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
               <h2 className="text-lg font-medium text-white">
-                2. Provider API Keys &amp; Pool Health
+                {t("settings.section2Title")}
               </h2>
               <p className="mt-1 text-xs text-slate-400">
-                Add one or more keys per provider for automatic failover, or connect to a
-                local Ollama instance.
+                {t("settings.section2Desc")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1162,7 +1234,10 @@ export function LlmSettings() {
                     }}
                     className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-sm font-medium text-amber-200 transition hover:bg-amber-500/25"
                   >
-                    Stop ({batchTestProgress.current}/{batchTestProgress.total})
+                    {t("settings.stopBatchTest", {
+                      current: batchTestProgress.current,
+                      total: batchTestProgress.total,
+                    })}
                   </button>
                 ) : (
                   <button
@@ -1177,12 +1252,11 @@ export function LlmSettings() {
                     }
                     className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-sm font-medium text-sky-100 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    Test All (
-                    {
-                      keys.filter((item) => item.provider === activeProvider && item.enabled)
-                        .length
-                    }
-                    )
+                    {t("settings.testAll", {
+                      count: keys.filter(
+                        (item) => item.provider === activeProvider && item.enabled,
+                      ).length,
+                    })}
                   </button>
                 ))}
               <button
@@ -1191,7 +1265,7 @@ export function LlmSettings() {
                 disabled={keysBusy || batchTestProgress !== null}
                 className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Reset Key Pool
+                {t("settings.resetKeyPool")}
               </button>
             </div>
           </div>
@@ -1199,7 +1273,7 @@ export function LlmSettings() {
           {/* Provider Tabs */}
           <div
             role="tablist"
-            aria-label="LLM Providers"
+            aria-label={t("settings.providersTabAria")}
             className="mt-4 flex flex-wrap gap-1.5 border-b border-slate-800 pb-3"
           >
             {PROVIDERS.map((provider) => {
@@ -1248,7 +1322,7 @@ export function LlmSettings() {
                         htmlFor="ollama-base-url"
                         className="block text-xs font-medium text-slate-300"
                       >
-                        Ollama Base URL
+                        {t("settings.ollamaBaseUrl")}
                       </label>
                       <input
                         id="ollama-base-url"
@@ -1269,14 +1343,14 @@ export function LlmSettings() {
                         htmlFor="ollama-model-name"
                         className="block text-xs font-medium text-slate-300"
                       >
-                        Model to Test (optional)
+                        {t("settings.ollamaModelToTest")}
                       </label>
                       <input
                         id="ollama-model-name"
                         type="text"
                         value={ollamaModelName}
                         onChange={(e) => setOllamaModelName(e.target.value)}
-                        placeholder="Auto-detect first installed model (e.g. qwen2.5:7b)"
+                        placeholder={t("settings.ollamaModelPlaceholder")}
                         className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                       />
                     </div>
@@ -1288,11 +1362,12 @@ export function LlmSettings() {
                       disabled={ollamaBusy}
                       className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {ollamaBusy ? "Testing Ollama..." : "Test Ollama Connection"}
+                      {ollamaBusy
+                        ? t("settings.testingOllama")
+                        : t("settings.testOllamaBtn")}
                     </button>
                     <span className="text-xs text-slate-400">
-                      Checks installed models via <code>/api/tags</code> and runs a short
-                      live prompt.
+                      {t("settings.ollamaTestHelper")}
                     </span>
                   </div>
                 </form>
@@ -1309,7 +1384,7 @@ export function LlmSettings() {
                     <p className="font-medium">{ollamaResult.message}</p>
                     {ollamaResult.tested_model && (
                       <p className="text-xs opacity-90">
-                        Verified model:{" "}
+                        {t("settings.verifiedModel")}{" "}
                         <code className="rounded bg-slate-950/70 px-1.5 py-0.5">
                           {ollamaResult.tested_model}
                         </code>
@@ -1318,7 +1393,7 @@ export function LlmSettings() {
                     {ollamaResult.models.length > 0 && (
                       <div className="space-y-1.5">
                         <p className="text-xs text-slate-300">
-                          Discovered models (click to select as default):
+                          {t("settings.discoveredModels")}
                         </p>
                         <div className="flex flex-wrap gap-2">
                           {ollamaResult.models.map((model) => (
@@ -1334,7 +1409,7 @@ export function LlmSettings() {
                                 }));
                                 setRoutingFeedback({
                                   kind: "success",
-                                  text: `Selected Ollama (${model}) in Model Routing below. Click Save Routing to apply.`,
+                                  text: t("settings.selectedOllamaNotice", { model }),
                                 });
                               }}
                               className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-xs text-slate-200 transition hover:border-sky-500 hover:text-white"
@@ -1361,7 +1436,7 @@ export function LlmSettings() {
                         : "border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200"
                     }`}
                   >
-                    Single Key
+                    {t("settings.singleKey")}
                   </button>
                   <button
                     type="button"
@@ -1372,7 +1447,7 @@ export function LlmSettings() {
                         : "border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200"
                     }`}
                   >
-                    Bulk Paste
+                    {t("settings.bulkPaste")}
                   </button>
                 </div>
 
@@ -1386,14 +1461,14 @@ export function LlmSettings() {
                         htmlFor="key-label"
                         className="block text-xs font-medium text-slate-300"
                       >
-                        Label
+                        {t("settings.label")}
                       </label>
                       <input
                         id="key-label"
                         type="text"
                         value={singleLabel}
                         onChange={(e) => setSingleLabel(e.target.value)}
-                        placeholder="Personal 1"
+                        placeholder={t("settings.labelPlaceholder")}
                         disabled={!vault.unlocked || keysBusy}
                         className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none disabled:opacity-50"
                       />
@@ -1403,14 +1478,16 @@ export function LlmSettings() {
                         htmlFor="key-secret"
                         className="block text-xs font-medium text-slate-300"
                       >
-                        API Key
+                        {t("settings.apiKey")}
                       </label>
                       <input
                         id="key-secret"
                         type="password"
                         value={singleApiKey}
                         onChange={(e) => setSingleApiKey(e.target.value)}
-                        placeholder={`Paste ${getProviderLabel(activeProvider)} API key`}
+                        placeholder={t("settings.apiKeyPlaceholder", {
+                          provider: getProviderLabel(activeProvider),
+                        })}
                         disabled={!vault.unlocked || keysBusy}
                         className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none disabled:opacity-50"
                       />
@@ -1420,7 +1497,7 @@ export function LlmSettings() {
                         htmlFor="key-priority"
                         className="block text-xs font-medium text-slate-300"
                       >
-                        Priority
+                        {t("settings.priority")}
                       </label>
                       <input
                         id="key-priority"
@@ -1439,7 +1516,7 @@ export function LlmSettings() {
                         disabled={!vault.unlocked || keysBusy}
                         className="w-full rounded-lg border border-sky-500/40 bg-sky-500/20 px-3 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        Add Key
+                        {t("settings.addKey")}
                       </button>
                     </div>
                   </form>
@@ -1453,7 +1530,7 @@ export function LlmSettings() {
                         htmlFor="bulk-prefix"
                         className="block text-xs font-medium text-slate-300"
                       >
-                        Label Prefix
+                        {t("settings.labelPrefix")}
                       </label>
                       <input
                         id="bulk-prefix"
@@ -1470,7 +1547,7 @@ export function LlmSettings() {
                         htmlFor="bulk-keys"
                         className="block text-xs font-medium text-slate-300"
                       >
-                        API Keys (one key per line)
+                        {t("settings.bulkKeysLabel")}
                       </label>
                       <textarea
                         id="bulk-keys"
@@ -1487,7 +1564,7 @@ export function LlmSettings() {
                       disabled={!vault.unlocked || keysBusy}
                       className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {keysBusy ? "Saving..." : "Add Pasted Keys"}
+                      {keysBusy ? t("common.saving") : t("settings.addPastedKeys")}
                     </button>
                   </form>
                 )}
@@ -1495,19 +1572,30 @@ export function LlmSettings() {
                 {/* Saved Keys Table */}
                 {activeProviderKeys.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-slate-800 px-4 py-6 text-center text-sm text-slate-400">
-                    No API keys saved for {getProviderLabel(activeProvider)} yet. Add a
-                    key above to use this provider.
+                    {t("settings.noKeysForProvider", {
+                      provider: getProviderLabel(activeProvider),
+                    })}
                   </p>
                 ) : (
                   <div className="overflow-x-auto rounded-lg border border-slate-800">
                     <table className="min-w-full divide-y divide-slate-800 text-left text-sm">
                       <thead className="bg-slate-950/70 text-xs uppercase text-slate-400">
                         <tr>
-                          <th className="px-4 py-3 font-medium">Label</th>
-                          <th className="px-4 py-3 font-medium">Masked Key</th>
-                          <th className="px-4 py-3 font-medium">Priority</th>
-                          <th className="px-4 py-3 font-medium">Health</th>
-                          <th className="px-4 py-3 text-right font-medium">Actions</th>
+                          <th className="px-4 py-3 font-medium">
+                            {t("settings.col.label")}
+                          </th>
+                          <th className="px-4 py-3 font-medium">
+                            {t("settings.col.maskedKey")}
+                          </th>
+                          <th className="px-4 py-3 font-medium">
+                            {t("settings.col.priority")}
+                          </th>
+                          <th className="px-4 py-3 font-medium">
+                            {t("settings.col.health")}
+                          </th>
+                          <th className="px-4 py-3 text-right font-medium">
+                            {t("settings.col.actions")}
+                          </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/80">
@@ -1522,7 +1610,7 @@ export function LlmSettings() {
                                 {isEditing ? (
                                   <input
                                     type="text"
-                                    aria-label="Edit key label"
+                                    aria-label={t("settings.editLabelAria")}
                                     value={editLabel}
                                     onChange={(e) => setEditLabel(e.target.value)}
                                     disabled={keysBusy}
@@ -1533,7 +1621,7 @@ export function LlmSettings() {
                                     <div>{key.label}</div>
                                     {!key.enabled && (
                                       <span className="text-[11px] text-slate-400">
-                                        Disabled
+                                        {t("common.disabled")}
                                       </span>
                                     )}
                                   </>
@@ -1543,10 +1631,10 @@ export function LlmSettings() {
                                 {isEditing ? (
                                   <input
                                     type="password"
-                                    aria-label="Replace API key (optional)"
+                                    aria-label={t("settings.replaceKeyAria")}
                                     value={editApiKey}
                                     onChange={(e) => setEditApiKey(e.target.value)}
-                                    placeholder="New key (leave blank to keep)"
+                                    placeholder={t("settings.replaceKeyPlaceholder")}
                                     disabled={!vault.unlocked || keysBusy}
                                     className="w-full min-w-[180px] rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 font-sans text-xs text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none disabled:opacity-50"
                                   />
@@ -1560,7 +1648,7 @@ export function LlmSettings() {
                                     type="number"
                                     min={1}
                                     max={10000}
-                                    aria-label="Edit key priority"
+                                    aria-label={t("settings.editPriorityAria")}
                                     value={editPriority}
                                     onChange={(e) => setEditPriority(e.target.value)}
                                     disabled={keysBusy}
@@ -1579,16 +1667,22 @@ export function LlmSettings() {
                                         status={key.model_health[0].status}
                                       />
                                       <span className="text-[11px] text-slate-400">
-                                        {formatLocalTimestamp(key.model_health[0].updated_at)
-                                          ? `Checked ${formatLocalTimestamp(key.model_health[0].updated_at)}`
-                                          : "Checked recently"}
+                                        {formatLocalTimestamp(
+                                          key.model_health[0].updated_at,
+                                        )
+                                          ? t("settings.checkedAt", {
+                                              ts: formatLocalTimestamp(
+                                                key.model_health[0].updated_at,
+                                              )!,
+                                            })
+                                          : t("settings.checkedRecently")}
                                       </span>
                                     </>
                                   ) : key.is_invalid ? (
                                     <HealthBadge status="INVALID_KEY" />
                                   ) : (
                                     <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2 py-0.5 text-xs text-slate-400">
-                                      Untested
+                                      {t("settings.untested")}
                                     </span>
                                   )}
                                 </div>
@@ -1602,7 +1696,7 @@ export function LlmSettings() {
                                       onClick={() => void handleSaveEditKey(key)}
                                       className="rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
                                     >
-                                      Save
+                                      {t("common.save")}
                                     </button>
                                     <button
                                       type="button"
@@ -1610,7 +1704,7 @@ export function LlmSettings() {
                                       onClick={cancelEditKey}
                                       className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800"
                                     >
-                                      Cancel
+                                      {t("common.cancel")}
                                     </button>
                                   </div>
                                 ) : (
@@ -1621,7 +1715,9 @@ export function LlmSettings() {
                                       onClick={() => void handleTestKey(key)}
                                       className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
-                                      {testingKeyId === key.id ? "Testing..." : "Test"}
+                                      {testingKeyId === key.id
+                                        ? t("settings.testing")
+                                        : t("settings.test")}
                                     </button>
                                     <button
                                       type="button"
@@ -1629,7 +1725,7 @@ export function LlmSettings() {
                                       onClick={() => startEditKey(key)}
                                       className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:opacity-50"
                                     >
-                                      Edit
+                                      {t("common.edit")}
                                     </button>
                                     <button
                                       type="button"
@@ -1637,7 +1733,9 @@ export function LlmSettings() {
                                       onClick={() => void handleToggleKeyEnabled(key)}
                                       className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:opacity-50"
                                     >
-                                      {key.enabled ? "Disable" : "Enable"}
+                                      {key.enabled
+                                        ? t("common.disable")
+                                        : t("common.enable")}
                                     </button>
                                     <button
                                       type="button"
@@ -1645,7 +1743,7 @@ export function LlmSettings() {
                                       onClick={() => void handleDeleteKey(key)}
                                       className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-50"
                                     >
-                                      Delete
+                                      {t("common.delete")}
                                     </button>
                                   </div>
                                 )}
@@ -1664,18 +1762,17 @@ export function LlmSettings() {
 
         {/* Section 3: Model Routing */}
         <section
-          aria-label="Model Routing"
+          aria-label={t("settings.section3Aria")}
           className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
         >
           <form onSubmit={handleSaveRouting} className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
               <div>
                 <h2 className="text-lg font-medium text-white">
-                  3. Model Routing (Default + Agents 0&ndash;4)
+                  {t("settings.section3Title")}
                 </h2>
                 <p className="mt-1 text-xs text-slate-400">
-                  Set one default model for all agents, or override individual agents with
-                  a different provider and model.
+                  {t("settings.section3Desc")}
                 </p>
               </div>
               <button
@@ -1683,7 +1780,7 @@ export function LlmSettings() {
                 disabled={routingBusy}
                 className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {routingBusy ? "Saving..." : "Save Routing"}
+                {routingBusy ? t("common.saving") : t("settings.saveRouting")}
               </button>
             </div>
 
@@ -1696,7 +1793,7 @@ export function LlmSettings() {
                   htmlFor="default-provider"
                   className="block text-xs font-medium text-slate-300"
                 >
-                  Default Provider
+                  {t("settings.defaultProvider")}
                 </label>
                 <select
                   id="default-provider"
@@ -1723,7 +1820,7 @@ export function LlmSettings() {
                   htmlFor="default-model"
                   className="block text-xs font-medium text-slate-300"
                 >
-                  Default Model
+                  {t("settings.defaultModel")}
                 </label>
                 <input
                   id="default-model"
@@ -1742,11 +1839,10 @@ export function LlmSettings() {
             <div className="space-y-3 rounded-lg border border-slate-800 bg-slate-950/50 p-4">
               <div>
                 <h3 className="text-sm font-medium text-slate-200">
-                  Automatic Local Ollama Fallback
+                  {t("settings.fallbackTitle")}
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Keep workflows running locally if every configured cloud API key fails
-                  or hits quota limits.
+                  {t("settings.fallbackDesc")}
                 </p>
               </div>
 
@@ -1766,9 +1862,7 @@ export function LlmSettings() {
                   }
                   className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 text-sky-500 focus:ring-sky-500"
                 />
-                <span>
-                  Fall back to local Ollama when all cloud keys fail or hit quota limits
-                </span>
+                <span>{t("settings.fallbackCheckbox")}</span>
               </label>
 
               <div className="max-w-md">
@@ -1776,7 +1870,7 @@ export function LlmSettings() {
                   htmlFor="ollama-fallback-model"
                   className="block text-xs font-medium text-slate-300"
                 >
-                  Fallback Ollama Model (optional)
+                  {t("settings.fallbackModelLabel")}
                 </label>
                 <input
                   id="ollama-fallback-model"
@@ -1801,8 +1895,7 @@ export function LlmSettings() {
                   </datalist>
                 )}
                 <p className="mt-1 text-xs text-slate-400">
-                  Leave blank to use <code className="text-slate-300">qwen3:14b</code>{" "}
-                  when fallback triggers.
+                  {t("settings.fallbackModelHelper")}
                 </p>
               </div>
             </div>
@@ -1816,7 +1909,7 @@ export function LlmSettings() {
                       htmlFor="routing-ollama-url"
                       className="block text-xs font-medium text-slate-300"
                     >
-                      Ollama Base URL
+                      {t("settings.ollamaBaseUrl")}
                     </label>
                     <input
                       id="routing-ollama-url"
@@ -1841,7 +1934,7 @@ export function LlmSettings() {
                         htmlFor="routing-azure-endpoint"
                         className="block text-xs font-medium text-slate-300"
                       >
-                        Azure OpenAI Endpoint (HTTPS)
+                        {t("settings.azureEndpoint")}
                       </label>
                       <input
                         id="routing-azure-endpoint"
@@ -1862,7 +1955,7 @@ export function LlmSettings() {
                         htmlFor="routing-azure-version"
                         className="block text-xs font-medium text-slate-300"
                       >
-                        Azure API Version
+                        {t("settings.azureApiVersion")}
                       </label>
                       <input
                         id="routing-azure-version"
@@ -1887,7 +1980,7 @@ export function LlmSettings() {
                       htmlFor="routing-github-url"
                       className="block text-xs font-medium text-slate-300"
                     >
-                      GitHub Models Base URL (HTTPS)
+                      {t("settings.githubModelsUrl")}
                     </label>
                     <input
                       id="routing-github-url"
@@ -1910,11 +2003,12 @@ export function LlmSettings() {
             {/* Agent Overrides */}
             <div className="space-y-3">
               <h3 className="text-sm font-medium text-slate-200">
-                Per-Agent Overrides (Optional)
+                {t("settings.perAgentOverrides")}
               </h3>
               <div className="divide-y divide-slate-800 rounded-lg border border-slate-800">
                 {AGENTS.map((agent) => {
                   const override = routing.agent_overrides[agent.id];
+                  const agentTitle = t(agent.titleKey);
                   return (
                     <div
                       key={agent.id}
@@ -1922,13 +2016,15 @@ export function LlmSettings() {
                     >
                       <div className="sm:col-span-4">
                         <div className="text-sm font-medium text-slate-100">
-                          {agent.title}
+                          {agentTitle}
                         </div>
-                        <div className="text-xs text-slate-400">{agent.role}</div>
+                        <div className="text-xs text-slate-400">
+                          {t(agent.roleKey)}
+                        </div>
                       </div>
                       <div className="sm:col-span-4">
                         <select
-                          aria-label={`${agent.title} provider`}
+                          aria-label={`${agentTitle} provider`}
                           value={override ? override.provider : "inherit"}
                           onChange={(e) =>
                             updateAgentOverride(agent.id, e.target.value)
@@ -1936,7 +2032,9 @@ export function LlmSettings() {
                           className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-sky-500 focus:outline-none"
                         >
                           <option value="inherit">
-                            Inherit Default ({getProviderLabel(routing.default_provider)})
+                            {t("settings.inheritDefault", {
+                              provider: getProviderLabel(routing.default_provider),
+                            })}
                           </option>
                           {PROVIDERS.map((provider) => (
                             <option key={provider.id} value={provider.id}>
@@ -1949,7 +2047,7 @@ export function LlmSettings() {
                         {override ? (
                           <input
                             type="text"
-                            aria-label={`${agent.title} model`}
+                            aria-label={`${agentTitle} model`}
                             value={override.model}
                             onChange={(e) => updateAgentModel(agent.id, e.target.value)}
                             placeholder={getModelHint(override.provider)}
@@ -1957,7 +2055,11 @@ export function LlmSettings() {
                           />
                         ) : (
                           <span className="block truncate px-2 text-xs text-slate-400">
-                            Uses {routing.default_model || "default model"}
+                            {t("settings.usesModel", {
+                              model:
+                                routing.default_model ||
+                                t("settings.defaultModelFallback"),
+                            })}
                           </span>
                         )}
                       </div>
@@ -1971,7 +2073,7 @@ export function LlmSettings() {
       </div>
 
       <footer className="mt-10 border-t border-slate-800/80 pt-5 text-xs text-slate-500">
-        Local-first privacy: resumes, RAG memory, and API keys stay on your machine.
+        {t("common.footerPrivacy")}
       </footer>
     </main>
   );

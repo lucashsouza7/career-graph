@@ -368,6 +368,21 @@ class TailorRun(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+    application_status: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="generated",
+        index=True,
+    )
+    applied_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    status_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    tracker_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     agent_execution_meta: Mapped[dict[str, Any]] = mapped_column(
         JSONB,
         nullable=False,

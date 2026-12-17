@@ -3,6 +3,7 @@
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { TopNav } from "@/components/top-nav";
 import { formatFileSize, formatLocalTimestamp } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 interface ActiveProfile {
   id: string;
@@ -134,7 +135,7 @@ async function apiRequest<T>(
       ok: false,
       status: 0,
       data: null,
-      error: "Could not reach the backend API. Make sure the backend container is running.",
+      error: null,
     };
   }
 }
@@ -164,6 +165,7 @@ function FeedbackBanner({ feedback }: { feedback: FeedbackMessage | null }) {
 }
 
 export function RagMemoryManager() {
+  const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<FeedbackMessage | null>(null);
@@ -224,15 +226,9 @@ export function RagMemoryManager() {
       const src = opts?.source ?? selectedSource;
       const query = opts?.q ?? (searchMode === "keyword" ? searchQuery : "");
 
-      if (cat) {
-        params.set("category", cat);
-      }
-      if (src) {
-        params.set("source", src);
-      }
-      if (query.trim()) {
-        params.set("q", query.trim());
-      }
+      if (cat) params.set("category", cat);
+      if (src) params.set("source", src);
+      if (query.trim()) params.set("q", query.trim());
 
       const qs = params.toString();
       const res = await apiRequest<FactsListResponse>(
@@ -242,7 +238,12 @@ export function RagMemoryManager() {
       setLoading(false);
 
       if (!res.ok || !res.data) {
-        setLoadError(res.error ?? "Could not load stored RAG facts.");
+        setLoadError(
+          res.error ??
+            (res.status === 0
+              ? t("common.backendUnreachable")
+              : t("memory.errLoadFacts")),
+        );
         return;
       }
 
@@ -252,7 +253,7 @@ export function RagMemoryManager() {
       setSources(res.data.sources ?? []);
       setActiveProfile(res.data.active_profile ?? null);
     },
-    [selectedCategory, selectedSource, searchMode, searchQuery],
+    [selectedCategory, selectedSource, searchMode, searchQuery, t],
   );
 
   useEffect(() => {
@@ -264,8 +265,6 @@ export function RagMemoryManager() {
         q: searchQuery,
       });
     }
-    // Reload when category/source dropdowns or searchMode change.
-    // Keyword query submits explicitly via form or Clear button.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCategory, selectedSource, searchMode]);
 
@@ -286,10 +285,7 @@ export function RagMemoryManager() {
     const trimmed = searchQuery.trim();
     if (!trimmed) {
       setSemanticResults(null);
-      setFeedback({
-        kind: "error",
-        text: "Enter a query in English or Portuguese to run semantic search.",
-      });
+      setFeedback({ kind: "error", text: t("memory.errSemanticEmpty") });
       return;
     }
 
@@ -303,7 +299,11 @@ export function RagMemoryManager() {
     if (!res.ok || !res.data) {
       setFeedback({
         kind: "error",
-        text: res.error ?? "Semantic search failed.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("memory.errSemanticFailed")),
       });
       return;
     }
@@ -328,10 +328,7 @@ export function RagMemoryManager() {
     const contextNote = newContextNote.trim();
 
     if (!category || !content) {
-      setFeedback({
-        kind: "error",
-        text: "Enter both a category and fact content.",
-      });
+      setFeedback({ kind: "error", text: t("memory.errCategoryContentRequired") });
       return;
     }
 
@@ -349,7 +346,9 @@ export function RagMemoryManager() {
     if (!res.ok) {
       setFeedback({
         kind: "error",
-        text: res.error ?? "Could not save fact.",
+        text:
+          res.error ??
+          (res.status === 0 ? t("common.backendUnreachable") : t("memory.errSaveFact")),
       });
       return;
     }
@@ -359,10 +358,7 @@ export function RagMemoryManager() {
     setShowAddForm(false);
     setSemanticResults(null);
     await loadFacts();
-    setFeedback({
-      kind: "success",
-      text: "Fact saved and embedded locally.",
-    });
+    setFeedback({ kind: "success", text: t("memory.factSaved") });
   }
 
   function startEdit(fact: RagFact) {
@@ -388,10 +384,7 @@ export function RagMemoryManager() {
     const contextNote = editContextNote.trim();
 
     if (!category || !content) {
-      setFeedback({
-        kind: "error",
-        text: "Category and fact content cannot be empty.",
-      });
+      setFeedback({ kind: "error", text: t("memory.errEditEmpty") });
       return;
     }
 
@@ -409,7 +402,11 @@ export function RagMemoryManager() {
     if (!res.ok) {
       setFeedback({
         kind: "error",
-        text: res.error ?? "Could not update fact.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("memory.errUpdateFact")),
       });
       return;
     }
@@ -417,10 +414,7 @@ export function RagMemoryManager() {
     cancelEdit();
     setSemanticResults(null);
     await loadFacts();
-    setFeedback({
-      kind: "success",
-      text: "Fact updated and re-embedded locally.",
-    });
+    setFeedback({ kind: "success", text: t("memory.factUpdated") });
   }
 
   async function handleDeleteFact(factId: string) {
@@ -434,7 +428,11 @@ export function RagMemoryManager() {
     if (!res.ok) {
       setFeedback({
         kind: "error",
-        text: res.error ?? "Could not delete fact.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("memory.errDeleteFact")),
       });
       return;
     }
@@ -444,10 +442,7 @@ export function RagMemoryManager() {
       setSemanticResults((prev) => (prev ? prev.filter((item) => item.id !== factId) : null));
     }
     await loadFacts();
-    setFeedback({
-      kind: "success",
-      text: "Fact deleted from memory.",
-    });
+    setFeedback({ kind: "success", text: t("memory.factDeleted") });
   }
 
   async function handleExportJson() {
@@ -463,7 +458,7 @@ export function RagMemoryManager() {
           kind: "error",
           text: extractErrorMessage(
             payload,
-            `Export failed with status ${response.status}.`,
+            t("memory.exportFailed", { status: response.status }),
           ),
         });
         return;
@@ -486,13 +481,10 @@ export function RagMemoryManager() {
 
       setFeedback({
         kind: "success",
-        text: `Downloaded backup file "${filename}". API keys are excluded.`,
+        text: t("memory.exportSuccess", { filename }),
       });
     } catch {
-      setFeedback({
-        kind: "error",
-        text: "Could not reach the backend API to export backup.",
-      });
+      setFeedback({ kind: "error", text: t("memory.exportUnreachable") });
     } finally {
       setExporting(false);
     }
@@ -511,13 +503,13 @@ export function RagMemoryManager() {
     }
 
     if (!file.name.toLowerCase().endsWith(".json")) {
-      setImportFileError("Select a valid .json backup file.");
+      setImportFileError(t("memory.errInvalidJsonExt"));
       return;
     }
 
     if (file.size > MAX_BACKUP_BYTES) {
       setImportFileError(
-        `File is ${formatFileSize(file.size)}. Maximum allowed backup size is 10 MB.`,
+        t("memory.errBackupTooLarge", { size: formatFileSize(file.size) }),
       );
       return;
     }
@@ -526,14 +518,14 @@ export function RagMemoryManager() {
       const text = await file.text();
       const parsed = JSON.parse(text) as unknown;
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        setImportFileError("Backup file must contain a top-level JSON object.");
+        setImportFileError(t("memory.errBackupNotObject"));
         return;
       }
       setSelectedFileName(file.name);
       setSelectedFileSize(file.size);
       setParsedBackup(parsed as Record<string, unknown>);
     } catch {
-      setImportFileError("Could not parse JSON. Check that the file is not corrupted.");
+      setImportFileError(t("memory.errBackupParse"));
     }
   }
 
@@ -544,7 +536,7 @@ export function RagMemoryManager() {
     setFeedback(null);
 
     if (!parsedBackup) {
-      setImportFileError("Choose a valid .json backup file first.");
+      setImportFileError(t("memory.errChooseBackup"));
       return;
     }
 
@@ -560,7 +552,12 @@ export function RagMemoryManager() {
     setImporting(false);
 
     if (!res.ok || !res.data) {
-      setImportFileError(res.error ?? "Backup import failed.");
+      setImportFileError(
+        res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("memory.errImportFailed")),
+      );
       return;
     }
 
@@ -575,7 +572,6 @@ export function RagMemoryManager() {
     await loadFacts();
   }
 
-  // Merge semantic results with optional category/source dropdown filters
   const displayedItems: Array<RagFact & { similarity_score?: number }> = semanticResults
     ? semanticResults
         .filter((item) => (!selectedCategory ? true : item.category === selectedCategory))
@@ -602,16 +598,13 @@ export function RagMemoryManager() {
 
         {/* Header & Active Base CV Summary */}
         <section
-          aria-label="RAG Memory Summary"
+          aria-label={t("memory.summaryAria")}
           className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h2 className="text-xl font-semibold text-white">RAG Memory Manager</h2>
-              <p className="mt-1 text-sm text-slate-400">
-                Browse, edit, and back up the career facts stored in your local vector
-                database.
-              </p>
+              <h2 className="text-xl font-semibold text-white">{t("memory.title")}</h2>
+              <p className="mt-1 text-sm text-slate-400">{t("memory.subtitle")}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -620,7 +613,7 @@ export function RagMemoryManager() {
                 disabled={exporting}
                 className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {exporting ? "Exporting..." : "Export JSON"}
+                {exporting ? t("memory.exporting") : t("memory.exportJson")}
               </button>
               <button
                 type="button"
@@ -630,7 +623,7 @@ export function RagMemoryManager() {
                 }}
                 className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
               >
-                {showImportPanel ? "Close Import" : "Import JSON"}
+                {showImportPanel ? t("memory.closeImport") : t("memory.importJson")}
               </button>
             </div>
           </div>
@@ -640,7 +633,7 @@ export function RagMemoryManager() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 text-slate-200">
                   <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                    Active Base CV:
+                    {t("memory.activeBaseCv")}
                   </span>
                   <span className="font-medium text-white">{activeProfile.filename}</span>
                   <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-medium uppercase text-slate-300">
@@ -651,22 +644,21 @@ export function RagMemoryManager() {
                   </span>
                   {activeProfile.created_at && (
                     <span className="text-xs text-slate-400">
-                      Uploaded {formatLocalTimestamp(activeProfile.created_at)}
+                      {t("memory.uploadedAt", {
+                        ts: formatLocalTimestamp(activeProfile.created_at) ?? "—",
+                      })}
                     </span>
                   )}
                 </div>
                 <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-                  {totalFacts} {totalFacts === 1 ? "stored fact" : "stored facts"}
+                  {t("memory.storedFactsCount", { count: totalFacts })}
                 </span>
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2 text-slate-300">
-                <span>
-                  No active Base CV uploaded yet. Upload one in Onboarding or restore from
-                  a JSON backup.
-                </span>
+                <span>{t("memory.noActiveCv")}</span>
                 <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-200">
-                  {totalFacts} {totalFacts === 1 ? "stored fact" : "stored facts"}
+                  {t("memory.storedFactsCount", { count: totalFacts })}
                 </span>
               </div>
             )}
@@ -680,11 +672,10 @@ export function RagMemoryManager() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-medium text-white">Import JSON Backup</h3>
-                  <p className="text-xs text-slate-400">
-                    Restores facts and optional Base CV text. Embeddings are recomputed
-                    locally. Max 10 MB.
-                  </p>
+                  <h3 className="text-sm font-medium text-white">
+                    {t("memory.importTitle")}
+                  </h3>
+                  <p className="text-xs text-slate-400">{t("memory.importDesc")}</p>
                 </div>
               </div>
 
@@ -693,7 +684,7 @@ export function RagMemoryManager() {
                   htmlFor="rag-backup-file"
                   className="block text-xs font-medium text-slate-300"
                 >
-                  Backup File (.json)
+                  {t("memory.backupFileLabel")}
                 </label>
                 <input
                   ref={fileInputRef}
@@ -705,13 +696,18 @@ export function RagMemoryManager() {
                 />
                 {selectedFileName && (
                   <p className="mt-1 text-xs text-emerald-300">
-                    Ready: {selectedFileName} ({formatFileSize(selectedFileSize)})
+                    {t("memory.fileReady", {
+                      name: selectedFileName,
+                      size: formatFileSize(selectedFileSize),
+                    })}
                   </p>
                 )}
               </div>
 
               <fieldset className="space-y-2">
-                <legend className="text-xs font-medium text-slate-300">Import Mode</legend>
+                <legend className="text-xs font-medium text-slate-300">
+                  {t("memory.importMode")}
+                </legend>
                 <div className="flex flex-wrap gap-3">
                   <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-200">
                     <input
@@ -722,7 +718,7 @@ export function RagMemoryManager() {
                       onChange={() => setImportMode("merge")}
                       className="accent-sky-500"
                     />
-                    <span>Merge (skip duplicates)</span>
+                    <span>{t("memory.modeMerge")}</span>
                   </label>
                   <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-200">
                     <input
@@ -733,7 +729,7 @@ export function RagMemoryManager() {
                       onChange={() => setImportMode("replace")}
                       className="accent-amber-500"
                     />
-                    <span>Replace (overwrite current facts)</span>
+                    <span>{t("memory.modeReplace")}</span>
                   </label>
                 </div>
               </fieldset>
@@ -745,7 +741,7 @@ export function RagMemoryManager() {
                   onChange={(e) => setRestoreProfile(e.target.checked)}
                   className="accent-sky-500"
                 />
-                <span>Restore Base CV profile if included in backup</span>
+                <span>{t("memory.restoreProfile")}</span>
               </label>
 
               {importFileError && (
@@ -762,13 +758,16 @@ export function RagMemoryManager() {
                   role="status"
                   className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
                 >
-                  Import complete ({importSummary.mode}): Added {importSummary.facts_added},
-                  skipped {importSummary.facts_skipped}, replaced{" "}
-                  {importSummary.facts_replaced}.{" "}
-                  {importSummary.profile_restored
-                    ? "Base CV profile restored."
-                    : "Base CV profile unchanged."}{" "}
-                  Total active facts: {importSummary.total_active_facts}.
+                  {t("memory.importComplete", {
+                    mode: importSummary.mode,
+                    added: importSummary.facts_added,
+                    skipped: importSummary.facts_skipped,
+                    replaced: importSummary.facts_replaced,
+                    profileMsg: importSummary.profile_restored
+                      ? t("memory.profileRestored")
+                      : t("memory.profileUnchanged"),
+                    total: importSummary.total_active_facts,
+                  })}
                 </div>
               )}
 
@@ -778,7 +777,7 @@ export function RagMemoryManager() {
                   disabled={importing || !parsedBackup}
                   className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-3.5 py-2 text-xs font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {importing ? "Importing & Embedding..." : "Run Import"}
+                  {importing ? t("memory.importing") : t("memory.runImport")}
                 </button>
               </div>
             </form>
@@ -798,7 +797,7 @@ export function RagMemoryManager() {
 
         {/* Search, Filter & Add Fact Bar */}
         <section
-          aria-label="Search and Filter Facts"
+          aria-label={t("memory.searchSectionAria")}
           className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/70 p-5 shadow-sm"
         >
           <form onSubmit={handleSearchSubmit} className="space-y-3">
@@ -809,15 +808,15 @@ export function RagMemoryManager() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={
                   searchMode === "keyword"
-                    ? "Filter facts by keyword..."
-                    : "Search by meaning in English or Portuguese..."
+                    ? t("memory.keywordPlaceholder")
+                    : t("memory.semanticPlaceholder")
                 }
-                aria-label="Search facts"
+                aria-label={t("memory.searchAria")}
                 className="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
               />
               <div
                 role="group"
-                aria-label="Search mode"
+                aria-label={t("memory.searchModeAria")}
                 className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5"
               >
                 <button
@@ -829,7 +828,7 @@ export function RagMemoryManager() {
                       : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
-                  Keyword
+                  {t("memory.modeKeyword")}
                 </button>
                 <button
                   type="button"
@@ -840,7 +839,7 @@ export function RagMemoryManager() {
                       : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
-                  Semantic (Cross-Lingual)
+                  {t("memory.modeSemantic")}
                 </button>
               </div>
               <button
@@ -848,7 +847,7 @@ export function RagMemoryManager() {
                 disabled={searching || loading}
                 className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-700 disabled:opacity-50"
               >
-                {searching ? "Searching..." : "Search"}
+                {searching ? t("common.searching") : t("common.search")}
               </button>
               {(searchQuery || semanticResults) && (
                 <button
@@ -856,7 +855,7 @@ export function RagMemoryManager() {
                   onClick={handleClearSearch}
                   className="rounded-lg border border-slate-800 px-3 py-2 text-sm text-slate-400 transition hover:text-slate-200"
                 >
-                  Clear
+                  {t("common.clear")}
                 </button>
               )}
             </div>
@@ -864,12 +863,12 @@ export function RagMemoryManager() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <select
-                  aria-label="Filter by category"
+                  aria-label={t("memory.filterCategoryAria")}
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
                   className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-sky-500 focus:outline-none"
                 >
-                  <option value="">All Categories</option>
+                  <option value="">{t("memory.allCategories")}</option>
                   {categories.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
@@ -878,12 +877,12 @@ export function RagMemoryManager() {
                 </select>
 
                 <select
-                  aria-label="Filter by source"
+                  aria-label={t("memory.filterSourceAria")}
                   value={selectedSource}
                   onChange={(e) => setSelectedSource(e.target.value)}
                   className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-sky-500 focus:outline-none"
                 >
-                  <option value="">All Sources</option>
+                  <option value="">{t("memory.allSources")}</option>
                   {sources.map((src) => (
                     <option key={src} value={src}>
                       {src}
@@ -897,7 +896,7 @@ export function RagMemoryManager() {
                 onClick={() => setShowAddForm((prev) => !prev)}
                 className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-200 transition hover:bg-emerald-500/25"
               >
-                {showAddForm ? "Cancel" : "+ Add Fact"}
+                {showAddForm ? t("common.cancel") : t("memory.addFactBtn")}
               </button>
             </div>
           </form>
@@ -908,13 +907,15 @@ export function RagMemoryManager() {
               onSubmit={handleAddFact}
               className="space-y-3 border-t border-slate-800 pt-4"
             >
-              <h3 className="text-sm font-medium text-white">Add Manual Fact</h3>
+              <h3 className="text-sm font-medium text-white">
+                {t("memory.addFactTitle")}
+              </h3>
               <div>
                 <label
                   htmlFor="new-fact-category"
                   className="block text-xs font-medium text-slate-300"
                 >
-                  Category
+                  {t("memory.categoryLabel")}
                 </label>
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   {CATEGORY_SUGGESTIONS.map((preset) => (
@@ -938,7 +939,7 @@ export function RagMemoryManager() {
                   maxLength={64}
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value)}
-                  placeholder="Enter preset or custom category"
+                  placeholder={t("memory.categoryPlaceholder")}
                   className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none sm:max-w-xs"
                 />
               </div>
@@ -948,7 +949,7 @@ export function RagMemoryManager() {
                   htmlFor="new-fact-content"
                   className="block text-xs font-medium text-slate-300"
                 >
-                  Fact Content ({newContent.length}/4000)
+                  {t("memory.factContentLabel", { count: newContent.length })}
                 </label>
                 <textarea
                   id="new-fact-content"
@@ -956,7 +957,7 @@ export function RagMemoryManager() {
                   maxLength={4000}
                   value={newContent}
                   onChange={(e) => setNewContent(e.target.value)}
-                  placeholder="Example: Reduced p99 API latency by 42% after migrating PostgreSQL queries to composite indexes."
+                  placeholder={t("memory.factContentPlaceholder")}
                   className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                 />
               </div>
@@ -966,7 +967,7 @@ export function RagMemoryManager() {
                   htmlFor="new-fact-context"
                   className="block text-xs font-medium text-slate-300"
                 >
-                  Context Note (optional)
+                  {t("memory.contextNoteLabel")}
                 </label>
                 <input
                   id="new-fact-context"
@@ -974,7 +975,7 @@ export function RagMemoryManager() {
                   maxLength={255}
                   value={newContextNote}
                   onChange={(e) => setNewContextNote(e.target.value)}
-                  placeholder="Example: Staff Backend Engineer at Acme (2024)"
+                  placeholder={t("memory.contextNotePlaceholder")}
                   className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                 />
               </div>
@@ -985,7 +986,7 @@ export function RagMemoryManager() {
                   disabled={savingNew}
                   className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-4 py-2 text-xs font-medium text-emerald-100 transition hover:bg-emerald-500/30 disabled:opacity-50"
                 >
-                  {savingNew ? "Saving & Embedding..." : "Save Fact"}
+                  {savingNew ? t("memory.savingEmbedding") : t("memory.saveFact")}
                 </button>
               </div>
             </form>
@@ -993,26 +994,25 @@ export function RagMemoryManager() {
         </section>
 
         {/* Facts List */}
-        <section aria-label="Stored Facts" className="space-y-3">
+        <section aria-label={t("memory.storedFactsAria")} className="space-y-3">
           {semanticResults && (
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>
-                Showing {displayedItems.length} semantic{" "}
-                {displayedItems.length === 1 ? "match" : "matches"} for &ldquo;
-                {searchQuery.trim()}&rdquo;
+                {t("memory.semanticMatches", {
+                  count: displayedItems.length,
+                  query: searchQuery.trim(),
+                })}
               </span>
             </div>
           )}
 
           {loading ? (
             <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6 text-center text-sm text-slate-400">
-              Loading stored facts...
+              {t("memory.loadingFacts")}
             </div>
           ) : displayedItems.length === 0 ? (
             <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-8 text-center text-sm text-slate-400">
-              {totalFacts === 0
-                ? "No career facts stored yet. Upload a Base CV in Onboarding, add a fact manually, or import a JSON backup."
-                : "No facts match the current search or filter."}
+              {totalFacts === 0 ? t("memory.emptyAll") : t("memory.emptyFiltered")}
             </div>
           ) : (
             displayedItems.map((fact) => {
@@ -1030,7 +1030,7 @@ export function RagMemoryManager() {
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div>
                           <label className="block text-xs font-medium text-slate-300">
-                            Category
+                            {t("memory.categoryLabel")}
                           </label>
                           <input
                             type="text"
@@ -1042,7 +1042,7 @@ export function RagMemoryManager() {
                         </div>
                         <div>
                           <label className="block text-xs font-medium text-slate-300">
-                            Context Note (optional)
+                            {t("memory.contextNoteLabel")}
                           </label>
                           <input
                             type="text"
@@ -1055,7 +1055,7 @@ export function RagMemoryManager() {
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-slate-300">
-                          Content ({editContent.length}/4000)
+                          {t("memory.contentCounter", { count: editContent.length })}
                         </label>
                         <textarea
                           rows={3}
@@ -1072,7 +1072,7 @@ export function RagMemoryManager() {
                           disabled={savingEdit}
                           className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-3 py-1.5 text-xs font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:opacity-50"
                         >
-                          {savingEdit ? "Saving..." : "Save Changes"}
+                          {savingEdit ? t("common.saving") : t("memory.saveChanges")}
                         </button>
                         <button
                           type="button"
@@ -1080,7 +1080,7 @@ export function RagMemoryManager() {
                           disabled={savingEdit}
                           className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
                         >
-                          Cancel
+                          {t("common.cancel")}
                         </button>
                       </div>
                     </div>
@@ -1096,13 +1096,15 @@ export function RagMemoryManager() {
                           </span>
                           {typeof fact.similarity_score === "number" && (
                             <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-                              {Math.round(fact.similarity_score * 100)}% match
+                              {t("onboarding.matchBadge", {
+                                pct: `${Math.round(fact.similarity_score * 100)}%`,
+                              })}
                             </span>
                           )}
                         </div>
                         {displayTs && (
                           <span className="text-xs text-slate-400">
-                            Updated {displayTs}
+                            {t("memory.updatedAt", { ts: displayTs })}
                           </span>
                         )}
                       </div>
@@ -1114,7 +1116,9 @@ export function RagMemoryManager() {
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <div className="text-xs text-slate-400">
                           {fact.context_note ? (
-                            <span>Context: {fact.context_note}</span>
+                            <span>
+                              {t("memory.contextPrefix", { note: fact.context_note })}
+                            </span>
                           ) : null}
                         </div>
 
@@ -1122,7 +1126,7 @@ export function RagMemoryManager() {
                           {isConfirmingDelete ? (
                             <>
                               <span className="text-xs text-rose-300">
-                                Delete this fact?
+                                {t("memory.deleteConfirm")}
                               </span>
                               <button
                                 type="button"
@@ -1130,7 +1134,9 @@ export function RagMemoryManager() {
                                 disabled={deletingId === fact.id}
                                 className="rounded-lg border border-rose-500/40 bg-rose-500/20 px-2.5 py-1 text-xs font-medium text-rose-200 transition hover:bg-rose-500/30 disabled:opacity-50"
                               >
-                                {deletingId === fact.id ? "Deleting..." : "Confirm"}
+                                {deletingId === fact.id
+                                  ? t("common.deleting")
+                                  : t("common.confirm")}
                               </button>
                               <button
                                 type="button"
@@ -1138,7 +1144,7 @@ export function RagMemoryManager() {
                                 disabled={deletingId === fact.id}
                                 className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-700"
                               >
-                                Cancel
+                                {t("common.cancel")}
                               </button>
                             </>
                           ) : (
@@ -1148,7 +1154,7 @@ export function RagMemoryManager() {
                                 onClick={() => startEdit(fact)}
                                 className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
                               >
-                                Edit
+                                {t("common.edit")}
                               </button>
                               <button
                                 type="button"
@@ -1158,7 +1164,7 @@ export function RagMemoryManager() {
                                 }}
                                 className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20"
                               >
-                                Delete
+                                {t("common.delete")}
                               </button>
                             </>
                           )}

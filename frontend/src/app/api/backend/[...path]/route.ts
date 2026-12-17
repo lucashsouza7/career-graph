@@ -15,6 +15,7 @@ const ALLOWED_PREFIXES = [
   "api/v1/jobs",
   "api/v1/tailor",
   "api/v1/batches",
+  "api/v1/tracker",
 ] as const;
 const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
 

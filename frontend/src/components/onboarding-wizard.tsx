@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { TopNav } from "@/components/top-nav";
 import { formatFileSize, formatLocalTimestamp } from "@/lib/format";
+import { type TranslationKey, useI18n } from "@/lib/i18n";
 
 type WizardStep = 1 | 2 | 3 | 4;
 
@@ -130,11 +131,11 @@ interface FeedbackMessage {
 const MAX_CV_BYTES = 10 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = [".pdf", ".docx", ".md", ".txt"];
 
-const STEPS: ReadonlyArray<{ id: WizardStep; label: string }> = [
-  { id: 1, label: "1. LLM Check" },
-  { id: 2, label: "2. Base CV" },
-  { id: 3, label: "3. Gap Interview" },
-  { id: 4, label: "4. Conflicts & Ready" },
+const STEPS: ReadonlyArray<{ id: WizardStep; labelKey: TranslationKey }> = [
+  { id: 1, labelKey: "onboarding.step1Label" },
+  { id: 2, labelKey: "onboarding.step2Label" },
+  { id: 3, labelKey: "onboarding.step3Label" },
+  { id: 4, labelKey: "onboarding.step4Label" },
 ];
 
 function extractErrorMessage(payload: unknown, fallback: string): string {
@@ -203,7 +204,7 @@ async function apiJson<T>(
       ok: false,
       status: 0,
       data: null,
-      error: "Could not reach the backend API. Check that the backend container is running.",
+      error: null,
     };
   }
 }
@@ -237,6 +238,7 @@ function FeedbackBanner({ feedback }: { feedback: FeedbackMessage | null }) {
 }
 
 function LlmUsedBadge({ llmUsed }: { llmUsed: LlmUsed | null }) {
+  const { t } = useI18n();
   if (!llmUsed) {
     return null;
   }
@@ -244,14 +246,14 @@ function LlmUsedBadge({ llmUsed }: { llmUsed: LlmUsed | null }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs text-slate-300">
       <span>
-        Model used:{" "}
+        {t("onboarding.modelUsed")}{" "}
         <code className="font-mono text-slate-100">
           {llmUsed.provider} / {llmUsed.model}
         </code>
       </span>
       {llmUsed.used_ollama_fallback && (
         <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-200">
-          Local Ollama fallback used
+          {t("onboarding.ollamaFallbackBadge")}
         </span>
       )}
     </div>
@@ -259,6 +261,7 @@ function LlmUsedBadge({ llmUsed }: { llmUsed: LlmUsed | null }) {
 }
 
 export function OnboardingWizard() {
+  const { t } = useI18n();
   const [step, setStep] = useState<WizardStep>(1);
   const [initialLoading, setInitialLoading] = useState(true);
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -324,7 +327,12 @@ export function OnboardingWizard() {
 
     const res = await apiJson<OnboardingStatus>("api/v1/onboarding/status");
     if (!res.ok || !res.data) {
-      setStatusError(res.error ?? "Could not load onboarding status.");
+      setStatusError(
+        res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("onboarding.loadError")),
+      );
       setInitialLoading(false);
       return;
     }
@@ -343,7 +351,7 @@ export function OnboardingWizard() {
     ]);
 
     setInitialLoading(false);
-  }, [loadConflicts, loadFacts]);
+  }, [loadConflicts, loadFacts, t]);
 
   useEffect(() => {
     void loadStatus();
@@ -361,28 +369,19 @@ export function OnboardingWizard() {
     const hasAllowedExt = ALLOWED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
     if (!hasAllowedExt) {
       setSelectedFile(null);
-      setUploadFeedback({
-        kind: "error",
-        text: "Unsupported file format. Choose a .pdf, .docx, .md, or .txt file.",
-      });
+      setUploadFeedback({ kind: "error", text: t("onboarding.unsupportedFormat") });
       return;
     }
 
     if (file.size === 0) {
       setSelectedFile(null);
-      setUploadFeedback({
-        kind: "error",
-        text: "The selected file is empty. Choose a non-empty CV file.",
-      });
+      setUploadFeedback({ kind: "error", text: t("onboarding.emptyFile") });
       return;
     }
 
     if (file.size > MAX_CV_BYTES) {
       setSelectedFile(null);
-      setUploadFeedback({
-        kind: "error",
-        text: "File exceeds the 10 MB limit. Upload a smaller CV file.",
-      });
+      setUploadFeedback({ kind: "error", text: t("onboarding.fileTooLarge") });
       return;
     }
 
@@ -394,10 +393,7 @@ export function OnboardingWizard() {
     setUploadFeedback(null);
 
     if (!selectedFile) {
-      setUploadFeedback({
-        kind: "error",
-        text: "Select a CV file (.pdf, .docx, .md, or .txt) before uploading.",
-      });
+      setUploadFeedback({ kind: "error", text: t("onboarding.selectFileFirst") });
       return;
     }
 
@@ -414,7 +410,11 @@ export function OnboardingWizard() {
     if (!res.ok || !res.data) {
       setUploadFeedback({
         kind: "error",
-        text: res.error ?? "Could not upload and index the CV.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("onboarding.uploadFailed")),
       });
       return;
     }
@@ -453,7 +453,11 @@ export function OnboardingWizard() {
 
     setUploadFeedback({
       kind: "success",
-      text: `Indexed ${data.extracted_facts.length} atomic fact${data.extracted_facts.length === 1 ? "" : "s"} from ${data.cv.filename} and generated ${data.session.questions.length} follow-up question${data.session.questions.length === 1 ? "" : "s"}.`,
+      text: t("onboarding.uploadSuccess", {
+        factsCount: data.extracted_facts.length,
+        filename: data.cv.filename,
+        questionsCount: data.session.questions.length,
+      }),
     });
   }
 
@@ -471,7 +475,7 @@ export function OnboardingWizard() {
     if (!skip && !trimmed) {
       setInterviewFeedback({
         kind: "error",
-        text: "Enter an answer or click Skip Question.",
+        text: t("onboarding.enterAnswerOrSkip"),
       });
       return;
     }
@@ -493,7 +497,11 @@ export function OnboardingWizard() {
     if (!res.ok || !res.data) {
       setInterviewFeedback({
         kind: "error",
-        text: res.error ?? "Could not save your answer.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("onboarding.saveAnswerFailed")),
       });
       return;
     }
@@ -519,16 +527,20 @@ export function OnboardingWizard() {
     if (skip) {
       setInterviewFeedback({
         kind: "success",
-        text: "Question skipped.",
+        text: t("onboarding.questionSkipped"),
+      });
+    } else if (data.new_conflicts.length > 0) {
+      setInterviewFeedback({
+        kind: "success",
+        text: t("onboarding.answerSavedWithConflicts", {
+          count: data.added_facts.length,
+          conflicts: data.new_conflicts.length,
+        }),
       });
     } else {
       setInterviewFeedback({
         kind: "success",
-        text: `Saved answer: ${data.added_facts.length} new fact${data.added_facts.length === 1 ? "" : "s"} indexed${
-          data.new_conflicts.length > 0
-            ? `, ${data.new_conflicts.length} conflict${data.new_conflicts.length === 1 ? "" : "s"} flagged for review`
-            : ""
-        }.`,
+        text: t("onboarding.answerSaved", { count: data.added_facts.length }),
       });
     }
 
@@ -569,7 +581,11 @@ export function OnboardingWizard() {
     if (!res.ok || !res.data) {
       setConflictFeedback({
         kind: "error",
-        text: res.error ?? "Could not resolve conflict.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("onboarding.resolveFailed")),
       });
       return;
     }
@@ -588,9 +604,9 @@ export function OnboardingWizard() {
     );
 
     const actionLabels: Record<typeof resolution, string> = {
-      keep_old: "Kept existing fact.",
-      replace: "Replaced existing fact with the new candidate.",
-      keep_both: "Kept both facts in RAG memory.",
+      keep_old: t("onboarding.resolvedKeepOld"),
+      replace: t("onboarding.resolvedReplace"),
+      keep_both: t("onboarding.resolvedKeepBoth"),
     };
     setConflictFeedback({
       kind: "success",
@@ -618,7 +634,11 @@ export function OnboardingWizard() {
     if (!res.ok || !res.data) {
       setCompleteFeedback({
         kind: "error",
-        text: res.error ?? "Could not finish onboarding.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("onboarding.completeFailed")),
       });
       return;
     }
@@ -634,7 +654,7 @@ export function OnboardingWizard() {
     );
     setCompleteFeedback({
       kind: "success",
-      text: `Onboarding completed. ${res.data.active_facts_count} atomic facts are ready for CV generation.`,
+      text: t("onboarding.completeSuccess", { count: res.data.active_facts_count }),
     });
   }
 
@@ -644,7 +664,7 @@ export function OnboardingWizard() {
 
     const trimmed = searchQuery.trim();
     if (!trimmed) {
-      setSearchError("Enter a search query in English or Portuguese.");
+      setSearchError(t("onboarding.searchEmptyError"));
       return;
     }
 
@@ -659,7 +679,12 @@ export function OnboardingWizard() {
     setSearchBusy(false);
 
     if (!res.ok || !res.data) {
-      setSearchError(res.error ?? "RAG search failed.");
+      setSearchError(
+        res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("onboarding.searchFailed")),
+      );
       return;
     }
 
@@ -679,23 +704,21 @@ export function OnboardingWizard() {
 
         {/* Wizard Header & Stepper */}
         <section
-          aria-label="Onboarding progress"
+          aria-label={t("onboarding.progressAria")}
           className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-medium text-white">Onboarding Wizard</h2>
-              <p className="mt-1 text-xs text-slate-400">
-                Build your local career memory in four steps with Agent 0.
-              </p>
+              <h2 className="text-lg font-medium text-white">{t("onboarding.title")}</h2>
+              <p className="mt-1 text-xs text-slate-400">{t("onboarding.subtitle")}</p>
             </div>
             <span className="rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200">
-              Step {step} of 4
+              {t("onboarding.stepOf", { step })}
             </span>
           </div>
 
           <nav
-            aria-label="Onboarding steps"
+            aria-label={t("onboarding.stepsAria")}
             className="mt-5 grid gap-2 sm:grid-cols-4"
           >
             {STEPS.map((item) => {
@@ -717,7 +740,7 @@ export function OnboardingWizard() {
                       : "border-slate-800 bg-slate-950/50 text-slate-300 hover:border-slate-700 hover:text-white"
                   }`}
                 >
-                  <span>{item.label}</span>
+                  <span>{t(item.labelKey)}</span>
                   {item.id === 4 && pendingConflictsCount > 0 && (
                     <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
                       {pendingConflictsCount}
@@ -741,30 +764,29 @@ export function OnboardingWizard() {
         {/* Step 1: LLM Check */}
         {step === 1 && (
           <section
-            aria-label="Step 1: LLM Check"
+            aria-label={t("onboarding.step1Title")}
             className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
               <div>
                 <h3 className="text-base font-medium text-white">
-                  Step 1: Verify LLM Provider
+                  {t("onboarding.step1Title")}
                 </h3>
                 <p className="mt-1 text-xs text-slate-400">
-                  Agent 0 needs an active cloud API key or a local Ollama route before
-                  extracting facts from your CV.
+                  {t("onboarding.step1Desc")}
                 </p>
               </div>
               {initialLoading ? (
                 <span className="rounded-full border border-slate-600 bg-slate-700/40 px-2.5 py-0.5 text-xs font-medium text-slate-300">
-                  Checking...
+                  {t("common.checking")}
                 </span>
               ) : status?.llm_ready ? (
                 <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-                  Ready
+                  {t("onboarding.badgeReady")}
                 </span>
               ) : (
                 <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-300">
-                  Action needed
+                  {t("onboarding.badgeActionNeeded")}
                 </span>
               )}
             </div>
@@ -774,37 +796,50 @@ export function OnboardingWizard() {
                 role="alert"
                 className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm text-amber-100"
               >
-                Your local vault is locked. Unlock it in{" "}
+                {t("onboarding.vaultLockedPrefix")}{" "}
                 <Link href="/settings" className="font-medium underline hover:text-white">
-                  LLM &amp; Vault Settings
+                  {t("onboarding.vaultLockedLink")}
                 </Link>{" "}
-                so Agent 0 can read your encrypted API keys.
+                {t("onboarding.vaultLockedSuffix")}
               </div>
             )}
 
             {status && (
               <dl className="mt-4 divide-y divide-slate-800/80 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <dt className="text-slate-400">Active Provider &amp; Model</dt>
+                  <dt className="text-slate-400">
+                    {t("onboarding.activeProviderModel")}
+                  </dt>
                   <dd className="font-mono text-xs text-slate-100">
                     {status.active_provider} / {status.active_model}
                   </dd>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <dt className="text-slate-400">Local Ollama Fallback</dt>
+                  <dt className="text-slate-400">
+                    {t("onboarding.localOllamaFallback")}
+                  </dt>
                   <dd className="text-xs text-slate-200">
                     {status.fallback_to_ollama_on_exhausted
-                      ? `Enabled (${status.ollama_fallback_model || "qwen3:14b"})`
-                      : "Disabled"}
+                      ? t("onboarding.ollamaFallbackEnabled", {
+                          model: status.ollama_fallback_model || "qwen3:14b",
+                        })
+                      : t("common.disabled")}
                   </dd>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <dt className="text-slate-400">Indexed RAG Memory</dt>
+                  <dt className="text-slate-400">{t("onboarding.indexedRagMemory")}</dt>
                   <dd className="text-xs text-slate-200">
-                    {status.active_facts_count} atomic fact
-                    {status.active_facts_count === 1 ? "" : "s"}
+                    {status.active_facts_count === 1
+                      ? t("onboarding.atomicFactCount", { count: 1 })
+                      : t("onboarding.atomicFactsCount", {
+                          count: status.active_facts_count,
+                        })}
                     {status.pending_conflicts_count > 0
-                      ? ` · ${status.pending_conflicts_count} pending conflict${status.pending_conflicts_count === 1 ? "" : "s"}`
+                      ? status.pending_conflicts_count === 1
+                        ? t("onboarding.pendingConflictSuffix", { count: 1 })
+                        : t("onboarding.pendingConflictsSuffix", {
+                            count: status.pending_conflicts_count,
+                          })
                       : ""}
                   </dd>
                 </div>
@@ -818,14 +853,14 @@ export function OnboardingWizard() {
                   onClick={() => setStep(2)}
                   className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30"
                 >
-                  Continue to Base CV &rarr;
+                  {t("onboarding.continueToBaseCv")} &rarr;
                 </button>
               ) : (
                 <Link
                   href="/settings"
                   className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30"
                 >
-                  Configure in LLM &amp; Vault &rarr;
+                  {t("onboarding.configureInLlmVault")} &rarr;
                 </Link>
               )}
 
@@ -834,7 +869,7 @@ export function OnboardingWizard() {
                   href="/settings"
                   className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
                 >
-                  LLM &amp; Vault Settings
+                  {t("onboarding.vaultLockedLink")}
                 </Link>
               )}
 
@@ -844,7 +879,7 @@ export function OnboardingWizard() {
                 disabled={initialLoading}
                 className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:opacity-50"
               >
-                {initialLoading ? "Checking..." : "Re-check Status"}
+                {initialLoading ? t("common.checking") : t("onboarding.recheckStatus")}
               </button>
             </div>
           </section>
@@ -853,18 +888,14 @@ export function OnboardingWizard() {
         {/* Step 2: Base CV Upload & Extracted Facts */}
         {step === 2 && (
           <section
-            aria-label="Step 2: Base CV Upload"
+            aria-label={t("onboarding.step2Title")}
             className="space-y-6 rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
           >
             <div className="border-b border-slate-800 pb-4">
               <h3 className="text-base font-medium text-white">
-                Step 2: Upload Base CV
+                {t("onboarding.step2Title")}
               </h3>
-              <p className="mt-1 text-xs text-slate-400">
-                Upload your resume in PDF, DOCX, Markdown, or plain text (max 10 MB).
-                Agent 0 extracts atomic career facts and indexes them locally in PostgreSQL
-                pgvector.
-              </p>
+              <p className="mt-1 text-xs text-slate-400">{t("onboarding.step2Desc")}</p>
             </div>
 
             <FeedbackBanner feedback={uploadFeedback} />
@@ -876,9 +907,7 @@ export function OnboardingWizard() {
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100"
               >
                 <span>
-                  {uploadConflictsCount} conflicting fact
-                  {uploadConflictsCount === 1 ? " was" : "s were"} detected against your
-                  existing memory.
+                  {t("onboarding.conflictsDetected", { count: uploadConflictsCount })}
                 </span>
                 <button
                   type="button"
@@ -888,7 +917,7 @@ export function OnboardingWizard() {
                   }}
                   className="rounded-md border border-amber-500/40 bg-amber-500/20 px-3 py-1 text-xs font-medium text-amber-100 hover:bg-amber-500/30"
                 >
-                  Review Conflicts
+                  {t("onboarding.reviewConflicts")}
                 </button>
               </div>
             )}
@@ -902,7 +931,7 @@ export function OnboardingWizard() {
                   htmlFor="base-cv-file"
                   className="block text-xs font-medium text-slate-300"
                 >
-                  Base CV File (.pdf, .docx, .md, .txt &mdash; max 10 MB)
+                  {t("onboarding.baseCvFileLabel")}
                 </label>
                 <input
                   ref={fileInputRef}
@@ -915,8 +944,9 @@ export function OnboardingWizard() {
                 />
                 {selectedFile && (
                   <p className="mt-1.5 text-xs text-slate-400">
-                    Selected: <span className="text-slate-200">{selectedFile.name}</span>{" "}
-                    ({formatFileSize(selectedFile.size)})
+                    {t("onboarding.selectedFile")}{" "}
+                    <span className="text-slate-200">{selectedFile.name}</span> (
+                    {formatFileSize(selectedFile.size)})
                   </p>
                 )}
               </div>
@@ -927,7 +957,9 @@ export function OnboardingWizard() {
                   disabled={uploadBusy || !selectedFile}
                   className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {uploadBusy ? "Extracting facts with Agent 0..." : "Upload & Index CV"}
+                  {uploadBusy
+                    ? t("onboarding.extractingFacts")
+                    : t("onboarding.uploadAndIndex")}
                 </button>
                 {(status?.has_base_cv || status?.session) && (
                   <button
@@ -935,7 +967,7 @@ export function OnboardingWizard() {
                     onClick={() => setStep(3)}
                     className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
                   >
-                    Continue to Gap Interview &rarr;
+                    {t("onboarding.continueToInterview")} &rarr;
                   </button>
                 )}
               </div>
@@ -945,29 +977,37 @@ export function OnboardingWizard() {
             {status?.active_cv && (
               <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4">
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                  Active Base CV
+                  {t("onboarding.activeBaseCv")}
                 </h4>
                 <div className="mt-2 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <div className="text-xs text-slate-400">Filename</div>
+                    <div className="text-xs text-slate-400">
+                      {t("onboarding.filename")}
+                    </div>
                     <div className="mt-0.5 truncate font-medium text-slate-100">
                       {status.active_cv.filename}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-slate-400">Detected Language</div>
+                    <div className="text-xs text-slate-400">
+                      {t("onboarding.detectedLanguage")}
+                    </div>
                     <div className="mt-0.5 font-mono text-xs uppercase text-slate-200">
                       {status.active_cv.detected_language}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-slate-400">File Size</div>
+                    <div className="text-xs text-slate-400">
+                      {t("onboarding.fileSize")}
+                    </div>
                     <div className="mt-0.5 text-slate-200">
                       {formatFileSize(status.active_cv.file_size_bytes)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-slate-400">Uploaded At</div>
+                    <div className="text-xs text-slate-400">
+                      {t("onboarding.uploadedAt")}
+                    </div>
                     <div className="mt-0.5 font-mono text-xs text-slate-200">
                       {formatLocalTimestamp(status.active_cv.created_at) ?? "—"}
                     </div>
@@ -980,13 +1020,13 @@ export function OnboardingWizard() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-medium text-slate-200">
-                  Extracted Atomic Facts ({facts.length})
+                  {t("onboarding.extractedFactsTitle", { count: facts.length })}
                 </h4>
               </div>
 
               {facts.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-slate-800 px-4 py-6 text-center text-sm text-slate-400">
-                  No career facts indexed yet. Upload your base CV above to extract facts.
+                  {t("onboarding.noFactsYet")}
                 </p>
               ) : (
                 <ul className="space-y-2">
@@ -1002,7 +1042,7 @@ export function OnboardingWizard() {
                         <p className="text-sm text-slate-100">{fact.content}</p>
                         {fact.context_note && (
                           <p className="text-xs text-slate-400">
-                            Note: {fact.context_note}
+                            {t("onboarding.notePrefix")} {fact.context_note}
                           </p>
                         )}
                       </div>
@@ -1020,22 +1060,22 @@ export function OnboardingWizard() {
         {/* Step 3: Agent 0 Gap Interview */}
         {step === 3 && (
           <section
-            aria-label="Step 3: Agent 0 Gap Interview"
+            aria-label={t("onboarding.step3Title")}
             className="space-y-6 rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
               <div>
                 <h3 className="text-base font-medium text-white">
-                  Step 3: Agent 0 Gap Interview
+                  {t("onboarding.step3Title")}
                 </h3>
-                <p className="mt-1 text-xs text-slate-400">
-                  Fill in missing metrics, scope, or technical details so future tailored
-                  CVs stay accurate.
-                </p>
+                <p className="mt-1 text-xs text-slate-400">{t("onboarding.step3Desc")}</p>
               </div>
               {questions.length > 0 && (
                 <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs text-slate-200">
-                  {answeredOrSkippedCount} / {questions.length} completed
+                  {t("onboarding.completedProgress", {
+                    done: answeredOrSkippedCount,
+                    total: questions.length,
+                  })}
                 </span>
               )}
             </div>
@@ -1048,7 +1088,9 @@ export function OnboardingWizard() {
                 {lastAnswerResult.addedFacts.length > 0 && (
                   <div className="space-y-1.5">
                     <p className="text-xs font-medium text-emerald-300">
-                      Newly extracted facts ({lastAnswerResult.addedFacts.length}):
+                      {t("onboarding.newlyExtractedFacts", {
+                        count: lastAnswerResult.addedFacts.length,
+                      })}
                     </p>
                     <ul className="space-y-1 text-xs text-slate-200">
                       {lastAnswerResult.addedFacts.map((fact) => (
@@ -1065,8 +1107,9 @@ export function OnboardingWizard() {
                 {lastAnswerResult.newConflictsCount > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
                     <span>
-                      {lastAnswerResult.newConflictsCount} new conflict
-                      {lastAnswerResult.newConflictsCount === 1 ? "" : "s"} detected.
+                      {t("onboarding.newConflictsDetected", {
+                        count: lastAnswerResult.newConflictsCount,
+                      })}
                     </span>
                     <button
                       type="button"
@@ -1076,7 +1119,7 @@ export function OnboardingWizard() {
                       }}
                       className="font-medium underline hover:text-white"
                     >
-                      Go to Conflict Resolution &rarr;
+                      {t("onboarding.goToConflicts")} &rarr;
                     </button>
                   </div>
                 )}
@@ -1085,17 +1128,14 @@ export function OnboardingWizard() {
 
             {!status?.session || questions.length === 0 ? (
               <div className="space-y-3 rounded-lg border border-dashed border-slate-800 p-6 text-center">
-                <p className="text-sm text-slate-300">
-                  No interview questions are active yet. Upload your base CV in Step 2 to
-                  start the Agent 0 interview.
-                </p>
+                <p className="text-sm text-slate-300">{t("onboarding.noQuestionsYet")}</p>
                 <div className="flex justify-center gap-3">
                   <button
                     type="button"
                     onClick={() => setStep(2)}
                     className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 hover:bg-sky-500/30"
                   >
-                    Go to Base CV Upload
+                    {t("onboarding.goToBaseCvUpload")}
                   </button>
                   <button
                     type="button"
@@ -1105,7 +1145,7 @@ export function OnboardingWizard() {
                     }}
                     className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700"
                   >
-                    Continue to Step 4 &rarr;
+                    {t("onboarding.continueToStep4")} &rarr;
                   </button>
                 </div>
               </div>
@@ -1133,8 +1173,12 @@ export function OnboardingWizard() {
                               : "border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700 hover:text-slate-200"
                         }`}
                       >
-                        Q{index + 1}
-                        {q.answered ? " (Answered)" : q.skipped ? " (Skipped)" : ""}
+                        {t("onboarding.qShort", { num: index + 1 })}
+                        {q.answered
+                          ? ` ${t("onboarding.answeredTag")}`
+                          : q.skipped
+                            ? ` ${t("onboarding.skippedTag")}`
+                            : ""}
                       </button>
                     );
                   })}
@@ -1145,7 +1189,10 @@ export function OnboardingWizard() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-medium text-slate-400">
-                          Question {activeQuestionIndex + 1} of {questions.length}
+                          {t("onboarding.questionOf", {
+                            current: activeQuestionIndex + 1,
+                            total: questions.length,
+                          })}
                         </span>
                         <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-200">
                           {formatCategory(currentQuestion.category)}
@@ -1153,12 +1200,12 @@ export function OnboardingWizard() {
                       </div>
                       {currentQuestion.answered && (
                         <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-                          Answered
+                          {t("onboarding.answered")}
                         </span>
                       )}
                       {currentQuestion.skipped && (
                         <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">
-                          Skipped
+                          {t("onboarding.skipped")}
                         </span>
                       )}
                     </div>
@@ -1167,7 +1214,7 @@ export function OnboardingWizard() {
                       {currentQuestion.question}
                     </p>
                     <p className="text-xs text-slate-400">
-                      Why Agent 0 asked: {currentQuestion.rationale}
+                      {t("onboarding.whyAgentAsked")} {currentQuestion.rationale}
                     </p>
 
                     <div>
@@ -1175,7 +1222,7 @@ export function OnboardingWizard() {
                         htmlFor="interview-answer"
                         className="block text-xs font-medium text-slate-300"
                       >
-                        Your Answer
+                        {t("onboarding.yourAnswer")}
                       </label>
                       <textarea
                         id="interview-answer"
@@ -1183,7 +1230,7 @@ export function OnboardingWizard() {
                         value={answerText}
                         onChange={(e) => setAnswerText(e.target.value)}
                         disabled={interviewBusy}
-                        placeholder="Share concrete numbers, tools, team size, or outcomes..."
+                        placeholder={t("onboarding.answerPlaceholder")}
                         className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none disabled:opacity-50"
                       />
                     </div>
@@ -1197,10 +1244,10 @@ export function OnboardingWizard() {
                           className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {interviewBusy
-                            ? "Saving..."
+                            ? t("common.saving")
                             : currentQuestion.answered
-                              ? "Update Answer"
-                              : "Save Answer"}
+                              ? t("onboarding.updateAnswer")
+                              : t("onboarding.saveAnswer")}
                         </button>
                         <button
                           type="button"
@@ -1208,7 +1255,7 @@ export function OnboardingWizard() {
                           onClick={() => void submitInterviewAnswer(true)}
                           className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          Skip Question
+                          {t("onboarding.skipQuestion")}
                         </button>
                       </div>
 
@@ -1220,7 +1267,7 @@ export function OnboardingWizard() {
                         }}
                         className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800 hover:text-white"
                       >
-                        Continue to Conflict Resolution &rarr;
+                        {t("onboarding.continueToConflicts")} &rarr;
                       </button>
                     </div>
                   </div>
@@ -1234,17 +1281,16 @@ export function OnboardingWizard() {
         {step === 4 && (
           <div className="space-y-6">
             <section
-              aria-label="Step 4: Conflict Resolution and Ready"
+              aria-label={t("onboarding.step4Title")}
               className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
             >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
                 <div>
                   <h3 className="text-base font-medium text-white">
-                    Step 4: Conflict Resolution &amp; Ready
+                    {t("onboarding.step4Title")}
                   </h3>
                   <p className="mt-1 text-xs text-slate-400">
-                    Resolve any conflicting facts detected by Agent 0, then finish
-                    onboarding.
+                    {t("onboarding.step4Desc")}
                   </p>
                 </div>
                 <button
@@ -1253,7 +1299,9 @@ export function OnboardingWizard() {
                   disabled={conflictsLoading}
                   className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:opacity-50"
                 >
-                  {conflictsLoading ? "Refreshing..." : "Refresh Conflicts"}
+                  {conflictsLoading
+                    ? t("common.refreshing")
+                    : t("onboarding.refreshConflicts")}
                 </button>
               </div>
 
@@ -1272,21 +1320,26 @@ export function OnboardingWizard() {
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <div className="flex items-center gap-2">
                             <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 font-medium text-amber-200">
-                              {formatSimilarity(conflict.similarity_score)} similarity
+                              {t("onboarding.similarity", {
+                                pct: formatSimilarity(conflict.similarity_score),
+                              })}
                             </span>
                             <span className="text-slate-400">
-                              Detected{" "}
-                              {formatLocalTimestamp(conflict.created_at) ?? "recently"}
+                              {t("onboarding.detected", {
+                                ts:
+                                  formatLocalTimestamp(conflict.created_at) ??
+                                  t("onboarding.recently"),
+                              })}
                             </span>
                           </div>
                           <span className="font-mono text-[11px] text-slate-500">
-                            Source: {conflict.candidate_source}
+                            {t("onboarding.source", { source: conflict.candidate_source })}
                           </span>
                         </div>
 
                         <p className="rounded-md border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-300">
                           <span className="font-medium text-slate-200">
-                            Agent 0 note:
+                            {t("onboarding.agent0Note")}
                           </span>{" "}
                           {conflict.reason}
                         </p>
@@ -1295,7 +1348,7 @@ export function OnboardingWizard() {
                           <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3.5">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                                Existing Fact
+                                {t("onboarding.existingFact")}
                               </span>
                               <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
                                 {formatCategory(conflict.existing_fact.category)}
@@ -1306,7 +1359,8 @@ export function OnboardingWizard() {
                             </p>
                             {conflict.existing_fact.context_note && (
                               <p className="mt-1.5 text-xs text-slate-400">
-                                Note: {conflict.existing_fact.context_note}
+                                {t("onboarding.notePrefix")}{" "}
+                                {conflict.existing_fact.context_note}
                               </p>
                             )}
                           </div>
@@ -1314,7 +1368,7 @@ export function OnboardingWizard() {
                           <div className="rounded-lg border border-sky-500/30 bg-sky-500/5 p-3.5">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-semibold uppercase tracking-wide text-sky-300">
-                                New Candidate Fact
+                                {t("onboarding.newCandidateFact")}
                               </span>
                               <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] text-sky-200">
                                 {formatCategory(conflict.candidate_category)}
@@ -1331,7 +1385,7 @@ export function OnboardingWizard() {
                             htmlFor={`context-note-${conflict.id}`}
                             className="block text-xs font-medium text-slate-300"
                           >
-                            Optional Context Note (for Keep Both)
+                            {t("onboarding.contextNoteLabel")}
                           </label>
                           <input
                             id={`context-note-${conflict.id}`}
@@ -1344,7 +1398,7 @@ export function OnboardingWizard() {
                                 [conflict.id]: e.target.value,
                               }))
                             }
-                            placeholder='e.g. "2022 role vs 2024 role"'
+                            placeholder={t("onboarding.contextNotePlaceholder")}
                             disabled={isBusy}
                             className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none disabled:opacity-50"
                           />
@@ -1359,7 +1413,7 @@ export function OnboardingWizard() {
                             }
                             className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-slate-700 disabled:opacity-50"
                           >
-                            Keep Existing
+                            {t("onboarding.keepExisting")}
                           </button>
                           <button
                             type="button"
@@ -1369,7 +1423,7 @@ export function OnboardingWizard() {
                             }
                             className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-3.5 py-1.5 text-xs font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:opacity-50"
                           >
-                            Replace with New
+                            {t("onboarding.replaceWithNew")}
                           </button>
                           <button
                             type="button"
@@ -1379,7 +1433,7 @@ export function OnboardingWizard() {
                             }
                             className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-medium text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
                           >
-                            Keep Both
+                            {t("onboarding.keepBoth")}
                           </button>
                         </div>
                       </article>
@@ -1391,19 +1445,20 @@ export function OnboardingWizard() {
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <h4 className="text-sm font-medium text-emerald-100">
-                        RAG Memory Ready &mdash; {activeFactsCount} atomic fact
-                        {activeFactsCount === 1 ? "" : "s"} indexed
+                        {t("onboarding.ragMemoryReady", { count: activeFactsCount })}
                       </h4>
                       {status?.session?.status === "completed" && (
                         <span className="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 text-[11px] font-medium text-emerald-200">
-                          Completed
+                          {t("onboarding.completedBadge")}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-emerald-200/80">
                       {status?.session?.status === "completed" && status.session.updated_at
-                        ? `Completed at ${formatLocalTimestamp(status.session.updated_at) ?? "—"}.`
-                        : "Zero pending conflicts remain."}
+                        ? t("onboarding.completedAt", {
+                            ts: formatLocalTimestamp(status.session.updated_at) ?? "—",
+                          })
+                        : t("onboarding.zeroConflicts")}
                     </p>
                   </div>
 
@@ -1414,7 +1469,9 @@ export function OnboardingWizard() {
                       onClick={() => void handleCompleteOnboarding()}
                       className="rounded-lg border border-emerald-400/50 bg-emerald-500/25 px-4 py-2 text-sm font-medium text-emerald-50 transition hover:bg-emerald-500/35 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {completeBusy ? "Finishing..." : "Finish Onboarding"}
+                      {completeBusy
+                        ? t("onboarding.finishing")
+                        : t("onboarding.finishOnboarding")}
                     </button>
                   )}
                 </div>
@@ -1423,16 +1480,15 @@ export function OnboardingWizard() {
 
             {/* Cross-Lingual RAG Search Preview */}
             <section
-              aria-label="Cross-Lingual RAG Search"
+              aria-label={t("onboarding.searchTitle")}
               className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
             >
               <div className="border-b border-slate-800 pb-4">
                 <h3 className="text-base font-medium text-white">
-                  Cross-Lingual RAG Search Preview
+                  {t("onboarding.searchTitle")}
                 </h3>
                 <p className="mt-1 text-xs text-slate-400">
-                  Test semantic retrieval across English and Portuguese queries against
-                  your indexed career facts.
+                  {t("onboarding.searchDesc")}
                 </p>
               </div>
 
@@ -1442,14 +1498,14 @@ export function OnboardingWizard() {
                     htmlFor="rag-search-query"
                     className="block text-xs font-medium text-slate-300"
                   >
-                    Search Query (EN or PT)
+                    {t("onboarding.searchQueryLabel")}
                   </label>
                   <input
                     id="rag-search-query"
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder='e.g. "Python backend leadership" or "liderança técnica em Python"'
+                    placeholder={t("onboarding.searchQueryPlaceholder")}
                     className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
@@ -1459,7 +1515,7 @@ export function OnboardingWizard() {
                     htmlFor="rag-search-limit"
                     className="block text-xs font-medium text-slate-300"
                   >
-                    Top K
+                    {t("onboarding.topK")}
                   </label>
                   <select
                     id="rag-search-limit"
@@ -1478,7 +1534,7 @@ export function OnboardingWizard() {
                   disabled={searchBusy}
                   className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {searchBusy ? "Searching..." : "Search Memory"}
+                  {searchBusy ? t("common.searching") : t("onboarding.searchMemory")}
                 </button>
               </form>
 
@@ -1495,8 +1551,7 @@ export function OnboardingWizard() {
                 <div className="space-y-2">
                   {searchResults.length === 0 ? (
                     <p className="rounded-lg border border-dashed border-slate-800 px-4 py-5 text-center text-sm text-slate-400">
-                      No matching facts found. Upload a CV or answer interview questions
-                      first.
+                      {t("onboarding.noSearchMatches")}
                     </p>
                   ) : (
                     <ul className="space-y-2">
@@ -1515,13 +1570,15 @@ export function OnboardingWizard() {
                               </span>
                             </div>
                             <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
-                              {formatSimilarity(item.similarity_score)} match
+                              {t("onboarding.matchBadge", {
+                                pct: formatSimilarity(item.similarity_score),
+                              })}
                             </span>
                           </div>
                           <p className="mt-2 text-sm text-slate-100">{item.content}</p>
                           {item.context_note && (
                             <p className="mt-1 text-xs text-slate-400">
-                              Note: {item.context_note}
+                              {t("onboarding.notePrefix")} {item.context_note}
                             </p>
                           )}
                         </li>
@@ -1536,7 +1593,7 @@ export function OnboardingWizard() {
       </div>
 
       <footer className="mt-10 border-t border-slate-800/80 pt-5 text-xs text-slate-500">
-        Local-first privacy: resumes, RAG memory, and API keys stay on your machine.
+        {t("common.footerPrivacy")}
       </footer>
     </main>
   );

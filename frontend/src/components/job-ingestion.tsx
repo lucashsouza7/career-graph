@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { TailorPanel } from "@/components/tailor-panel";
 import { TopNav } from "@/components/top-nav";
 import { formatLocalTimestamp } from "@/lib/format";
+import { type TranslationKey, useI18n } from "@/lib/i18n";
 
 interface AtsRules {
   display_name: string;
@@ -60,28 +61,22 @@ const ATS_PLATFORM_LABELS: Record<string, string> = {
   icims: "iCIMS",
   indeed: "Indeed",
   glassdoor: "Glassdoor",
-  generic: "Generic ATS",
 };
 
-const LAYER_LABELS: Record<string, string> = {
-  layer1_api: "Layer 1: Public API",
-  layer1_html: "Layer 1: Static HTML",
-  layer2_playwright: "Layer 2: Headless Browser",
-  browser_extension: "Browser Extension",
-  manual_paste: "Manual Paste",
-  blocked: "Paused (Manual Paste Needed)",
+const LAYER_KEYS: Record<string, TranslationKey> = {
+  layer1_api: "jobs.layer.layer1_api",
+  layer1_html: "jobs.layer.layer1_html",
+  layer2_playwright: "jobs.layer.layer2_playwright",
+  browser_extension: "jobs.layer.browser_extension",
+  manual_paste: "jobs.layer.manual_paste",
+  blocked: "jobs.layer.blocked",
 };
 
-function getAtsLabel(platform: string, rules?: AtsRules | null): string {
-  if (rules?.display_name) {
-    return rules.display_name;
-  }
-  return ATS_PLATFORM_LABELS[platform] ?? platform;
-}
-
-function getLayerLabel(layer: string): string {
-  return LAYER_LABELS[layer] ?? layer;
-}
+const STATUS_KEYS: Record<string, TranslationKey> = {
+  ingested: "jobs.status.ingested",
+  needs_manual_paste: "jobs.status.needs_manual_paste",
+  failed: "jobs.status.failed",
+};
 
 function getSafeExternalUrl(url: string | null | undefined): string | null {
   if (!url) {
@@ -173,22 +168,19 @@ async function apiJson<T>(
       ok: false,
       status: 0,
       data: null,
-      error: "Could not reach the backend API. Check that the backend container is running.",
+      error: null,
     };
   }
 }
 
 function StatusBadge({ status }: { status: string }) {
+  const { t } = useI18n();
   const styles: Record<string, string> = {
     ingested: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
     needs_manual_paste: "border-amber-500/40 bg-amber-500/15 text-amber-300",
     failed: "border-rose-500/40 bg-rose-500/15 text-rose-300",
   };
-  const labels: Record<string, string> = {
-    ingested: "Ingested",
-    needs_manual_paste: "Needs Paste",
-    failed: "Failed",
-  };
+  const labelKey = STATUS_KEYS[status];
 
   return (
     <span
@@ -196,12 +188,15 @@ function StatusBadge({ status }: { status: string }) {
         styles[status] ?? "border-slate-700 bg-slate-800 text-slate-300"
       }`}
     >
-      {labels[status] ?? status}
+      {labelKey ? t(labelKey) : status}
     </span>
   );
 }
 
 export function JobIngestion() {
+  const { locale, t } = useI18n();
+  const numberLocale = locale === "pt-BR" ? "pt-BR" : "en-US";
+
   // Ingestion form state
   const [manualMode, setManualMode] = useState(false);
   const [jobUrl, setJobUrl] = useState("");
@@ -230,6 +225,21 @@ export function JobIngestion() {
   const [jobsError, setJobsError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  function getAtsLabel(platform: string, rules?: AtsRules | null): string {
+    if (rules?.display_name) {
+      return rules.display_name;
+    }
+    if (platform === "generic") {
+      return t("common.ats.generic");
+    }
+    return ATS_PLATFORM_LABELS[platform] ?? platform;
+  }
+
+  function getLayerLabel(layer: string): string {
+    const key = LAYER_KEYS[layer];
+    return key ? t(key) : layer;
+  }
+
   const loadJobs = useCallback(async () => {
     setJobsLoading(true);
     setJobsError(null);
@@ -237,12 +247,15 @@ export function JobIngestion() {
     setJobsLoading(false);
 
     if (!res.ok || !res.data) {
-      setJobsError(res.error ?? "Could not load recent jobs.");
+      setJobsError(
+        res.error ??
+          (res.status === 0 ? t("common.backendUnreachable") : t("jobs.loadJobsError")),
+      );
       return;
     }
 
     setJobs(res.data.jobs);
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void loadJobs();
@@ -319,14 +332,16 @@ export function JobIngestion() {
       if (trimmedText.length < MIN_MANUAL_TEXT_CHARS) {
         setIngestFeedback({
           kind: "error",
-          text: `Paste at least ${MIN_MANUAL_TEXT_CHARS} characters of the job description.`,
+          text: t("jobs.minCharsError", { min: MIN_MANUAL_TEXT_CHARS }),
         });
         return;
       }
       if (trimmedText.length > MAX_MANUAL_TEXT_CHARS) {
         setIngestFeedback({
           kind: "error",
-          text: `Job description exceeds the ${MAX_MANUAL_TEXT_CHARS.toLocaleString("en-US")} character limit.`,
+          text: t("jobs.maxCharsError", {
+            max: MAX_MANUAL_TEXT_CHARS.toLocaleString(numberLocale),
+          }),
         });
         return;
       }
@@ -347,7 +362,11 @@ export function JobIngestion() {
       if (!res.ok || !res.data) {
         setIngestFeedback({
           kind: "error",
-          text: res.error ?? "Could not save the pasted job description.",
+          text:
+            res.error ??
+            (res.status === 0
+              ? t("common.backendUnreachable")
+              : t("jobs.saveManualError")),
         });
         return;
       }
@@ -361,23 +380,22 @@ export function JobIngestion() {
       setDirectManualText("");
       setIngestFeedback({
         kind: "success",
-        text: "Saved job description and detected target CV language.",
+        text: t("jobs.saveManualSuccess"),
       });
       return;
     }
 
     const trimmedUrl = jobUrl.trim();
     if (!trimmedUrl) {
-      setIngestFeedback({
-        kind: "error",
-        text: "Enter a public job URL before clicking Ingest Job.",
-      });
+      setIngestFeedback({ kind: "error", text: t("jobs.enterUrlError") });
       return;
     }
     if (trimmedUrl.length > MAX_URL_CHARS) {
       setIngestFeedback({
         kind: "error",
-        text: `URL exceeds the ${MAX_URL_CHARS.toLocaleString("en-US")} character limit.`,
+        text: t("jobs.maxUrlError", {
+          max: MAX_URL_CHARS.toLocaleString(numberLocale),
+        }),
       });
       return;
     }
@@ -398,7 +416,9 @@ export function JobIngestion() {
     if (!res.ok || !res.data) {
       setIngestFeedback({
         kind: "error",
-        text: res.error ?? "Could not ingest this job URL.",
+        text:
+          res.error ??
+          (res.status === 0 ? t("common.backendUnreachable") : t("jobs.ingestError")),
       });
       return;
     }
@@ -408,18 +428,15 @@ export function JobIngestion() {
     upsertJobSummary(res.data);
 
     if (res.data.status === "needs_manual_paste") {
-      setIngestFeedback({
-        kind: "error",
-        text: "Automated reading paused because this site requires login or anti-bot verification. Paste the job text below to continue.",
-      });
+      setIngestFeedback({ kind: "error", text: t("jobs.blockedNotice") });
     } else {
       setJobUrl("");
       setIngestFeedback({
         kind: "success",
-        text: `Ingested job via ${getLayerLabel(res.data.ingestion_layer)} (${getAtsLabel(
-          res.data.ats_platform,
-          res.data.ats_rules,
-        )}).`,
+        text: t("jobs.ingestedVia", {
+          layer: getLayerLabel(res.data.ingestion_layer),
+          ats: getAtsLabel(res.data.ats_platform, res.data.ats_rules),
+        }),
       });
     }
   }
@@ -435,14 +452,16 @@ export function JobIngestion() {
     if (trimmedText.length < MIN_MANUAL_TEXT_CHARS) {
       setFallbackFeedback({
         kind: "error",
-        text: `Paste at least ${MIN_MANUAL_TEXT_CHARS} characters of the job description.`,
+        text: t("jobs.minCharsError", { min: MIN_MANUAL_TEXT_CHARS }),
       });
       return;
     }
     if (trimmedText.length > MAX_MANUAL_TEXT_CHARS) {
       setFallbackFeedback({
         kind: "error",
-        text: `Job description exceeds the ${MAX_MANUAL_TEXT_CHARS.toLocaleString("en-US")} character limit.`,
+        text: t("jobs.maxCharsError", {
+          max: MAX_MANUAL_TEXT_CHARS.toLocaleString(numberLocale),
+        }),
       });
       return;
     }
@@ -465,7 +484,11 @@ export function JobIngestion() {
     if (!res.ok || !res.data) {
       setFallbackFeedback({
         kind: "error",
-        text: res.error ?? "Could not save the manual job description.",
+        text:
+          res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("jobs.saveFallbackError")),
       });
       return;
     }
@@ -473,10 +496,7 @@ export function JobIngestion() {
     setActiveJob(res.data);
     upsertJobSummary(res.data);
     setFallbackText("");
-    setIngestFeedback({
-      kind: "success",
-      text: "Saved manual job description and updated language detection.",
-    });
+    setIngestFeedback({ kind: "success", text: t("jobs.saveFallbackSuccess") });
   }
 
   async function handleInspectJob(jobId: string) {
@@ -486,7 +506,12 @@ export function JobIngestion() {
     setInspectBusyId(null);
 
     if (!res.ok || !res.data) {
-      setJobsError(res.error ?? "Could not load job details.");
+      setJobsError(
+        res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("jobs.loadJobDetailError")),
+      );
       return;
     }
 
@@ -503,7 +528,12 @@ export function JobIngestion() {
     setDeletingId(null);
 
     if (!res.ok) {
-      setJobsError(res.error ?? "Could not delete job posting.");
+      setJobsError(
+        res.error ??
+          (res.status === 0
+            ? t("common.backendUnreachable")
+            : t("jobs.deleteJobError")),
+      );
       return;
     }
 
@@ -529,18 +559,13 @@ export function JobIngestion() {
 
         {/* Ingestion Form Card */}
         <section
-          aria-label="Job URL Ingestion"
+          aria-label={t("jobs.formAria")}
           className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
         >
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
-              <h2 className="text-lg font-medium text-white">
-                Job Ingestion &amp; ATS Inspector
-              </h2>
-              <p className="mt-1 text-sm text-slate-400">
-                Paste any public job URL—or paste the text directly—to extract clean
-                requirements, detect ATS formatting rules, and lock the target CV language.
-              </p>
+              <h2 className="text-lg font-medium text-white">{t("jobs.title")}</h2>
+              <p className="mt-1 text-sm text-slate-400">{t("jobs.subtitle")}</p>
             </div>
             <button
               type="button"
@@ -550,9 +575,7 @@ export function JobIngestion() {
               }}
               className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
             >
-              {manualMode
-                ? "Use a public job URL instead"
-                : "Paste job text directly instead"}
+              {manualMode ? t("jobs.useUrlInstead") : t("jobs.pasteTextInstead")}
             </button>
           </div>
 
@@ -563,7 +586,7 @@ export function JobIngestion() {
                   htmlFor="job-url-input"
                   className="block text-xs font-medium text-slate-300"
                 >
-                  Public Job URL
+                  {t("jobs.publicUrlLabel")}
                 </label>
                 <div className="mt-1.5 flex flex-col gap-2.5 sm:flex-row">
                   <input
@@ -580,13 +603,10 @@ export function JobIngestion() {
                     disabled={ingestBusy}
                     className="shrink-0 rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {ingestBusy ? "Ingesting..." : "Ingest Job"}
+                    {ingestBusy ? t("jobs.ingestingBtn") : t("jobs.ingestBtn")}
                   </button>
                 </div>
-                <p className="mt-2 text-xs text-slate-500">
-                  Tries public ATS APIs and static HTML first, falls back to headless
-                  Chromium for SPAs, and pauses cleanly if a login wall or CAPTCHA appears.
-                </p>
+                <p className="mt-2 text-xs text-slate-500">{t("jobs.urlHelper")}</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -596,14 +616,14 @@ export function JobIngestion() {
                       htmlFor="direct-title"
                       className="block text-xs font-medium text-slate-300"
                     >
-                      Job Title (optional)
+                      {t("jobs.jobTitleOptional")}
                     </label>
                     <input
                       id="direct-title"
                       type="text"
                       value={directTitle}
                       onChange={(event) => setDirectTitle(event.target.value)}
-                      placeholder="Senior Backend Engineer"
+                      placeholder={t("jobs.placeholderTitle")}
                       disabled={ingestBusy}
                       className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none disabled:opacity-60"
                     />
@@ -613,14 +633,14 @@ export function JobIngestion() {
                       htmlFor="direct-company"
                       className="block text-xs font-medium text-slate-300"
                     >
-                      Company (optional)
+                      {t("jobs.companyOptional")}
                     </label>
                     <input
                       id="direct-company"
                       type="text"
                       value={directCompany}
                       onChange={(event) => setDirectCompany(event.target.value)}
-                      placeholder="Acme Corp"
+                      placeholder={t("jobs.placeholderCompany")}
                       disabled={ingestBusy}
                       className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none disabled:opacity-60"
                     />
@@ -630,14 +650,14 @@ export function JobIngestion() {
                       htmlFor="direct-location"
                       className="block text-xs font-medium text-slate-300"
                     >
-                      Location (optional)
+                      {t("jobs.locationOptional")}
                     </label>
                     <input
                       id="direct-location"
                       type="text"
                       value={directLocation}
                       onChange={(event) => setDirectLocation(event.target.value)}
-                      placeholder="Remote"
+                      placeholder={t("jobs.placeholderLocation")}
                       disabled={ingestBusy}
                       className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none disabled:opacity-60"
                     />
@@ -649,14 +669,14 @@ export function JobIngestion() {
                     htmlFor="direct-manual-text"
                     className="block text-xs font-medium text-slate-300"
                   >
-                    Job Description Text
+                    {t("jobs.jobDescLabel")}
                   </label>
                   <textarea
                     id="direct-manual-text"
                     rows={6}
                     value={directManualText}
                     onChange={(event) => setDirectManualText(event.target.value)}
-                    placeholder="Paste the full job description here (minimum 40 characters)..."
+                    placeholder={t("jobs.jobDescPlaceholder")}
                     disabled={ingestBusy}
                     className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none disabled:opacity-60"
                   />
@@ -664,15 +684,17 @@ export function JobIngestion() {
 
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-xs text-slate-500">
-                    {directManualText.trim().length.toLocaleString("en-US")} /{" "}
-                    {MAX_MANUAL_TEXT_CHARS.toLocaleString("en-US")} characters
+                    {t("jobs.charsProgress", {
+                      current: directManualText.trim().length.toLocaleString(numberLocale),
+                      max: MAX_MANUAL_TEXT_CHARS.toLocaleString(numberLocale),
+                    })}
                   </span>
                   <button
                     type="submit"
                     disabled={ingestBusy}
                     className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-4 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {ingestBusy ? "Saving..." : "Save Job Text"}
+                    {ingestBusy ? t("common.saving") : t("jobs.saveJobText")}
                   </button>
                 </div>
               </div>
@@ -696,24 +718,23 @@ export function JobIngestion() {
         {/* Ethical Fallback Card */}
         {activeJob && activeJob.status === "needs_manual_paste" && (
           <section
-            aria-label="Manual Paste Fallback"
+            aria-label={t("jobs.fallbackAria")}
             className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-6 shadow-sm"
           >
             <div className="space-y-2 border-b border-amber-500/20 pb-4">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-medium text-amber-100">
-                  Automated Reading Paused — Manual Paste Needed
+                  {t("jobs.fallbackTitle")}
                 </h3>
                 <StatusBadge status={activeJob.status} />
               </div>
               <p className="text-sm text-amber-100/90">
-                {activeJob.block_reason ||
-                  "This site requires login or anti-bot verification."}
+                {activeJob.block_reason || t("jobs.fallbackDefaultReason")}
               </p>
               <p className="text-xs text-amber-200/80">
-                CareerGraph never automates portal logins or bypasses CAPTCHAs. Copy the
-                job description in your browser and paste it below to keep the detected ATS
-                profile ({getAtsLabel(activeJob.ats_platform, activeJob.ats_rules)}).
+                {t("jobs.fallbackExplanation", {
+                  ats: getAtsLabel(activeJob.ats_platform, activeJob.ats_rules),
+                })}
               </p>
             </div>
 
@@ -724,14 +745,14 @@ export function JobIngestion() {
                     htmlFor="fallback-title"
                     className="block text-xs font-medium text-amber-100"
                   >
-                    Job Title (optional)
+                    {t("jobs.jobTitleOptional")}
                   </label>
                   <input
                     id="fallback-title"
                     type="text"
                     value={fallbackTitle}
                     onChange={(event) => setFallbackTitle(event.target.value)}
-                    placeholder="Senior Software Engineer"
+                    placeholder={t("jobs.placeholderFallbackTitle")}
                     disabled={fallbackBusy}
                     className="mt-1 w-full rounded-lg border border-amber-500/30 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none disabled:opacity-60"
                   />
@@ -741,14 +762,14 @@ export function JobIngestion() {
                     htmlFor="fallback-company"
                     className="block text-xs font-medium text-amber-100"
                   >
-                    Company (optional)
+                    {t("jobs.companyOptional")}
                   </label>
                   <input
                     id="fallback-company"
                     type="text"
                     value={fallbackCompany}
                     onChange={(event) => setFallbackCompany(event.target.value)}
-                    placeholder="Company name"
+                    placeholder={t("jobs.placeholderFallbackCompany")}
                     disabled={fallbackBusy}
                     className="mt-1 w-full rounded-lg border border-amber-500/30 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none disabled:opacity-60"
                   />
@@ -758,14 +779,14 @@ export function JobIngestion() {
                     htmlFor="fallback-location"
                     className="block text-xs font-medium text-amber-100"
                   >
-                    Location (optional)
+                    {t("jobs.locationOptional")}
                   </label>
                   <input
                     id="fallback-location"
                     type="text"
                     value={fallbackLocation}
                     onChange={(event) => setFallbackLocation(event.target.value)}
-                    placeholder="Remote / Hybrid"
+                    placeholder={t("jobs.placeholderFallbackLocation")}
                     disabled={fallbackBusy}
                     className="mt-1 w-full rounded-lg border border-amber-500/30 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none disabled:opacity-60"
                   />
@@ -777,14 +798,14 @@ export function JobIngestion() {
                   htmlFor="fallback-raw-text"
                   className="block text-xs font-medium text-amber-100"
                 >
-                  Pasted Job Description
+                  {t("jobs.pastedJobDescLabel")}
                 </label>
                 <textarea
                   id="fallback-raw-text"
                   rows={6}
                   value={fallbackText}
                   onChange={(event) => setFallbackText(event.target.value)}
-                  placeholder="Paste the full job description text here (minimum 40 characters)..."
+                  placeholder={t("jobs.jobDescPlaceholder")}
                   disabled={fallbackBusy}
                   className="mt-1 w-full rounded-lg border border-amber-500/30 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none disabled:opacity-60"
                 />
@@ -805,14 +826,16 @@ export function JobIngestion() {
 
               <div className="flex items-center justify-between gap-3">
                 <span className="text-xs text-amber-200/80">
-                  {fallbackText.trim().length.toLocaleString("en-US")} characters
+                  {t("jobs.charsCount", {
+                    count: fallbackText.trim().length.toLocaleString(numberLocale),
+                  })}
                 </span>
                 <button
                   type="submit"
                   disabled={fallbackBusy}
                   className="rounded-lg border border-amber-400/50 bg-amber-500/20 px-4 py-2 text-sm font-medium text-amber-100 transition hover:bg-amber-500/30 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {fallbackBusy ? "Saving..." : "Save Manual Job Description"}
+                  {fallbackBusy ? t("common.saving") : t("jobs.saveFallbackBtn")}
                 </button>
               </div>
             </form>
@@ -822,24 +845,24 @@ export function JobIngestion() {
         {/* Active Job Result Card */}
         {activeJob && (
           <section
-            aria-label="Active Job Details"
+            aria-label={t("jobs.activeJobAria")}
             className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
           >
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-lg font-medium text-white">
-                    {activeJob.title || "Untitled Job Posting"}
+                    {activeJob.title || t("jobs.untitledJob")}
                   </h3>
                   <StatusBadge status={activeJob.status} />
                 </div>
                 <p className="text-sm text-slate-300">
                   {[activeJob.company, activeJob.location].filter(Boolean).join(" • ") ||
-                    "Company and location not specified"}
+                    t("jobs.companyLocationUnspecified")}
                 </p>
                 {safeResolvedUrl && (
                   <p className="text-xs text-slate-400">
-                    Resolved URL:{" "}
+                    {t("jobs.resolvedUrl")}{" "}
                     <a
                       href={safeResolvedUrl}
                       target="_blank"
@@ -853,7 +876,7 @@ export function JobIngestion() {
               </div>
 
               <span className="text-xs text-slate-400">
-                Ingested:{" "}
+                {t("jobs.ingestedAt")}{" "}
                 <code className="text-slate-300">
                   {formatLocalTimestamp(activeJob.created_at) ?? "—"}
                 </code>
@@ -863,7 +886,11 @@ export function JobIngestion() {
             {/* Metadata Badges */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/15 px-3 py-1 text-xs font-medium text-sky-200">
-                <span>ATS: {getAtsLabel(activeJob.ats_platform, activeJob.ats_rules)}</span>
+                <span>
+                  {t("jobs.atsPrefix", {
+                    ats: getAtsLabel(activeJob.ats_platform, activeJob.ats_rules),
+                  })}
+                </span>
                 <code className="text-[11px] text-sky-300/80">
                   ({activeJob.ats_platform})
                 </code>
@@ -880,7 +907,7 @@ export function JobIngestion() {
               </span>
 
               <span className="inline-flex items-center rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-200">
-                Job Language: {activeJob.job_language}
+                {t("jobs.jobLanguage", { lang: activeJob.job_language })}
               </span>
 
               <span
@@ -890,15 +917,18 @@ export function JobIngestion() {
                     : "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
                 }`}
               >
-                Target CV Language: {activeJob.target_cv_language}
+                {t("jobs.targetCvLanguage", { lang: activeJob.target_cv_language })}
               </span>
             </div>
 
             {hasLanguageOverride && (
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
-                <span className="font-medium">Language override detected:</span>{" "}
+                <span className="font-medium">{t("jobs.languageOverrideTitle")}</span>{" "}
                 {activeJob.language_override_reason ||
-                  `Job posting is in ${activeJob.job_language}, but requests a CV in ${activeJob.target_cv_language}.`}
+                  t("jobs.languageOverrideFallback", {
+                    jobLang: activeJob.job_language,
+                    targetLang: activeJob.target_cv_language,
+                  })}
               </div>
             )}
 
@@ -911,7 +941,7 @@ export function JobIngestion() {
             <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
                 <h4 className="text-sm font-medium text-white">
-                  ATS Rules Profile — {activeJob.ats_rules.display_name}
+                  {t("jobs.atsRulesTitle", { name: activeJob.ats_rules.display_name })}
                 </h4>
                 <span
                   className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
@@ -921,27 +951,29 @@ export function JobIngestion() {
                   }`}
                 >
                   {activeJob.ats_rules.strict_single_column
-                    ? "Strict single-column layout"
-                    : "Standard layout supported"}
+                    ? t("jobs.strictSingleColumn")
+                    : t("jobs.standardLayout")}
                 </span>
               </div>
 
               <dl className="mt-3 space-y-3 text-xs">
                 <div>
-                  <dt className="font-medium text-slate-300">Keyword Strategy</dt>
+                  <dt className="font-medium text-slate-300">
+                    {t("jobs.keywordStrategy")}
+                  </dt>
                   <dd className="mt-0.5 text-slate-400">
                     {activeJob.ats_rules.keyword_strategy}
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-medium text-slate-300">Parser Notes</dt>
+                  <dt className="font-medium text-slate-300">{t("jobs.parserNotes")}</dt>
                   <dd className="mt-0.5 text-slate-400">
                     {activeJob.ats_rules.parser_notes}
                   </dd>
                 </div>
                 {activeJob.ats_rules.layout_rules.length > 0 && (
                   <div>
-                    <dt className="font-medium text-slate-300">Layout Rules</dt>
+                    <dt className="font-medium text-slate-300">{t("jobs.layoutRules")}</dt>
                     <dd className="mt-1">
                       <ul className="list-disc space-y-1 pl-4 text-slate-400">
                         {activeJob.ats_rules.layout_rules.map((rule, index) => (
@@ -959,10 +991,14 @@ export function JobIngestion() {
               <div>
                 <div className="mb-2 flex items-center justify-between">
                   <h4 className="text-sm font-medium text-white">
-                    Clean Job Description Preview
+                    {t("jobs.cleanDescTitle")}
                   </h4>
                   <span className="text-xs text-slate-500">
-                    {activeJob.description_text.length.toLocaleString("en-US")} characters
+                    {t("jobs.charsCount", {
+                      count: activeJob.description_text.length.toLocaleString(
+                        numberLocale,
+                      ),
+                    })}
                   </span>
                 </div>
                 <div className="max-h-80 overflow-y-auto whitespace-pre-wrap rounded-lg border border-slate-800 bg-slate-950 p-4 text-xs leading-relaxed text-slate-300">
@@ -975,15 +1011,16 @@ export function JobIngestion() {
 
         {/* Recent Ingested Jobs List */}
         <section
-          aria-label="Recent Ingested Jobs"
+          aria-label={t("jobs.recentJobsAria")}
           className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
-              <h2 className="text-base font-medium text-white">Recent Ingested Jobs</h2>
+              <h2 className="text-base font-medium text-white">
+                {t("jobs.recentJobsTitle")}
+              </h2>
               <p className="mt-0.5 text-xs text-slate-400">
-                Select any posting to inspect its ATS rules, language target, or complete a
-                manual paste.
+                {t("jobs.recentJobsSubtitle")}
               </p>
             </div>
             <button
@@ -992,7 +1029,7 @@ export function JobIngestion() {
               disabled={jobsLoading}
               className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {jobsLoading ? "Refreshing..." : "Refresh"}
+              {jobsLoading ? t("common.refreshing") : t("common.refresh")}
             </button>
           </div>
 
@@ -1006,18 +1043,16 @@ export function JobIngestion() {
           )}
 
           {jobsLoading && jobs.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-400">Loading recent jobs...</p>
+            <p className="mt-4 text-sm text-slate-400">{t("jobs.loadingRecent")}</p>
           ) : jobs.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-400">
-              No job postings ingested yet. Paste a public job URL above to get started.
-            </p>
+            <p className="mt-4 text-sm text-slate-400">{t("jobs.noRecentJobs")}</p>
           ) : (
             <ul className="mt-4 divide-y divide-slate-800/80">
               {jobs.map((job) => {
                 const host = getUrlHost(job.resolved_url ?? job.source_url);
                 const displayTitle =
                   job.title ||
-                  (host ? `Job from ${host}` : "Manual Paste Job");
+                  (host ? t("jobs.jobFromHost", { host }) : t("jobs.manualPasteJob"));
                 const isSelected = activeJob?.id === job.id;
 
                 return (
@@ -1046,11 +1081,11 @@ export function JobIngestion() {
                         <StatusBadge status={job.status} />
                         {job.ingestion_layer === "browser_extension" && (
                           <span className="rounded-full border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[11px] font-medium text-violet-200">
-                            Browser Extension
+                            {t("jobs.layer.browser_extension")}
                           </span>
                         )}
                         <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
-                          CV: {job.target_cv_language}
+                          {t("jobs.cvLangBadge", { lang: job.target_cv_language })}
                         </span>
                         <span className="text-slate-500">
                           {formatLocalTimestamp(job.created_at) ?? "—"}
@@ -1066,19 +1101,19 @@ export function JobIngestion() {
                         className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {inspectBusyId === job.id
-                          ? "Loading..."
+                          ? t("common.loading")
                           : job.status === "needs_manual_paste"
-                            ? "Paste Text"
-                            : "Inspect"}
+                            ? t("jobs.pasteTextBtn")
+                            : t("jobs.inspectBtn")}
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleDeleteJob(job.id)}
                         disabled={deletingId === job.id}
-                        aria-label={`Delete ${displayTitle}`}
+                        aria-label={t("jobs.deleteAria", { title: displayTitle })}
                         className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-200 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {deletingId === job.id ? "..." : "Delete"}
+                        {deletingId === job.id ? "..." : t("common.delete")}
                       </button>
                     </div>
                   </li>
@@ -1090,8 +1125,7 @@ export function JobIngestion() {
       </div>
 
       <footer className="mt-10 border-t border-slate-800/80 pt-5 text-xs text-slate-500">
-        Local-first privacy: resumes, job postings, RAG memory, and API keys stay on your
-        machine.
+        {t("common.footerPrivacyJobs")}
       </footer>
     </main>
   );
