@@ -8,14 +8,22 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import BaseCv, JobPosting, LlmRoutingConfig, TailorRun
+from app.agents.outreach_writer import (
+    OutreachKind,
+    OutreachLanguage,
+    generate_outreach_draft,
+    normalize_outreach_text,
+)
+from app.db.models import BaseCv, JobPosting, LlmRoutingConfig, RagFact, TailorRun
 from app.db.session import get_db_session
+from app.export.diff_builder import build_explainable_diff
 from app.export.filename import sanitize_filename_stem
+from app.export.renderer import render_cover_letter_pdf
 from app.graph.tailor_graph import run_tailor_pipeline
 from app.llm.key_pool import KeyPoolExhaustedError
 from app.observability.logging import get_correlation_id, log_event
@@ -30,6 +38,7 @@ VaultDep = Annotated[LocalVault, Depends(get_vault)]
 EmbeddingDep = Annotated[EmbeddingProvider, Depends(get_embedding_provider)]
 
 ExportFormat = Literal["pdf", "docx", "md"]
+OutreachDownloadFormat = Literal["txt", "md", "pdf"]
 
 _EXPORT_MEDIA_TYPES: dict[str, str] = {
     "pdf": "application/pdf",
@@ -37,12 +46,45 @@ _EXPORT_MEDIA_TYPES: dict[str, str] = {
     "md": "text/markdown; charset=utf-8",
 }
 
+_OUTREACH_MEDIA_TYPES: dict[str, str] = {
+    "txt": "text/plain; charset=utf-8",
+    "md": "text/markdown; charset=utf-8",
+    "pdf": "application/pdf",
+}
+
+
+def _normalize_outreach_language(raw: str | None) -> OutreachLanguage | None:
+    """Normalize locale codes like 'pt-BR' or 'en-US' to supported outreach languages."""
+    if not raw:
+        return None
+    normalized = raw.strip().lower().replace("_", "-")
+    if normalized.startswith("pt"):
+        return "pt"
+    if normalized.startswith("es"):
+        return "es"
+    if normalized.startswith("en"):
+        return "en"
+    return None
+
 
 class TailorJobRequest(BaseModel):
     """Request payload for launching a single-job tailoring run."""
 
     tailoring_level: Literal["conservative", "balanced", "aggressive"] = "balanced"
     candidate_name: str | None = Field(default=None, max_length=120)
+
+
+class GenerateOutreachRequest(BaseModel):
+    """Request payload for generating an on-demand cover letter or recruiter message."""
+
+    kind: OutreachKind
+    language: OutreachLanguage | None = None
+
+
+def _str_list(value: Any) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return [str(item) for item in value if isinstance(item, str) and item.strip()]
 
 
 def _iso_utc(dt: datetime | None) -> str | None:
@@ -347,13 +389,113 @@ async def get_tailor_run(
     return _serialize_run(run, include_artifacts_text=True)
 
 
+@router.get("/runs/{run_id}/delivery")
+async def get_tailor_delivery(
+    run_id: uuid.UUID,
+    session: DbSession,
+) -> dict[str, Any]:
+    """Return full Delivery Panel payload: scorecard, explainable diff, parser text, outreach."""
+    run = await session.get(TailorRun, run_id)
+    if run is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tailoring run not found.",
+        )
+
+    job = await session.get(JobPosting, run.job_id)
+    base_cv = await session.get(BaseCv, run.base_cv_id) if run.base_cv_id else None
+
+    analyst = run.analyst_output if isinstance(run.analyst_output, dict) else {}
+    job_payload: dict[str, Any] = {
+        "id": str(job.id) if job is not None else str(run.job_id),
+        "title": job.title if job is not None else None,
+        "company": job.company if job is not None else None,
+        "location": job.location if job is not None else None,
+        "source_url": job.source_url if job is not None else None,
+        "resolved_url": job.resolved_url if job is not None else None,
+        "ats_platform": job.ats_platform if job is not None else run.ats_platform,
+        "ats_rules": (job.ats_rules or {}) if job is not None else {},
+        "job_language": job.job_language if job is not None else "unknown",
+        "target_cv_language": job.target_cv_language if job is not None else run.target_language,
+        "language_override_reason": job.language_override_reason if job is not None else None,
+    }
+
+    scorecard: dict[str, Any] = {
+        "recruiter_score": run.recruiter_score,
+        "anti_hallucination_passed": run.anti_hallucination_passed,
+        "hallucination_issues": run.hallucination_issues or [],
+        "revision_count": run.revision_count,
+        "recruiter_feedback": run.recruiter_feedback,
+        "required_skills": _str_list(analyst.get("required_skills")),
+        "preferred_skills": _str_list(analyst.get("preferred_skills")),
+        "matched_facts": _str_list(analyst.get("matched_facts")),
+        "matched_keywords": _str_list(analyst.get("ats_keywords")),
+        "missing_gaps": _str_list(analyst.get("missing_gaps")),
+        "tailoring_strategy": str(analyst.get("tailoring_strategy") or ""),
+        "parser_audit_passed": run.parser_audit_passed,
+        "parser_audit_issues": run.parser_audit_issues or [],
+        "parser_word_count": run.parser_word_count,
+        "parser_page_count": run.parser_page_count,
+    }
+
+    explainable_diff = build_explainable_diff(
+        base_cv_text=base_cv.raw_text if base_cv is not None else None,
+        base_cv_filename=base_cv.filename if base_cv is not None else None,
+        tailored_markdown=run.markdown_text,
+        structured_cv=run.structured_cv if isinstance(run.structured_cv, dict) else {},
+        analyst_output=analyst,
+        changes_summary=run.changes_summary if isinstance(run.changes_summary, list) else [],
+        ats_platform=job_payload["ats_platform"],
+        job_title=job_payload["title"],
+        job_company=job_payload["company"],
+    )
+
+    outreach: dict[str, Any] = {
+        "cover_letter": (
+            {
+                "text": normalize_outreach_text(run.cover_letter_text),
+                "language": run.cover_letter_language or run.target_language,
+                "generated_at": _iso_utc(run.cover_letter_generated_at),
+            }
+            if run.cover_letter_text
+            else None
+        ),
+        "recruiter_message": (
+            {
+                "text": normalize_outreach_text(run.recruiter_message_text),
+                "language": run.recruiter_message_language or run.target_language,
+                "generated_at": _iso_utc(run.recruiter_message_generated_at),
+            }
+            if run.recruiter_message_text
+            else None
+        ),
+    }
+
+    log_event(
+        logger,
+        logging.INFO,
+        "delivery.panel.viewed",
+        run_id=str(run.id),
+        status=run.status,
+    )
+
+    return {
+        "run": _serialize_run(run, include_artifacts_text=True),
+        "job": job_payload,
+        "scorecard": scorecard,
+        "explainable_diff": explainable_diff,
+        "outreach": outreach,
+    }
+
+
 @router.get("/runs/{run_id}/export/{fmt}")
 async def download_tailor_export(
     run_id: uuid.UUID,
     fmt: ExportFormat,
     session: DbSession,
+    inline: Annotated[bool, Query()] = False,
 ) -> Response:
-    """Download a rendered PDF, DOCX, or Markdown resume artifact."""
+    """Download or inline-preview a rendered PDF, DOCX, or Markdown resume artifact."""
     run = await session.get(TailorRun, run_id)
     if run is None:
         raise HTTPException(
@@ -377,9 +519,221 @@ async def download_tailor_export(
 
     safe_stem = sanitize_filename_stem(run.export_filename_stem)
     filename = f"{safe_stem}.{fmt}"
+    disposition = "inline" if inline and fmt == "pdf" else "attachment"
     return Response(
         content=content,
         media_type=_EXPORT_MEDIA_TYPES[fmt],
+        headers={
+            "Content-Disposition": f'{disposition}; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.post("/runs/{run_id}/outreach")
+async def generate_run_outreach(
+    run_id: uuid.UUID,
+    payload: GenerateOutreachRequest,
+    session: DbSession,
+    vault: VaultDep,
+) -> dict[str, Any]:
+    """Generate and persist an on-demand cover letter or recruiter message for a completed run."""
+    if not vault.unlocked:
+        raise HTTPException(
+            status_code=status.HTTP_423_LOCKED,
+            detail="Vault is locked. Unlock your vault in Settings before generating outreach.",
+        )
+
+    run = await session.get(TailorRun, run_id)
+    if run is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tailoring run not found.",
+        )
+
+    if run.status != "completed":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Wait for this tailoring run to complete before generating outreach.",
+        )
+
+    job = await session.get(JobPosting, run.job_id)
+    routing = await _get_or_create_routing(session)
+
+    target_lang: OutreachLanguage = (
+        _normalize_outreach_language(payload.language)
+        or _normalize_outreach_language(run.target_language)
+        or "en"
+    )
+
+    analyst = run.analyst_output if isinstance(run.analyst_output, dict) else {}
+    verified_facts = _str_list(analyst.get("matched_facts"))
+    facts_stmt = (
+        select(RagFact)
+        .where(RagFact.is_active.is_(True))
+        .order_by(RagFact.created_at.desc())
+        .limit(20)
+    )
+    rag_rows = list((await session.execute(facts_stmt)).scalars().all())
+    seen_facts = {item.casefold() for item in verified_facts}
+    for row in rag_rows:
+        content = (row.content or "").strip()
+        if content and content.casefold() not in seen_facts:
+            seen_facts.add(content.casefold())
+            verified_facts.append(content)
+    verified_facts = verified_facts[:30]
+
+    tailored_cv_text = (run.markdown_text or "").strip()
+    if not tailored_cv_text and isinstance(run.structured_cv, dict):
+        tailored_cv_text = str(run.structured_cv.get("summary") or "")
+
+    started = time.monotonic()
+    log_event(
+        logger,
+        logging.INFO,
+        "delivery.outreach.started",
+        run_id=str(run.id),
+        kind=payload.kind,
+        language=target_lang,
+    )
+
+    try:
+        draft_text, llm_meta = await generate_outreach_draft(
+            session=session,
+            routing=routing,
+            vault=vault,
+            kind=payload.kind,
+            language=target_lang,
+            job_title=job.title if job is not None else None,
+            job_company=job.company if job is not None else None,
+            job_description=(job.description_text or "") if job is not None else "",
+            tailored_cv_markdown=tailored_cv_text,
+            verified_facts=verified_facts,
+        )
+    except VaultLockedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_423_LOCKED,
+            detail="Vault is locked. Unlock your vault in Settings before generating outreach.",
+        ) from exc
+    except KeyPoolExhaustedError as exc:
+        duration_ms = int((time.monotonic() - started) * 1000)
+        log_event(
+            logger,
+            logging.ERROR,
+            "delivery.outreach.failed",
+            run_id=str(run.id),
+            kind=payload.kind,
+            reason="KeyPoolExhaustedError",
+            duration_ms=duration_ms,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        duration_ms = int((time.monotonic() - started) * 1000)
+        log_event(
+            logger,
+            logging.ERROR,
+            "delivery.outreach.failed",
+            run_id=str(run.id),
+            kind=payload.kind,
+            reason=type(exc).__name__,
+            duration_ms=duration_ms,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=(
+                "Could not generate outreach right now. Check your LLM provider settings and "
+                "try again."
+            ),
+        ) from exc
+
+    now = datetime.now(UTC)
+    if payload.kind == "cover_letter":
+        run.cover_letter_text = draft_text
+        run.cover_letter_language = target_lang
+        run.cover_letter_generated_at = now
+    else:
+        run.recruiter_message_text = draft_text
+        run.recruiter_message_language = target_lang
+        run.recruiter_message_generated_at = now
+
+    await session.commit()
+
+    duration_ms = int((time.monotonic() - started) * 1000)
+    log_event(
+        logger,
+        logging.INFO,
+        "delivery.outreach.completed",
+        run_id=str(run.id),
+        kind=payload.kind,
+        language=target_lang,
+        provider=llm_meta.provider,
+        model=llm_meta.model,
+        duration_ms=duration_ms,
+    )
+
+    return {
+        "run_id": str(run.id),
+        "kind": payload.kind,
+        "language": target_lang,
+        "text": draft_text,
+        "generated_at": _iso_utc(now),
+        "llm_meta": {
+            "provider": llm_meta.provider,
+            "model": llm_meta.model,
+            "used_ollama_fallback": llm_meta.used_ollama_fallback,
+        },
+    }
+
+
+@router.get("/runs/{run_id}/outreach/{kind}/download")
+async def download_run_outreach(
+    run_id: uuid.UUID,
+    kind: OutreachKind,
+    session: DbSession,
+    fmt: Annotated[OutreachDownloadFormat, Query()] = "txt",
+) -> Response:
+    """Download a generated cover letter (.pdf, .txt, .md) or recruiter message (.txt, .md)."""
+    if fmt == "pdf" and kind != "cover_letter":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="PDF export is only supported for cover letters.",
+        )
+
+    run = await session.get(TailorRun, run_id)
+    if run is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tailoring run not found.",
+        )
+
+    raw_draft = run.cover_letter_text if kind == "cover_letter" else run.recruiter_message_text
+    if not raw_draft:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="This outreach draft has not been generated yet.",
+        )
+
+    draft_text = normalize_outreach_text(raw_draft)
+    safe_stem = sanitize_filename_stem(run.export_filename_stem)
+    filename = f"{safe_stem}_{kind}.{fmt}"
+
+    if fmt == "pdf":
+        structured = run.structured_cv if isinstance(run.structured_cv, dict) else {}
+        content = render_cover_letter_pdf(
+            draft_text,
+            full_name=str(structured.get("full_name") or ""),
+            contact_line=str(structured.get("contact_line") or ""),
+            target_language=run.cover_letter_language or run.target_language or "en",
+        )
+    else:
+        content = draft_text.encode("utf-8")
+
+    return Response(
+        content=content,
+        media_type=_OUTREACH_MEDIA_TYPES[fmt],
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"',
             "X-Content-Type-Options": "nosniff",

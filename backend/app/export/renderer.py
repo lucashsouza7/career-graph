@@ -99,6 +99,47 @@ def render_pdf(cv: TailoredCv, target_language: str = "en") -> bytes:
     return pdf_data
 
 
+def render_cover_letter_pdf(
+    text: str,
+    *,
+    full_name: str = "",
+    contact_line: str = "",
+    target_language: str = "en",
+) -> bytes:
+    """Render a plain-text cover letter to a clean single-column PDF via WeasyPrint."""
+    import weasyprint
+
+    lang_code, _ = _headings_for_language(target_language)
+    normalized = text.replace("\\r\\n", "\n").replace("\\n", "\n").replace("\r\n", "\n").strip()
+    blocks = [block.strip() for block in normalized.split("\n\n") if block.strip()]
+
+    subject_line = ""
+    paragraphs = blocks
+    if blocks and (
+        blocks[0].lower().startswith("subject:")
+        or blocks[0].lower().startswith("assunto:")
+        or blocks[0].lower().startswith("asunto:")
+    ):
+        subject_line = blocks[0]
+        paragraphs = blocks[1:]
+
+    template = _JINJA_ENV.get_template("cover_letter.html")
+    html_content = template.render(
+        lang_code=lang_code,
+        full_name=full_name.strip(),
+        contact_line=contact_line.strip(),
+        subject_line=subject_line,
+        paragraphs=paragraphs,
+    )
+    pdf_data = weasyprint.HTML(
+        string=html_content,
+        url_fetcher=_blocked_url_fetcher,
+    ).write_pdf()
+    if not isinstance(pdf_data, bytes):
+        raise RuntimeError("WeasyPrint did not return PDF bytes.")
+    return pdf_data
+
+
 def render_docx(cv: TailoredCv, target_language: str = "en") -> bytes:
     """Render TailoredCv to a clean single-column DOCX document without tables or text boxes."""
     _, headings = _headings_for_language(target_language)

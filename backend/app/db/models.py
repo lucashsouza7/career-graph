@@ -356,6 +356,18 @@ class TailorRun(Base):
     pdf_bytes: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     docx_bytes: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     markdown_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cover_letter_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cover_letter_language: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    cover_letter_generated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    recruiter_message_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recruiter_message_language: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    recruiter_message_generated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
     agent_execution_meta: Mapped[dict[str, Any]] = mapped_column(
         JSONB,
         nullable=False,
