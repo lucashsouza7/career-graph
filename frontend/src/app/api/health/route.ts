@@ -62,6 +62,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             status: "error",
             detail: "Backend API is unreachable",
           },
+          phoenix: {
+            status: "offline",
+            detail: "Backend API is unreachable",
+          },
         },
       },
       {

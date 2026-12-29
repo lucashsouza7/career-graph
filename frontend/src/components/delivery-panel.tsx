@@ -1,7 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
 import { formatLocalTimestamp } from "@/lib/format";
 import { type TranslationKey, useI18n } from "@/lib/i18n";
 
@@ -184,9 +194,7 @@ const AGENT_SLOT_KEYS: Record<string, TranslationKey> = {
 };
 
 function getSafeExternalUrl(url: string | null | undefined): string | null {
-  if (!url) {
-    return null;
-  }
+  if (!url) return null;
   try {
     const parsed = new URL(url);
     if (parsed.protocol === "http:" || parsed.protocol === "https:") {
@@ -198,8 +206,15 @@ function getSafeExternalUrl(url: string | null | undefined): string | null {
   }
 }
 
+function normalizeDraftNewlines(text: string | null | undefined): string {
+  if (!text) return "";
+  return text.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n");
+}
+
 export function DeliveryPanel({ runId }: DeliveryPanelProps) {
   const { locale, t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const numberLocale = locale === "pt-BR" ? "pt-BR" : "en-US";
 
   const [data, setData] = useState<DeliveryPayload | null>(null);
@@ -207,7 +222,6 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<DeliveryTab>("scorecard");
 
-  // Clipboard feedback states
   const [copiedRawText, setCopiedRawText] = useState(false);
   const [copiedOutreach, setCopiedOutreach] = useState<
     Record<OutreachKind, boolean>
@@ -216,8 +230,13 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
     recruiter_message: false,
   });
 
-  // On-demand outreach generation states (per-card explicit language choice)
   const [outreachLanguages, setOutreachLanguages] = useState<
+    Record<OutreachKind, string>
+  >({
+    cover_letter: "",
+    recruiter_message: "",
+  });
+  const [outreachDraftTexts, setOutreachDraftTexts] = useState<
     Record<OutreachKind, string>
   >({
     cover_letter: "",
@@ -259,54 +278,81 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
     return level;
   }
 
-  function formatRunStatus(status: string): { label: string; className: string } {
+  function formatRunStatusStyle(status: string): {
+    label: string;
+    style: { backgroundColor: string; color: string };
+  } {
     if (status === "completed") {
       return {
         label: t("tailor.status.completed"),
-        className: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
+        style: {
+          backgroundColor: "var(--status-success-soft)",
+          color: "var(--status-success)",
+        },
       };
     }
     if (status === "failed") {
       return {
         label: t("tailor.status.failed"),
-        className: "border-rose-500/40 bg-rose-500/15 text-rose-200",
+        style: {
+          backgroundColor: "var(--status-danger-soft)",
+          color: "var(--status-danger)",
+        },
       };
     }
     return {
       label: t("tailor.status.running"),
-      className: "border-sky-500/40 bg-sky-500/15 text-sky-200",
+      style: {
+        backgroundColor: "var(--status-info-soft)",
+        color: "var(--status-info)",
+      },
     };
   }
 
   function formatChangeTypeBadge(changeType: string): {
     label: string;
-    className: string;
+    style: { backgroundColor: string; color: string };
   } {
     switch (changeType.toLowerCase()) {
       case "added":
         return {
           label: t("delivery.changeType.added"),
-          className: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
+          style: {
+            backgroundColor: "var(--status-success-soft)",
+            color: "var(--status-success)",
+          },
         };
       case "rewritten":
         return {
           label: t("delivery.changeType.rewritten"),
-          className: "border-sky-500/40 bg-sky-500/15 text-sky-200",
+          style: {
+            backgroundColor: "var(--status-info-soft)",
+            color: "var(--status-info)",
+          },
         };
       case "reordered":
         return {
           label: t("delivery.changeType.reordered"),
-          className: "border-amber-500/40 bg-amber-500/15 text-amber-200",
+          style: {
+            backgroundColor: "var(--status-warning-soft)",
+            color: "var(--status-warning)",
+          },
         };
       case "highlighted":
         return {
           label: t("delivery.changeType.highlighted"),
-          className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
+          style: {
+            backgroundColor: "var(--accent-soft)",
+            color: "var(--accent-soft-text)",
+          },
         };
       default:
         return {
           label: changeType,
-          className: "border-slate-700 bg-slate-900 text-slate-300",
+          style: {
+            backgroundColor: "var(--bg-surface-subtle)",
+            color: "var(--text-muted)",
+          },
         };
     }
   }
@@ -339,14 +385,14 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
         }
       }
 
-      if (status === 404) return t("delivery.errNotFound");
-      if (status === 423) return t("delivery.errVaultLocked");
-      if (status === 409) return t("delivery.errNotCompleted");
-      if (status === 503) return t("delivery.errKeysExhausted");
-      if (status === 502) return t("delivery.errUpstream");
+      if (status === 404) return tRef.current("delivery.errNotFound");
+      if (status === 423) return tRef.current("delivery.errVaultLocked");
+      if (status === 409) return tRef.current("delivery.errNotCompleted");
+      if (status === 503) return tRef.current("delivery.errKeysExhausted");
+      if (status === 502) return tRef.current("delivery.errUpstream");
       return fallback;
     },
-    [t],
+    [],
   );
 
   const loadDelivery = useCallback(async () => {
@@ -364,19 +410,28 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           extractApiError(
             payload,
             response.status,
-            t("delivery.errLoadDelivery", { status: response.status }),
+            tRef.current("delivery.errLoadDelivery", { status: response.status }),
           ),
         );
         return;
       }
-      setData(payload as DeliveryPayload);
+      const typed = payload as DeliveryPayload;
+      setData(typed);
+      setOutreachDraftTexts({
+        cover_letter: normalizeDraftNewlines(
+          typed.outreach.cover_letter?.text,
+        ),
+        recruiter_message: normalizeDraftNewlines(
+          typed.outreach.recruiter_message?.text,
+        ),
+      });
     } catch {
       setData(null);
-      setLoadError(t("common.backendUnreachable"));
+      setLoadError(tRef.current("common.backendUnreachable"));
     } finally {
       setLoading(false);
     }
-  }, [runId, extractApiError, t]);
+  }, [runId, extractApiError]);
 
   useEffect(() => {
     void loadDelivery();
@@ -388,23 +443,12 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
       await navigator.clipboard.writeText(text);
       onSuccess();
     } catch {
-      // Clipboard API may be unavailable in non-secure contexts; fail silently.
+      // Clipboard API may be unavailable in restricted contexts.
     }
   }
 
   async function handleGenerateOutreach(kind: OutreachKind) {
-    const selectedLanguage = outreachLanguages[kind];
-    if (!selectedLanguage) {
-      setOutreachErrors((prev) => ({
-        ...prev,
-        [kind]: {
-          status: 400,
-          message: t("delivery.chooseLanguageError"),
-        },
-      }));
-      return;
-    }
-
+    const selectedLanguage = outreachLanguages[kind] || null;
     setGeneratingKind((prev) => ({ ...prev, [kind]: true }));
     setOutreachErrors((prev) => ({ ...prev, [kind]: null }));
 
@@ -439,6 +483,8 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
       }
 
       const generated = payload as OutreachGenerationResponse;
+      const normalized = normalizeDraftNewlines(generated.text);
+      setOutreachDraftTexts((prev) => ({ ...prev, [kind]: normalized }));
       setData((prev) => {
         if (!prev) return prev;
         return {
@@ -446,7 +492,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           outreach: {
             ...prev.outreach,
             [kind]: {
-              text: generated.text,
+              text: normalized,
               language: generated.language,
               generated_at: generated.generated_at,
               llm_meta: generated.llm_meta,
@@ -469,53 +515,66 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
 
   if (loading) {
     return (
-      <section className="mt-8 rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-sm text-slate-400">
-        {t("delivery.loading")}
-      </section>
+      <main className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+        <div className="space-y-4">
+          <div className="cg-skeleton h-5 w-32" />
+          <div className="cg-skeleton h-32 w-full rounded-[var(--radius-md)]" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="cg-skeleton h-24 w-full rounded-[var(--radius-md)]"
+              />
+            ))}
+          </div>
+        </div>
+      </main>
     );
   }
 
   if (loadError || !data) {
     return (
-      <section className="mt-8 space-y-4">
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <Link href="/jobs" className="text-slate-300 transition hover:text-white">
-            &larr; {t("delivery.backToJobs")}
-          </Link>
-          <span className="text-slate-600">|</span>
-          <Link href="/batches" className="text-slate-300 transition hover:text-white">
-            &larr; {t("delivery.backToBatches")}
-          </Link>
-          <span className="text-slate-600">|</span>
-          <Link href="/tracker" className="text-slate-300 transition hover:text-white">
-            &larr; {t("delivery.backToTracker")}
-          </Link>
-        </div>
-
-        <div
-          role="alert"
-          className="rounded-2xl border border-rose-500/40 bg-rose-950/30 p-6 text-sm text-rose-200"
-        >
-          <p className="font-medium">{t("delivery.unableTitle")}</p>
-          <p className="mt-1 text-xs text-rose-200/90">
-            {loadError ?? t("delivery.unavailableFallback")}
-          </p>
-          <button
-            type="button"
-            onClick={() => void loadDelivery()}
-            className="mt-4 rounded-lg border border-rose-400/40 bg-rose-500/20 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-rose-500/30"
+      <main className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+        <section className="space-y-4">
+          <Link
+            href="/jobs"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
           >
-            {t("common.retry")}
-          </button>
-        </div>
-      </section>
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t("delivery.backToJobs")}</span>
+          </Link>
+
+          <div
+            role="alert"
+            className="rounded-[var(--radius-md)] border p-6 text-sm"
+            style={{
+              backgroundColor: "var(--status-danger-soft)",
+              borderColor: "var(--status-danger)",
+              color: "var(--status-danger)",
+            }}
+          >
+            <p className="font-semibold">{t("delivery.unableTitle")}</p>
+            <p className="mt-1 text-xs text-[var(--text-primary)]">
+              {loadError ?? t("delivery.unavailableFallback")}
+            </p>
+            <button
+              type="button"
+              onClick={() => void loadDelivery()}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-on-accent)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("common.retry")}</span>
+            </button>
+          </div>
+        </section>
+      </main>
     );
   }
 
   const { run, job, scorecard, explainable_diff: diff, outreach } = data;
-  const runStatus = formatRunStatus(run.status);
+  const runStatus = formatRunStatusStyle(run.status);
   const completedTimestamp =
-    formatLocalTimestamp(run.completed_at ?? run.created_at) ?? "—";
+    formatLocalTimestamp(run.completed_at ?? run.created_at) ?? "-";
   const jobTitle = job.title?.trim() || t("delivery.untitledRole");
   const jobCompany = job.company?.trim() || t("delivery.unknownCompany");
   const safeJobUrl = getSafeExternalUrl(job.resolved_url ?? job.source_url);
@@ -530,45 +589,45 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
   const rawExtractedText = run.parser_extracted_text ?? "";
 
   return (
-    <div className="mt-8 space-y-6">
-      {/* Navigation Back Links */}
-      <div className="flex flex-wrap items-center gap-3 text-xs">
-        <Link href="/jobs" className="text-slate-300 transition hover:text-white">
-          &larr; {t("delivery.backToJobs")}
-        </Link>
-        <span className="text-slate-700">|</span>
-        <Link href="/batches" className="text-slate-300 transition hover:text-white">
-          &larr; {t("delivery.backToBatches")}
-        </Link>
-        <span className="text-slate-700">|</span>
-        <Link href="/tracker" className="text-slate-300 transition hover:text-white">
-          &larr; {t("delivery.backToTracker")}
+    <main className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+      {/* Single Back Link -> returns directly to /jobs with this job's 50% Inspector Drawer open */}
+      <div>
+        <Link
+          href={`/jobs?jobId=${encodeURIComponent(run.job_id)}`}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{t("delivery.backToJobs")}</span>
         </Link>
       </div>
 
-      {/* Delivery Header Card */}
+      {/* v5 Delivery Header Card */}
       <section
         aria-label={t("delivery.summaryAria")}
-        className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6"
+        className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-semibold text-white">
+            <h1 className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">
               {jobTitle}
-              <span className="font-normal text-slate-400"> — {jobCompany}</span>
-            </h2>
+              <span className="font-normal text-[var(--text-muted)]">
+                {" "}
+                · {jobCompany}
+              </span>
+            </h1>
 
             {(job.location || safeJobUrl) && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+              <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
                 {job.location && <span>{job.location}</span>}
                 {safeJobUrl && (
                   <a
                     href={safeJobUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="max-w-lg truncate text-sky-300 hover:underline"
+                    className="inline-flex max-w-lg items-center gap-1 truncate font-medium text-[var(--accent-primary)] hover:underline"
                   >
-                    {safeJobUrl}
+                    <span className="truncate">{safeJobUrl}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
                   </a>
                 )}
               </div>
@@ -576,25 +635,28 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
 
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${runStatus.className}`}
+                className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                style={runStatus.style}
               >
                 {runStatus.label}
               </span>
-              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs text-slate-300">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
                 {t("jobs.atsPrefix", {
                   ats: getAtsLabel(job.ats_platform || run.ats_platform),
                 })}
               </span>
-              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs text-slate-300">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
                 {t("tailor.targetPill", {
-                  lang: getLanguageLabel(run.target_language || job.target_cv_language),
+                  lang: getLanguageLabel(
+                    run.target_language || job.target_cv_language,
+                  ),
                 })}
               </span>
-              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs text-slate-300">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
                 {getLevelLabel(run.tailoring_level)}
               </span>
-              <span className="text-xs text-slate-400">
-                <code className="text-slate-300">{completedTimestamp}</code>
+              <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                {completedTimestamp}
               </span>
             </div>
           </div>
@@ -606,9 +668,10 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                   key={fmt}
                   href={`/api/backend/api/v1/tailor/runs/${encodeURIComponent(run.id)}/export/${fmt}`}
                   download
-                  className="inline-flex items-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-medium text-emerald-100 transition hover:bg-emerald-500/25"
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-on-accent)] transition-colors hover:bg-[var(--accent-primary-hover)]"
                 >
-                  {t(FORMAT_LABEL_KEYS[fmt])}
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t(FORMAT_LABEL_KEYS[fmt])}</span>
                 </a>
               ))}
             </div>
@@ -616,16 +679,23 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
         </div>
 
         {run.export_filename_stem && run.status === "completed" && (
-          <div className="mt-3 text-xs text-slate-400">
+          <div className="mt-3 text-xs text-[var(--text-muted)]">
             {t("delivery.exportFileBase")}{" "}
-            <code className="text-slate-300">{run.export_filename_stem}</code>
+            <code className="rounded bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
+              {run.export_filename_stem}
+            </code>
           </div>
         )}
 
         {run.error_message && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-xs text-rose-200"
+            className="mt-4 rounded-[var(--radius-sm)] border px-4 py-3 text-xs"
+            style={{
+              backgroundColor: "var(--status-danger-soft)",
+              borderColor: "var(--status-danger)",
+              color: "var(--status-danger)",
+            }}
           >
             {run.error_message}
           </div>
@@ -636,7 +706,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
       <div
         role="tablist"
         aria-label={t("delivery.tabsAria")}
-        className="flex flex-wrap gap-2 border-b border-slate-800 pb-3"
+        className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-3"
       >
         {TABS.map((tab) => {
           const isSelected = activeTab === tab.id;
@@ -649,10 +719,10 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
               aria-selected={isSelected}
               aria-controls={`panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`rounded-lg border px-3.5 py-2 text-xs font-medium transition ${
+              className={`rounded-[var(--radius-sm)] border px-3.5 py-2 text-xs font-semibold transition-colors ${
                 isSelected
-                  ? "border-sky-500/50 bg-sky-500/20 text-sky-100"
-                  : "border-slate-800 bg-slate-900/60 text-slate-300 hover:border-slate-700 hover:text-white"
+                  ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-soft-text)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)]"
               }`}
             >
               {t(tab.labelKey)}
@@ -661,7 +731,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
         })}
       </div>
 
-      {/* Tab 1 — Recruiter Scorecard */}
+      {/* Tab 1: Recruiter Scorecard */}
       {activeTab === "scorecard" && (
         <section
           id="panel-scorecard"
@@ -671,64 +741,81 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
         >
           {/* 4-Metric Row */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("tailor.recruiterScore")}
               </div>
-              <div className="mt-2 text-2xl font-semibold text-white">
+              <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {scorecard.recruiter_score !== null
                   ? `${scorecard.recruiter_score} / 100`
-                  : "—"}
+                  : "-"}
               </div>
-              <div className="mt-1 text-xs text-slate-400">
+              <div className="mt-1 text-xs text-[var(--text-muted)]">
                 {t("delivery.overallAlignment")}
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("tailor.antiHallucination")}
               </div>
               <div className="mt-2">
                 <span
-                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  style={
                     scorecard.anti_hallucination_passed
-                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                      : "border-amber-500/40 bg-amber-500/15 text-amber-200"
-                  }`}
+                      ? {
+                          backgroundColor: "var(--status-success-soft)",
+                          color: "var(--status-success)",
+                        }
+                      : {
+                          backgroundColor: "var(--status-warning-soft)",
+                          color: "var(--status-warning)",
+                        }
+                  }
                 >
-                  {scorecard.anti_hallucination_passed
-                    ? t("tailor.passedZeroIssues")
-                    : t("tailor.flaggedIssues", {
-                        count: scorecard.hallucination_issues.length,
-                      })}
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {scorecard.anti_hallucination_passed
+                      ? t("tailor.passedZeroIssues")
+                      : t("tailor.flaggedIssues", {
+                          count: scorecard.hallucination_issues.length,
+                        })}
+                  </span>
                 </span>
               </div>
-              <div className="mt-1.5 text-xs text-slate-400">
+              <div className="mt-1.5 text-xs text-[var(--text-muted)]">
                 {scorecard.anti_hallucination_passed
                   ? t("tailor.groundedSubtext")
                   : t("tailor.reviewFlaggedSubtext")}
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("delivery.atsParserAudit")}
               </div>
               <div className="mt-2">
                 <span
-                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                  className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  style={
                     scorecard.parser_audit_passed
-                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                      : "border-amber-500/40 bg-amber-500/15 text-amber-200"
-                  }`}
+                      ? {
+                          backgroundColor: "var(--status-success-soft)",
+                          color: "var(--status-success)",
+                        }
+                      : {
+                          backgroundColor: "var(--status-warning-soft)",
+                          color: "var(--status-warning)",
+                        }
+                  }
                 >
                   {scorecard.parser_audit_passed
                     ? t("tailor.passed")
                     : t("tailor.needsReview")}
                 </span>
               </div>
-              <div className="mt-1.5 text-xs text-slate-400">
+              <div className="mt-1.5 text-xs text-[var(--text-muted)]">
                 {t("tailor.pagesWords", {
                   pages: scorecard.parser_page_count,
                   words: scorecard.parser_word_count.toLocaleString(numberLocale),
@@ -736,14 +823,14 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("delivery.revisionsTitle")}
               </div>
-              <div className="mt-2 text-2xl font-semibold text-white">
+              <div className="mt-2 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {scorecard.revision_count}
               </div>
-              <div className="mt-1 text-xs text-slate-400">
+              <div className="mt-1 text-xs text-[var(--text-muted)]">
                 {t("delivery.revisionCycle")}
               </div>
             </div>
@@ -751,13 +838,20 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
 
           {/* Audit Issues */}
           {scorecard.hallucination_issues.length > 0 && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100">
-              <div className="font-medium">
+            <div
+              className="rounded-[var(--radius-md)] border p-4 text-xs"
+              style={{
+                backgroundColor: "var(--status-warning-soft)",
+                borderColor: "var(--status-warning)",
+                color: "var(--status-warning)",
+              }}
+            >
+              <div className="font-semibold">
                 {t("delivery.hallucinationIssues", {
                   count: scorecard.hallucination_issues.length,
                 })}
               </div>
-              <ul className="mt-2 list-disc space-y-1 pl-4 text-amber-200/90">
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-[var(--text-primary)]">
                 {scorecard.hallucination_issues.map((issue, idx) => (
                   <li key={idx}>{issue}</li>
                 ))}
@@ -766,13 +860,20 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           )}
 
           {scorecard.parser_audit_issues.length > 0 && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100">
-              <div className="font-medium">
+            <div
+              className="rounded-[var(--radius-md)] border p-4 text-xs"
+              style={{
+                backgroundColor: "var(--status-warning-soft)",
+                borderColor: "var(--status-warning)",
+                color: "var(--status-warning)",
+              }}
+            >
+              <div className="font-semibold">
                 {t("delivery.parserAuditIssues", {
                   count: scorecard.parser_audit_issues.length,
                 })}
               </div>
-              <ul className="mt-2 list-disc space-y-1 pl-4 text-amber-200/90">
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-[var(--text-primary)]">
                 {scorecard.parser_audit_issues.map((issue, idx) => (
                   <li key={idx}>{issue}</li>
                 ))}
@@ -782,49 +883,57 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
 
           {/* Matched Keywords & Missing Gaps */}
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("delivery.matchedKeywordsCount", {
                   count: scorecard.matched_keywords.length,
                 })}
-              </h3>
+              </h2>
               {scorecard.matched_keywords.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {scorecard.matched_keywords.map((keyword, idx) => (
                     <span
                       key={`${keyword}-${idx}`}
-                      className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs text-emerald-200"
+                      className="rounded-full px-2.5 py-0.5 text-xs font-medium"
+                      style={{
+                        backgroundColor: "var(--status-success-soft)",
+                        color: "var(--status-success)",
+                      }}
                     >
                       {keyword}
                     </span>
                   ))}
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
                   {t("delivery.noMatchedKeywords")}
                 </p>
               )}
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("delivery.missingGapsCount", {
                   count: scorecard.missing_gaps.length,
                 })}
-              </h3>
+              </h2>
               {scorecard.missing_gaps.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {scorecard.missing_gaps.map((gap, idx) => (
                     <span
                       key={`${gap}-${idx}`}
-                      className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs text-amber-200"
+                      className="rounded-full px-2.5 py-0.5 text-xs font-medium"
+                      style={{
+                        backgroundColor: "var(--status-warning-soft)",
+                        color: "var(--status-warning)",
+                      }}
                     >
                       {gap}
                     </span>
                   ))}
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
                   {t("delivery.noMissingGaps")}
                 </p>
               )}
@@ -833,49 +942,53 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
 
           {/* Required vs. Preferred Skills */}
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("delivery.requiredSkillsCount", {
                   count: scorecard.required_skills.length,
                 })}
-              </h3>
+              </h2>
               {scorecard.required_skills.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {scorecard.required_skills.map((skill, idx) => (
                     <span
                       key={`${skill}-${idx}`}
-                      className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-xs text-sky-200"
+                      className="rounded-full px-2.5 py-0.5 text-xs font-medium"
+                      style={{
+                        backgroundColor: "var(--accent-soft)",
+                        color: "var(--accent-soft-text)",
+                      }}
                     >
                       {skill}
                     </span>
                   ))}
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
                   {t("delivery.noRequiredSkills")}
                 </p>
               )}
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("delivery.preferredSkillsCount", {
                   count: scorecard.preferred_skills.length,
                 })}
-              </h3>
+              </h2>
               {scorecard.preferred_skills.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {scorecard.preferred_skills.map((skill, idx) => (
                     <span
                       key={`${skill}-${idx}`}
-                      className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs text-slate-300"
+                      className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-xs text-[var(--text-primary)]"
                     >
                       {skill}
                     </span>
                   ))}
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
                   {t("delivery.noPreferredSkills")}
                 </p>
               )}
@@ -883,20 +996,20 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           </div>
 
           {/* Matched RAG Facts */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-            <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
+          <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
               {t("delivery.matchedFactsCount", {
                 count: scorecard.matched_facts.length,
               })}
-            </h3>
+            </h2>
             {scorecard.matched_facts.length > 0 ? (
-              <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-slate-300">
+              <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[var(--text-primary)]">
                 {scorecard.matched_facts.map((fact, idx) => (
                   <li key={idx}>{fact}</li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-[var(--text-muted)]">
                 {t("delivery.noMatchedFacts")}
               </p>
             )}
@@ -904,21 +1017,21 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
 
           {/* Recruiter Feedback & Tailoring Strategy */}
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("tailor.recruiterFeedback")}
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--text-primary)]">
                 {scorecard.recruiter_feedback?.trim() ||
                   t("delivery.noRecruiterFeedback")}
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("delivery.tailoringStrategy")}
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--text-primary)]">
                 {scorecard.tailoring_strategy?.trim() ||
                   t("delivery.noStrategySummary")}
               </p>
@@ -927,17 +1040,17 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
 
           {/* Agent Execution Meta */}
           {agentEntries.length > 0 && (
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("tailor.agentExecution")}
-              </h3>
+              </h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {agentEntries.map(([slot, meta]) => (
                   <span
                     key={slot}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs text-slate-300"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1 text-xs text-[var(--text-muted)]"
                   >
-                    <span className="font-medium text-slate-100">
+                    <span className="font-semibold text-[var(--text-primary)]">
                       {AGENT_SLOT_KEYS[slot] ? t(AGENT_SLOT_KEYS[slot]) : slot}:
                     </span>
                     <span>
@@ -945,7 +1058,13 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                       {meta.model ? ` / ${meta.model}` : ""}
                     </span>
                     {meta.used_ollama_fallback && (
-                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-200">
+                      <span
+                        className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                        style={{
+                          backgroundColor: "var(--status-warning-soft)",
+                          color: "var(--status-warning)",
+                        }}
+                      >
                         {t("tailor.ollamaFallback")}
                       </span>
                     )}
@@ -957,7 +1076,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
         </section>
       )}
 
-      {/* Tab 2 — What Changed & Why */}
+      {/* Tab 2: What Changed & Why */}
       {activeTab === "diff" && (
         <section
           id="panel-diff"
@@ -967,52 +1086,58 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
         >
           {/* Stats Bar */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("delivery.baseCvWords")}
               </div>
-              <div className="mt-1.5 text-lg font-semibold text-white">
+              <div className="mt-1.5 font-mono text-lg font-bold tabular-nums text-[var(--text-primary)]">
                 {diff.base_cv_available
                   ? diff.stats.base_word_count.toLocaleString(numberLocale)
-                  : "—"}
+                  : "-"}
               </div>
-              <div className="mt-1 truncate text-xs text-slate-400">
+              <div className="mt-1 truncate text-xs text-[var(--text-muted)]">
                 {diff.base_cv_filename || t("delivery.baseCvUnavailable")}
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("delivery.tailoredCvWords")}
               </div>
-              <div className="mt-1.5 text-lg font-semibold text-white">
+              <div className="mt-1.5 font-mono text-lg font-bold tabular-nums text-[var(--text-primary)]">
                 {diff.stats.tailored_word_count.toLocaleString(numberLocale)}
               </div>
-              <div className="mt-1 text-xs text-slate-400">
+              <div className="mt-1 text-xs text-[var(--text-muted)]">
                 {t("delivery.tailoredMdOutput")}
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("delivery.keywordsMatched")}
               </div>
-              <div className="mt-1.5 text-lg font-semibold text-emerald-200">
+              <div
+                className="mt-1.5 font-mono text-lg font-bold tabular-nums"
+                style={{ color: "var(--status-success)" }}
+              >
                 {diff.stats.keywords_matched_count.toLocaleString(numberLocale)}
               </div>
-              <div className="mt-1 text-xs text-slate-400">
+              <div className="mt-1 text-xs text-[var(--text-muted)]">
                 {t("delivery.alignedWithJob")}
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 {t("tailor.missingGaps")}
               </div>
-              <div className="mt-1.5 text-lg font-semibold text-amber-200">
+              <div
+                className="mt-1.5 font-mono text-lg font-bold tabular-nums"
+                style={{ color: "var(--status-warning)" }}
+              >
                 {diff.stats.missing_gaps_count.toLocaleString(numberLocale)}
               </div>
-              <div className="mt-1 text-xs text-slate-400">
+              <div className="mt-1 text-xs text-[var(--text-muted)]">
                 {t("delivery.notInvented")}
               </div>
             </div>
@@ -1020,11 +1145,11 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
 
           {/* Structured Change Cards */}
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-white">
+            <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
               {t("delivery.explainedChanges", {
                 count: diff.changes_explained.length,
               })}
-            </h3>
+            </h2>
             {diff.changes_explained.length > 0 ? (
               <div className="grid gap-3 md:grid-cols-2">
                 {diff.changes_explained.map((change, idx) => {
@@ -1032,23 +1157,24 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                   return (
                     <article
                       key={idx}
-                      className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"
+                      className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-[11px] font-medium text-slate-200">
+                        <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]">
                           {change.section}
                         </span>
                         <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${typeBadge.className}`}
+                          className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                          style={typeBadge.style}
                         >
                           {typeBadge.label}
                         </span>
                       </div>
-                      <p className="mt-2.5 text-sm font-medium text-white">
+                      <p className="mt-2.5 text-sm font-semibold text-[var(--text-primary)]">
                         {change.summary}
                       </p>
-                      <div className="mt-2.5 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-300">
-                        <span className="font-semibold text-sky-300">
+                      <div className="mt-2.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-muted)]">
+                        <span className="font-semibold text-[var(--accent-primary)]">
                           {t("delivery.whyPrefix")}{" "}
                         </span>
                         {change.why}
@@ -1058,7 +1184,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 })}
               </div>
             ) : (
-              <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-xs text-slate-400">
+              <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs text-[var(--text-muted)]">
                 {t("delivery.noChangeNotes")}
               </div>
             )}
@@ -1066,69 +1192,87 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
 
           {/* Skills Diff */}
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-emerald-300">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <h2
+                className="text-xs font-semibold uppercase tracking-wide"
+                style={{ color: "var(--status-success)" }}
+              >
                 {t("delivery.highlightedAdded", {
                   count: diff.skills_diff.added_or_highlighted.length,
                 })}
-              </h3>
+              </h2>
               {diff.skills_diff.added_or_highlighted.length > 0 ? (
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {diff.skills_diff.added_or_highlighted.map((skill, idx) => (
                     <span
                       key={`${skill}-${idx}`}
-                      className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs text-emerald-200"
+                      className="rounded-full px-2.5 py-0.5 text-xs font-medium"
+                      style={{
+                        backgroundColor: "var(--status-success-soft)",
+                        color: "var(--status-success)",
+                      }}
                     >
                       {skill}
                     </span>
                   ))}
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
                   {t("delivery.noneHighlighted")}
                 </p>
               )}
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-slate-300">
-                {t("delivery.retained", { count: diff.skills_diff.retained.length })}
-              </h3>
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                {t("delivery.retained", {
+                  count: diff.skills_diff.retained.length,
+                })}
+              </h2>
               {diff.skills_diff.retained.length > 0 ? (
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {diff.skills_diff.retained.map((skill, idx) => (
                     <span
                       key={`${skill}-${idx}`}
-                      className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs text-slate-300"
+                      className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-xs text-[var(--text-primary)]"
                     >
                       {skill}
                     </span>
                   ))}
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-slate-500">{t("tailor.noneListed")}</p>
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
+                  {t("tailor.noneListed")}
+                </p>
               )}
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-amber-300">
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <h2
+                className="text-xs font-semibold uppercase tracking-wide"
+                style={{ color: "var(--status-warning)" }}
+              >
                 {t("delivery.missingFromCv", {
                   count: diff.skills_diff.missing_from_cv.length,
                 })}
-              </h3>
+              </h2>
               {diff.skills_diff.missing_from_cv.length > 0 ? (
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {diff.skills_diff.missing_from_cv.map((skill, idx) => (
                     <span
                       key={`${skill}-${idx}`}
-                      className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs text-amber-200"
+                      className="rounded-full px-2.5 py-0.5 text-xs font-medium"
+                      style={{
+                        backgroundColor: "var(--status-warning-soft)",
+                        color: "var(--status-warning)",
+                      }}
                     >
                       {skill}
                     </span>
                   ))}
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-[var(--text-muted)]">
                   {t("delivery.noMissingFlagged")}
                 </p>
               )}
@@ -1136,24 +1280,30 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           </div>
 
           {/* Collapsible Line-by-Line Diff */}
-          <details className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-            <summary className="cursor-pointer text-xs font-semibold text-slate-200">
-              {t("delivery.lineDiffSummary", { count: diff.text_diff_hunks.length })}
+          <details className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+            <summary className="cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+              {t("delivery.lineDiffSummary", {
+                count: diff.text_diff_hunks.length,
+              })}
             </summary>
 
             {!diff.base_cv_available ? (
-              <p className="mt-3 text-xs text-slate-400">{t("delivery.baseCvGone")}</p>
+              <p className="mt-3 text-xs text-[var(--text-muted)]">
+                {t("delivery.baseCvGone")}
+              </p>
             ) : diff.text_diff_hunks.length === 0 ? (
-              <p className="mt-3 text-xs text-slate-400">{t("delivery.noLineDiffs")}</p>
+              <p className="mt-3 text-xs text-[var(--text-muted)]">
+                {t("delivery.noLineDiffs")}
+              </p>
             ) : (
-              <div className="mt-4 max-h-[520px] space-y-2 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs">
+              <div className="mt-4 max-h-[520px] space-y-2 overflow-y-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 font-mono text-xs">
                 {diff.text_diff_hunks.map((hunk, hunkIdx) => (
                   <div key={hunkIdx} className="space-y-0.5">
                     {hunk.op === "equal" &&
                       hunk.tailored_lines.map((line, lineIdx) => (
                         <div
                           key={`eq-${lineIdx}`}
-                          className="whitespace-pre-wrap break-words px-2 py-0.5 text-slate-400"
+                          className="whitespace-pre-wrap break-words px-2 py-0.5 text-[var(--text-muted)]"
                         >
                           {"  "}
                           {line}
@@ -1164,7 +1314,11 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                       hunk.base_lines.map((line, lineIdx) => (
                         <div
                           key={`del-${lineIdx}`}
-                          className="whitespace-pre-wrap break-words rounded bg-rose-500/15 px-2 py-0.5 text-rose-200"
+                          className="whitespace-pre-wrap break-words rounded px-2 py-0.5"
+                          style={{
+                            backgroundColor: "var(--status-danger-soft)",
+                            color: "var(--status-danger)",
+                          }}
                         >
                           - {line}
                         </div>
@@ -1174,7 +1328,11 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                       hunk.tailored_lines.map((line, lineIdx) => (
                         <div
                           key={`ins-${lineIdx}`}
-                          className="whitespace-pre-wrap break-words rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-200"
+                          className="whitespace-pre-wrap break-words rounded px-2 py-0.5"
+                          style={{
+                            backgroundColor: "var(--status-success-soft)",
+                            color: "var(--status-success)",
+                          }}
                         >
                           + {line}
                         </div>
@@ -1187,7 +1345,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
         </section>
       )}
 
-      {/* Tab 3 — Human vs. Machine */}
+      {/* Tab 3: Human vs. Machine */}
       {activeTab === "preview" && (
         <section
           id="panel-preview"
@@ -1196,13 +1354,13 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           className="grid gap-6 lg:grid-cols-2"
         >
           {/* Left Pane: Human View (Rendered PDF) */}
-          <div className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div className="flex flex-col rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
               <div>
-                <h3 className="text-sm font-semibold text-white">
+                <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
                   {t("delivery.humanViewTitle")}
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-400">
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                   {t("delivery.humanViewDesc")}
                 </p>
               </div>
@@ -1211,15 +1369,16 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                   href={inlinePdfUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-400 hover:text-white"
+                  className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-subtle)]"
                 >
-                  {t("delivery.openPdfNewTab")}
+                  <span>{t("delivery.openPdfNewTab")}</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </a>
               )}
             </div>
 
             {pdfAvailable ? (
-              <div className="mt-4 flex-1 overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+              <div className="mt-4 flex-1 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
                 <iframe
                   src={inlinePdfUrl}
                   title={t("delivery.pdfPreviewTitle")}
@@ -1227,20 +1386,20 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 />
               </div>
             ) : (
-              <div className="mt-4 flex h-[320px] items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/60 p-6 text-center text-xs text-slate-400">
+              <div className="mt-4 flex h-[320px] items-center justify-center rounded-[var(--radius-sm)] border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 text-center text-xs text-[var(--text-muted)]">
                 {t("delivery.pdfUnavailable")}
               </div>
             )}
           </div>
 
           {/* Right Pane: Machine View (Raw pdfplumber Text) */}
-          <div className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div className="flex flex-col rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
               <div>
-                <h3 className="text-sm font-semibold text-white">
+                <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
                   {t("delivery.machineViewTitle")}
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-400">
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                   {t("delivery.machineViewDesc")}
                 </p>
               </div>
@@ -1250,33 +1409,53 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                 onClick={() =>
                   void copyToClipboard(rawExtractedText, () => {
                     setCopiedRawText(true);
-                    setTimeout(() => setCopiedRawText(false), 2000);
+                    window.setTimeout(() => setCopiedRawText(false), 2000);
                   })
                 }
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {copiedRawText ? t("common.copied") : t("delivery.copyRawText")}
+                {copiedRawText ? (
+                  <Check
+                    className="h-3.5 w-3.5"
+                    style={{ color: "var(--status-success)" }}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {copiedRawText
+                    ? t("common.copied")
+                    : t("delivery.copyRawText")}
+                </span>
               </button>
             </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
               <span
-                className={`rounded-full border px-2.5 py-0.5 font-medium ${
+                className="rounded-full px-2.5 py-0.5 font-semibold"
+                style={
                   scorecard.parser_audit_passed
-                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                    : "border-amber-500/40 bg-amber-500/15 text-amber-200"
-                }`}
+                    ? {
+                        backgroundColor: "var(--status-success-soft)",
+                        color: "var(--status-success)",
+                      }
+                    : {
+                        backgroundColor: "var(--status-warning-soft)",
+                        color: "var(--status-warning)",
+                      }
+                }
               >
                 {scorecard.parser_audit_passed
                   ? t("delivery.parserPassed")
                   : t("delivery.parserNeedsReview")}
               </span>
-              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-slate-300">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[var(--text-primary)]">
                 {t("delivery.wordsCount", {
                   count: scorecard.parser_word_count.toLocaleString(numberLocale),
                 })}
               </span>
-              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-slate-300">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[var(--text-primary)]">
                 {t("delivery.pagesCount", {
                   count: scorecard.parser_page_count.toLocaleString(numberLocale),
                 })}
@@ -1284,9 +1463,18 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
             </div>
 
             {scorecard.parser_audit_issues.length > 0 && (
-              <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-                <div className="font-medium">{t("delivery.parserWarnings")}</div>
-                <ul className="mt-1 list-disc space-y-1 pl-4">
+              <div
+                className="mt-3 rounded-[var(--radius-sm)] border p-3 text-xs"
+                style={{
+                  backgroundColor: "var(--status-warning-soft)",
+                  borderColor: "var(--status-warning)",
+                  color: "var(--status-warning)",
+                }}
+              >
+                <div className="font-semibold">
+                  {t("delivery.parserWarnings")}
+                </div>
+                <ul className="mt-1 list-disc space-y-1 pl-4 text-[var(--text-primary)]">
                   {scorecard.parser_audit_issues.map((issue, idx) => (
                     <li key={idx}>{issue}</li>
                   ))}
@@ -1294,14 +1482,14 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
               </div>
             )}
 
-            <pre className="mt-4 h-[620px] flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-200">
+            <pre className="mt-4 h-[620px] flex-1 overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
               {rawExtractedText || t("delivery.noRawParserText")}
             </pre>
           </div>
         </section>
       )}
 
-      {/* Tab 4 — Cover Letter & Recruiter Message */}
+      {/* Tab 4: Cover Letter & Recruiter Message */}
       {activeTab === "outreach" && (
         <section
           id="panel-outreach"
@@ -1309,26 +1497,27 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           aria-labelledby="tab-outreach"
           className="space-y-6"
         >
-          {/* On-demand Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
             <div>
-              <h3 className="text-sm font-semibold text-white">
+              <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
                 {t("delivery.outreachTitle")}
-              </h3>
-              <p className="mt-0.5 text-xs text-slate-400">
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                 {t("delivery.outreachDesc")}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-slate-300">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 font-medium text-[var(--text-primary)]">
                 {t("delivery.jobLanguageTag", {
                   lang: getLanguageLabel(job.job_language),
                 })}
               </span>
-              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 text-slate-300">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 font-medium text-[var(--text-primary)]">
                 {t("delivery.targetCvTag", {
-                  lang: getLanguageLabel(run.target_language || job.target_cv_language),
+                  lang: getLanguageLabel(
+                    run.target_language || job.target_cv_language,
+                  ),
                 })}
               </span>
             </div>
@@ -1337,7 +1526,12 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           {run.status !== "completed" && (
             <div
               role="status"
-              className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200"
+              className="rounded-[var(--radius-md)] border px-4 py-3 text-xs font-medium"
+              style={{
+                backgroundColor: "var(--status-warning-soft)",
+                borderColor: "var(--status-warning)",
+                color: "var(--status-warning)",
+              }}
             >
               {t("delivery.outreachPending")}
             </div>
@@ -1365,32 +1559,33 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
               const selectedLang = outreachLanguages[kind];
               const errorState = outreachErrors[kind];
               const isCopied = copiedOutreach[kind];
+              const draftText = outreachDraftTexts[kind];
               const generatedTimestamp = draft
                 ? formatLocalTimestamp(draft.generated_at) ?? draft.generated_at
                 : null;
-              const formattedDraftText = draft
-                ? draft.text.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n")
-                : "";
 
               return (
                 <article
                   key={kind}
-                  className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/60 p-5"
+                  className="flex flex-col rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
                     <div className="min-w-0 flex-1">
-                      <h4 className="text-sm font-semibold text-white">{title}</h4>
-                      <p className="mt-1 text-xs text-slate-400">{subtitle}</p>
+                      <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
+                        {title}
+                      </h3>
+                      <p className="mt-1 text-xs text-[var(--text-muted)]">
+                        {subtitle}
+                      </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <select
                         aria-label={t("delivery.outreachLangAria", { title })}
                         value={selectedLang}
                         onChange={(event) => {
-                          const nextLang = event.target.value;
                           setOutreachLanguages((prev) => ({
                             ...prev,
-                            [kind]: nextLang,
+                            [kind]: event.target.value,
                           }));
                           setOutreachErrors((prev) => ({
                             ...prev,
@@ -1398,28 +1593,31 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                           }));
                         }}
                         disabled={isGenerating || run.status !== "completed"}
-                        className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white focus:border-sky-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs font-medium text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <option value="">{t("delivery.selectLanguage")}</option>
-                        <option value="pt">{t("common.lang.pt")}</option>
+                        <option value="">
+                          {t("jobsHub.drawerOutreachAuto")}
+                        </option>
                         <option value="en">{t("common.lang.en")} (EN)</option>
+                        <option value="pt">{t("common.lang.pt")}</option>
                         <option value="es">{t("common.lang.es")} (ES)</option>
                       </select>
                       <button
                         type="button"
-                        disabled={
-                          isGenerating ||
-                          run.status !== "completed" ||
-                          !selectedLang
-                        }
+                        disabled={isGenerating || run.status !== "completed"}
                         onClick={() => void handleGenerateOutreach(kind)}
-                        className="shrink-0 rounded-lg border border-sky-500/50 bg-sky-500/20 px-3.5 py-2 text-xs font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-on-accent)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {isGenerating
-                          ? t("delivery.generating")
-                          : draft
-                            ? t("delivery.regenerate")
-                            : t("delivery.generate")}
+                        {isGenerating && (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        )}
+                        <span>
+                          {isGenerating
+                            ? t("delivery.generating")
+                            : draft
+                              ? t("delivery.regenerate")
+                              : t("delivery.generate")}
+                        </span>
                       </button>
                     </div>
                   </div>
@@ -1427,30 +1625,37 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                   {errorState && (
                     <div
                       role="alert"
-                      className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-950/30 px-3.5 py-2.5 text-xs text-rose-200"
+                      className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border px-3.5 py-2.5 text-xs"
+                      style={{
+                        backgroundColor: "var(--status-danger-soft)",
+                        borderColor: "var(--status-danger)",
+                        color: "var(--status-danger)",
+                      }}
                     >
                       <span>{errorState.message}</span>
                       {(errorState.status === 423 ||
                         errorState.status === 503) && (
                         <Link
                           href="/settings"
-                          className="rounded-lg border border-rose-400/50 bg-rose-500/20 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-500/30"
+                          className="font-semibold underline"
                         >
-                          {t("common.openLlmVault")} &rarr;
+                          {t("common.openLlmVault")}
                         </Link>
                       )}
                     </div>
                   )}
 
-                  {draft ? (
+                  {draft || draftText ? (
                     <div className="mt-4 flex flex-1 flex-col space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-slate-300">
-                            {getLanguageLabel(draft.language)}
-                          </span>
-                          {draft.llm_meta?.provider && (
-                            <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-slate-400">
+                          {draft && (
+                            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 font-medium text-[var(--text-primary)]">
+                              {getLanguageLabel(draft.language)}
+                            </span>
+                          )}
+                          {draft?.llm_meta?.provider && (
+                            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[var(--text-muted)]">
                               {draft.llm_meta.provider}
                               {draft.llm_meta.model
                                 ? ` / ${draft.llm_meta.model}`
@@ -1458,23 +1663,36 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                             </span>
                           )}
                         </div>
-                        <code className="text-slate-400">{generatedTimestamp}</code>
+                        {generatedTimestamp && (
+                          <code className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                            {generatedTimestamp}
+                          </code>
+                        )}
                       </div>
 
-                      <div className="max-h-[420px] flex-1 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs leading-relaxed text-slate-200">
-                        {formattedDraftText}
-                      </div>
+                      <textarea
+                        rows={kind === "cover_letter" ? 14 : 7}
+                        value={draftText}
+                        onChange={(e) =>
+                          setOutreachDraftTexts((prev) => ({
+                            ...prev,
+                            [kind]: e.target.value,
+                          }))
+                        }
+                        aria-label={title}
+                        className="w-full flex-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 text-xs leading-relaxed text-[var(--text-primary)]"
+                      />
 
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <button
                           type="button"
                           onClick={() =>
-                            void copyToClipboard(formattedDraftText, () => {
+                            void copyToClipboard(draftText, () => {
                               setCopiedOutreach((prev) => ({
                                 ...prev,
                                 [kind]: true,
                               }));
-                              setTimeout(() => {
+                              window.setTimeout(() => {
                                 setCopiedOutreach((prev) => ({
                                   ...prev,
                                   [kind]: false,
@@ -1482,39 +1700,51 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                               }, 2000);
                             })
                           }
-                          className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-400 hover:text-white"
+                          className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-subtle)]"
                         >
-                          {isCopied ? t("common.copied") : t("common.copy")}
+                          {isCopied ? (
+                            <Check
+                              className="h-3.5 w-3.5"
+                              style={{ color: "var(--status-success)" }}
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          <span>
+                            {isCopied ? t("common.copied") : t("common.copy")}
+                          </span>
                         </button>
                         {kind === "cover_letter" && (
-                          <>
-                            <a
-                              href={`/api/backend/api/v1/tailor/runs/${encodeURIComponent(run.id)}/outreach/cover_letter/download?fmt=pdf`}
-                              download
-                              className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-100 transition hover:bg-emerald-500/25"
-                            >
-                              {t("common.downloadPdf")}
-                            </a>
-                            <a
-                              href={`/api/backend/api/v1/tailor/runs/${encodeURIComponent(run.id)}/outreach/cover_letter/download?fmt=txt`}
-                              download
-                              className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-100 transition hover:bg-emerald-500/25"
-                            >
-                              {t("delivery.downloadTxt")}
-                            </a>
-                            <a
-                              href={`/api/backend/api/v1/tailor/runs/${encodeURIComponent(run.id)}/outreach/cover_letter/download?fmt=md`}
-                              download
-                              className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-100 transition hover:bg-emerald-500/25"
-                            >
-                              {t("delivery.downloadMdShort")}
-                            </a>
-                          </>
+                          <a
+                            href={`/api/backend/api/v1/tailor/runs/${encodeURIComponent(run.id)}/outreach/cover_letter/download?fmt=pdf`}
+                            download
+                            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-soft-text)] transition-opacity hover:opacity-90"
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{t("common.downloadPdf")}</span>
+                          </a>
                         )}
+                        <a
+                          href={`/api/backend/api/v1/tailor/runs/${encodeURIComponent(run.id)}/outreach/${kind}/download?fmt=txt`}
+                          download
+                          className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-subtle)]"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t("delivery.downloadTxt")}</span>
+                        </a>
+                        <a
+                          href={`/api/backend/api/v1/tailor/runs/${encodeURIComponent(run.id)}/outreach/${kind}/download?fmt=md`}
+                          download
+                          className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-subtle)]"
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t("delivery.downloadMdShort")}</span>
+                        </a>
                       </div>
                     </div>
                   ) : (
-                    <div className="mt-4 flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-6 text-center text-xs text-slate-400">
+                    <div className="mt-4 flex flex-1 items-center justify-center rounded-[var(--radius-sm)] border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 text-center text-xs text-[var(--text-muted)]">
                       {t("delivery.outreachEmptyHint", {
                         kind: title.toLowerCase(),
                       })}
@@ -1526,6 +1756,6 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
           </div>
         </section>
       )}
-    </div>
+    </main>
   );
 }
