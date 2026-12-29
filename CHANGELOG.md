@@ -1,0 +1,96 @@
+[English](./CHANGELOG.md) | [Português](./CHANGELOG.pt-BR.md)
+
+# Changelog
+
+All notable changes to CareerGraph are documented here in reverse chronological order.
+This project follows [Semantic Versioning](https://semver.org/).
+
+## [v0.11.0] - 2026-12-29
+
+### Added
+- Built Native PostgreSQL AI Telemetry (`llm_telemetry_events`, `GET/DELETE /api/v1/telemetry/events`) recording provider, model, token counts, latency, fallback state, and redacted error class across 100% of LLM calls (agents, outreach, translation, and key/Ollama tests) with zero prompts or personal data stored.
+- Added server-side pagination (`20`, `50`, or `100` rows per page) and automatic 7-day retention pruning (running on Docker startup, every 6 hours in the background, and on read) to the AI Execution Telemetry panel in `/status#telemetry` and per-run breakdown in `/analysis/[runId]`.
+- Added confirmed Bulk Delete (`POST /api/v1/jobs/bulk-delete`) inside the contextual selection bar across all 6 stages in `/jobs` (Kanban and Table views).
+- Added an isolated developer Staging overlay (`docker-compose.staging.yml`, ports `3001/8001`, separate `careergraph-staging` volumes, amber `STAGING` header badge, and untracked `./scripts/staging.{sh,ps1} extension` generator) while keeping the public `extension/` strictly Production-only (`localhost:3000`).
+- Added a staged Base CV upload progress bar with a live elapsed timer in `/setup` Step 3.
+- Standardized bilingual release notes (`CHANGELOG.md`, `CHANGELOG.pt-BR.md`), upgraded `.github/workflows/release.yml` to publish bilingual GitHub Releases automatically, and sorted completed items in `BACKLOG.md` newest first with exact PR merge dates.
+
+### Changed
+- Retired the Arize Phoenix container and removed all 5 OpenTelemetry and OpenInference Python dependencies to cut local memory usage and avoid LangChain v1.x instrumentation drift.
+- Replaced technical health card jargon in `/setup`, `/status`, and `/memory` with public-friendly labels (`CareerGraph Engine`, `Local Storage`, `Career Memory Search`, `AI Activity Monitor`) and displayed `CareerGraph v0.11.0` cleanly as the overall application version.
+- Simplified cloud API key entry in `/setup` and `/settings` to a single Bulk Paste textarea (1 or multiple keys per line) and consolidated Model Routing to a single `Save Routing` button without the duplicate Ollama Base URL card.
+- Renamed all project backlog identifiers from `BL-` to `CG-` across repository files and merged GitHub PR titles.
+
+### Fixed
+- Disabled hidden thinking loops (`reasoning=False`) on local Ollama thinking models (`qwen3`, `deepseek-r1`, `qwq`), raised Ollama request timeout to `180s`, prevented double-timeouts on fallback retries, and mapped CV analysis timeouts to HTTP `504` (`llm_timeout`).
+- Committed telemetry writes in an independent database session so failed or timed-out LLM calls survive outer request rollbacks.
+
+## [v0.10.0] - 2026-12-29
+
+### Added
+- Redesigned the Web UI in the `v5 Split Workbench` layout with persisted Light and Dark themes, the `i5` brand mark, Profile and Default Rules drawer, Notifications Bell, and 1,463 EN/PT-BR translation keys.
+- Unified `/jobs` into a single Jobs Hub combining 100-URL bulk capture, canonical URL deduplication, linear batch tailoring, bulk ZIP export, Kanban and Asana-style grouped Table views, drag-and-drop, priority arrows, and a 50% Job Inspector.
+- Added bilingual RAG memory translation (`/memory` with live `1/N` progress modal), a 6-step Guided Setup (`/setup`), a 4-tab `/settings` workspace, `/status`, and `/addon`.
+- Added a read-only GitHub Release and extension version checker (`/VERSION`, `GET /api/v1/health/version`, `.github/workflows/release.yml`, and `scripts/update.{sh,ps1}`).
+- Added the Runtime Humanizer Engine (`backend/app/agents/humanizer.py`) to strip em-dashes and stock AI phrasing from newly generated cover letters and recruiter messages.
+
+### Changed
+- Upgraded backend dependencies to `langchain-*` v1.x, `langgraph` v1.x, `langgraph-checkpoint-postgres` v3.x, `cryptography` 51.x, and `pytest` 9.x.
+- Updated the Manifest V3 browser extension to `v0.2.3.1` with automatic `background.js` re-injection and live version reporting to open CareerGraph tabs.
+- Reorganized architecture documentation into humanized EN and PT-BR guides under `docs/architecture/`.
+
+## [v0.9.0] - 2026-12-17
+
+### Added
+- Built the Application Tracker (`/tracker`, `GET/PATCH /api/v1/tracker`) with Table and 4-column Kanban views, persisted status and notes, automatic `applied_at` timestamps, and direct downloads.
+- Added full bilingual EN and PT-BR switching across all Web UI routes backed by an automated key-parity check (`frontend/scripts/check-i18n.mjs`).
+- Added a two-tier automated eval suite (`pytest -m eval` offline CI checks for cross-lingual RAG, grounding, ATS `pdfplumber` round-trip, and E2E tracker regression, plus optional local Ollama / `DeepEval` judging).
+
+## [v0.8.0] - 2026-12-17
+
+### Added
+- Built the RAG Memory Manager (`/memory`) to browse, filter, search (keyword and cross-lingual semantic), add, edit with automatic re-embedding, and delete career facts.
+- Added zero-secret JSON backup export and import (`merge` and `replace` modes with a 10 MB size cap and strict schema validation).
+- Added the Live Key Health panel in `/settings` with per-key manual testing, cooldown resets, and local-timezone timestamps.
+
+## [v0.7.0] - 2026-12-17
+
+### Added
+- Built the Delivery Panel (`/delivery/[runId]`) with Recruiter Scorecard, deterministic What Changed and Why diff, side-by-side inline PDF versus raw `pdfplumber` parser preview, and on-demand Cover Letter and Recruiter Message generation.
+- Added one-click Batch ZIP export (`GET /api/v1/batches/{id}/export.zip`) bundling completed resumes and outreach drafts with sanitized filenames.
+
+## [v0.6.0] - 2026-12-17
+
+### Added
+- Built the linear sequential batch queue (`/batches`, 1 to 25 jobs) with automatic Key Pool batch reset and live W3C SSE progress streaming.
+- Added inline Human-in-the-Loop cards for manual job paste, novel experience questions saved to RAG for later jobs, and RAG conflict resolution, along with Skip and Cancel controls.
+
+## [v0.5.0] - 2026-12-16
+
+### Added
+- Implemented the LangGraph 4-agent tailoring pipeline (Analyst, Grounded Writer, Recruiter Evaluator with bounded revision loop, and Parser Auditor) backed by PostgreSQL checkpointing.
+- Added WeasyPrint PDF, DOCX, and Markdown resume export with `pdfplumber` round-trip verification and standardized filenames.
+- Released the Manifest V3 local browser extension (`extension/`) for 1-click capture across 12 job portals using only `activeTab` and `scripting` permissions.
+
+## [v0.4.0] - 2026-12-16
+
+### Added
+- Built the 3-layer ethical job URL ingestion pipeline with SSRF-hardened redirects, public ATS API adapters, and headless Playwright Chromium behind an IP-pinning loopback proxy.
+- Added 12 ATS platform rule profiles, target CV language override detection, ethical manual-paste fallback on login walls, and the `/jobs` Inspector UI.
+
+## [v0.3.0] - 2026-12-16
+
+### Added
+- Built the 4-step browser Onboarding Wizard (`/onboarding`) with safe Base CV upload (`.pdf`, `.docx`, `.md`, `.txt`), local multilingual `fastembed` ONNX embeddings in `pgvector`, Agent 0 gap interview, and conflict resolution.
+- Added opt-in Cloud-to-Local Ollama fallback in `KeyPoolManager` and `/settings`.
+
+## [v0.2.0] - 2026-12-16
+
+### Added
+- Implemented the local AES-256-GCM encrypted API vault with optional Argon2id passphrase lock and write-only key rotation.
+- Built the Multi-LLM Provider Factory (Gemini, OpenAI, Claude, GitHub Models, Azure OpenAI, and local Ollama), per-`(key, model)` Key Pool failover, and `/settings` UI.
+
+## [v0.1.0] - 2026-12-16
+
+### Added
+- Initialized the one-command multi-architecture Docker Compose stack (`pgvector:pg16`, FastAPI backend, Next.js frontend) with Alembic baseline migrations, health and readiness endpoints, and redacted structured JSON logging with `correlation_id` propagation.

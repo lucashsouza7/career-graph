@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -14,52 +14,93 @@ concurrency:
 
 jobs:
   release:
-    name: Tag & Publish GitHub Release
+    name: Tag & Publish Bilingual GitHub Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Read and validate VERSION
-        id: version
+      - name: Extract version and bilingual release notes
+        id: meta
         run: |
-          if [ ! -f VERSION ]; then
-            echo "Error: VERSION file not found at repository root." >&2
-            exit 1
-          fi
-          RAW_VERSION="$(tr -d '[:space:]' < VERSION | sed 's/^[vV]//')"
-          if ! [[ "$RAW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Error: VERSION must follow strict SemVer X.Y.Z (found: '$RAW_VERSION')." >&2
-            exit 1
-          fi
-          echo "version=$RAW_VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$RAW_VERSION" >> "$GITHUB_OUTPUT"
-          echo "Validated VERSION: $RAW_VERSION (tag: v$RAW_VERSION)"
+          python3 - <<'EOF'
+          import os
+          import pathlib
+          import re
 
-      - name: Check if tag already exists
-        id: check_tag
+          root = pathlib.Path(".")
+          heading_re = re.compile(r"^##\s+\[v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\]\s*-\s*(\d{4}-\d{2}-\d{2})\s*$")
+
+          def parse_sections(text: str) -> dict[str, tuple[str, str]]:
+              lines = text.splitlines()
+              heads = []
+              for i, line in enumerate(lines):
+                  m = heading_re.match(line.strip())
+                  if m:
+                      heads.append((i, m.group(1), m.group(2)))
+              out = {}
+              for idx, (start, ver, dt) in enumerate(heads):
+                  end = heads[idx + 1][0] if idx + 1 < len(heads) else len(lines)
+                  body = "\n".join(lines[start + 1 : end]).strip().strip("-").strip()
+                  out[ver] = (dt, body)
+              return out
+
+          version_file = root / "VERSION"
+          if not version_file.is_file():
+              raise SystemExit("VERSION file not found at repository root.")
+          version = version_file.read_text(encoding="utf-8").splitlines()[0].strip().lstrip("vV")
+          if not re.match(r"^\d+\.\d+\.\d+$", version):
+              raise SystemExit(f"VERSION must follow strict SemVer X.Y.Z (found: {version!r}).")
+
+          en_path = root / "CHANGELOG.md"
+          if not en_path.is_file():
+              raise SystemExit("CHANGELOG.md not found at repository root.")
+          en_sections = parse_sections(en_path.read_text(encoding="utf-8"))
+          if version not in en_sections:
+              raise SystemExit(f"Version {version} not found in CHANGELOG.md.")
+
+          dt, en_body = en_sections[version]
+          pt_path = root / "CHANGELOG.pt-BR.md"
+          if pt_path.is_file():
+              pt_sections = parse_sections(pt_path.read_text(encoding="utf-8"))
+              if version in pt_sections:
+                  notes = (
+                      f"## English (`v{version}` - {dt})\n\n{en_body}\n\n---\n\n"
+                      f"## Português - PT-BR (`v{version}` - {dt})\n\n{pt_sections[version][1]}\n"
+                  )
+              else:
+                  notes = f"## Release `v{version}` ({dt})\n\n{en_body}\n"
+          else:
+              notes = f"## Release `v{version}` ({dt})\n\n{en_body}\n"
+
+          notes_file = pathlib.Path("/tmp/release_notes.md")
+          notes_file.write_text(notes, encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"version={version}\n")
+              fh.write(f"tag=v{version}\n")
+              fh.write(f"notes_file={notes_file}\n")
+          EOF
+
+      - name: Create git tag and GitHub Release if not published yet
         env:
-          TAG: ${{ steps.version.outputs.tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          NOTES_FILE: ${{ steps.meta.outputs.notes_file }}
         run: |
           git fetch --tags --force
-          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
-            echo "Tag ${TAG} already exists; skipping tag and release creation."
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Tag ${TAG} does not exist yet; proceeding with release."
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+          if gh release view "${TAG}" >/dev/null 2>&1 || git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Release or tag ${TAG} already exists; skipping."
+            exit 0
           fi
-
-      - name: Create git tag and GitHub Release
-        if: steps.check_tag.outputs.exists == 'false'
-        env:
-          TAG: ${{ steps.version.outputs.tag }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag -a "${TAG}" -m "CareerGraph ${TAG}"
           git push origin "${TAG}"
-          gh release create "${TAG}" --generate-notes --title "CareerGraph ${TAG}"
+          gh release create "${TAG}" \
+            --target "${{ github.sha }}" \
+            --title "CareerGraph ${TAG}" \
+            --notes-file "${NOTES_FILE}"

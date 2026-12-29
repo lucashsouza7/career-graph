@@ -4,15 +4,23 @@
 
 O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos para cada vaga e valida cada arquivo exportado em um parser de PDF real.
 
-> **Versão Atual:** Aplicação `v0.10.0` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
+> **Versão Atual:** Aplicação `v0.11.0` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
 
-## Últimas Atualizações (`v0.10.0`, Sprint 10)
-- Redesenhamos toda a interface Web e a extensão Manifest V3 (`v0.2.3.1`) sob o sistema visual `v5 Split Workbench`, com a marca própria `i5`, temas Claro e Escuro persistidos, alternância ao vivo entre `EN` e `PT-BR`, gaveta de Perfil e Regras Padrão e sininho global de Notificações ordenado com não lidas no topo.
-- Substituímos o onboarding antigo por um Setup Guiado em 6 etapas (`/setup`) com descoberta dinâmica de modelos por provedor, assistente de instalação do Ollama local, respostas da etapa 4 persistidas e guia de instalação da extensão para múltiplos navegadores.
-- Unificamos captura de vagas, filas em lote (até 100 links com deduplicação canônica), visualização em Kanban e Tabela agrupada por fase estilo Asana em 6 estágios (`Na Fila`, `CV Pronto`, `Inscrito`, `Entrevista`, `Aprovado`, `Recusado`), drag-and-drop entre e dentro das fases, setas de prioridade, download em massa de ZIP e Inspetor de Vaga de 50% de largura em uma única tela de Vagas (`/jobs`).
-- Refizemos a tela de Análise do CV (`/analysis/[runId]`), adicionamos tradução bilíngue sob demanda na Memória RAG (`/memory`), reorganizamos `/settings` em 4 abas com Fluxo de Prioridade de Consulta e criamos `/status` e `/addon` com detecção ao vivo da versão da extensão.
-- Criamos o motor determinístico de Humanizer em tempo de execução para garantir que novas Cartas de Apresentação e Mensagens ao Recrutador saiam sem travessões longos ou clichês de IA.
-- Incluímos verificação somente leitura de atualizações no GitHub Releases (`/VERSION`, `GET /api/v1/health/version`, `scripts/update.sh`, `scripts/update.ps1`), atualizamos as dependências Python do backend (`langchain-*` v1.x, `langgraph` v1.x/v3.x, `cryptography` 51.x) e publicamos a documentação de arquitetura bilíngue em `docs/architecture/`.
+## Versões Recentes
+| Versão | Data | Resumo |
+| :--- | :--- | :--- |
+| `v0.11.0` | 2026-12-29 | Telemetria Nativa de IA no PostgreSQL (paginação e limpeza automática em 7 dias) no lugar do Arize Phoenix, Staging isolado, exclusão em lote em todas as 6 fases de `/jobs`, rótulos amigáveis de saúde, Bulk Paste único para chaves, botão único `Salvar Roteamento`, correção para modelos Ollama *thinking* e releases bilíngues. |
+| `v0.10.0` | 2026-12-29 | Redesign `v5 Split Workbench`, central unificada `/jobs`, tradução bilíngue em `/memory`, verificador de versões no GitHub, motor Humanizer e atualização de dependências Python. |
+| `v0.9.0` | 2026-12-17 | Rastreador de Candidaturas (`/tracker`), interface Web bilíngue `EN` / `PT-BR` com verificação de paridade e avaliações automatizadas de LLM em dois níveis. |
+
+Veja o histórico completo em [CHANGELOG.pt-BR.md](./CHANGELOG.pt-BR.md).
+
+## Últimas Atualizações (`v0.11.0`, Sprint 11)
+- Substituímos o container do Arize Phoenix e 5 pacotes OpenTelemetry/OpenInference pela **Telemetria Nativa de IA no PostgreSQL** (`/status#telemetry` e `/analysis/[runId]`), acompanhando provedor, modelo, tokens, latência e status em 100% das chamadas LLM com paginação (`20/50/100`) e limpeza automática após 7 dias.
+- Adicionamos **Exclusão em Lote** com confirmação (`POST /api/v1/jobs/bulk-delete`) na barra contextual de seleção para todas as 6 fases em `/jobs` (Kanban e Tabela).
+- Simplificamos o cadastro de chaves de API cloud para um único campo **Bulk Paste** em `/setup` e `/settings`, unificamos o Roteamento de Modelos em um único botão **`Salvar Roteamento`**, trocamos jargões técnicos por rótulos amigáveis (`Motor do CareerGraph`, `Armazenamento Local`, `Busca Inteligente de Memória`, `Monitor de Atividade de IA`) e adicionamos barra de progresso com cronômetro no upload do Currículo Base.
+- Corrigimos modelos locais *thinking* do Ollama (`qwen3`, `deepseek-r1`, `qwq`) desabilitando loops `<think>` ocultos (`reasoning=False`) e ampliando o timeout local para `180s`.
+- Adicionamos suporte isolado de Staging local (`docker-compose.staging.yml` + `scripts/staging.{sh,ps1}`) para desenvolvimento, mantendo a extensão pública do navegador 100% exclusiva para Produção (`localhost:3000`).
 
 ## Como o CareerGraph Funciona
 
@@ -65,10 +73,9 @@ Abra `http://localhost:3000`. Na primeira execução, o sistema leva você ao Se
 | Análise do CV e Mensagens (por execução) | `http://localhost:3000/analysis/<runId>` |
 | Memória RAG Bilíngue e Backup JSON | `http://localhost:3000/memory` |
 | Configurações de IA, Cofre e Roteamento | `http://localhost:3000/settings` |
-| Status do Sistema e Atualizações | `http://localhost:3000/status` |
+| Status do Sistema, Telemetria de IA e Atualizações | `http://localhost:3000/status` |
 | Extensão do Navegador / Add-on | `http://localhost:3000/addon` |
 | API de Prontidão (Readiness) | `http://localhost:8000/api/v1/health/ready` |
-| Traces no Arize Phoenix | `http://localhost:6006` |
 
 Comandos úteis no dia a dia:
 ```bash
@@ -78,10 +85,10 @@ docker compose logs -f backend frontend
 # Rodar evals offline de RAG, grounding e leitura ATS
 docker compose exec backend pytest -m eval -v
 
-# Atualizar para a última versão (macOS / Linux)
+# Atualizar Produção para a última versão (macOS / Linux)
 ./scripts/update.sh
 
-# Atualizar para a última versão (Windows PowerShell)
+# Atualizar Produção para a última versão (Windows PowerShell)
 .\scripts\update.ps1
 ```
 
@@ -110,7 +117,7 @@ Validada em 12 portais e plataformas ATS: LinkedIn (vaga direta e busca em paine
 | Extensão de Navegador | Vanilla JS/HTML/CSS Manifest V3 (sem dependências de build) |
 | Banco e RAG | PostgreSQL 16 + `pgvector`, `fastembed` (embeddings multilíngues locais via ONNX Runtime) |
 | Ingestão e Exportação | `httpx`, `beautifulsoup4`, `trafilatura`, `playwright`, `langdetect`, `WeasyPrint`, `Jinja2`, `python-docx`, `pdfplumber` |
-| Observabilidade | Logs estruturados em JSON (`stdout`/`stderr` com `correlation_id` e redação de segredos/PII) + Arize Phoenix |
+| Observabilidade | Logs estruturados em JSON (`stdout`/`stderr` com `correlation_id` e redação de segredos/PII) + telemetria nativa de IA no PostgreSQL (`/status#telemetry` e `/analysis/[runId]`) |
 | Execução | Docker Compose multi-arquitetura (`linux/amd64` e `linux/arm64` para macOS, Windows e Linux) |
 
 ## Feedback, Bugs e Sugestões de Melhoria

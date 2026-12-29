@@ -4,15 +4,23 @@
 
 CareerGraph is a local-first, open-source multi-agent application that tailors resumes to specific job postings and checks every exported file against a real PDF parser.
 
-> **Current Version:** App `v0.10.0` | Browser Extension `v0.2.3.1` | 100% Local-First & Open-Source
+> **Current Version:** App `v0.11.0` | Browser Extension `v0.2.3.1` | 100% Local-First & Open-Source
 
-## Latest Updates (`v0.10.0`, Sprint 10)
-- Rebuilt the entire Web UI and Manifest V3 browser extension (`v0.2.3.1`) under the `v5 Split Workbench` design system with the custom `i5` CareerGraph logo, persisted Light and Dark themes, live `EN` / `PT-BR` switching, a Profile and Default Rules drawer, and a global Notifications Bell with unread-first sorting.
-- Replaced the old onboarding flow with a 6-step Guided Setup (`/setup`) featuring live provider model discovery, a local Ollama setup assistant, persisted Step 4 answers, and a multi-browser extension install guide.
-- Consolidated job capture, sequential batch processing (up to 100 URLs with canonical deduplication), Kanban and Asana-style grouped Table tracking across 6 stages (`Queue`, `CV Ready`, `Applied`, `Interview`, `Approved`, `Rejected`), drag-and-drop reordering, priority arrows, bulk ZIP export, and a 50%-width Job Inspector into one unified Jobs Hub (`/jobs`).
-- Redesigned the CV Analysis screen (`/analysis/[runId]`), added on-demand bilingual RAG fact translation in `/memory`, organized `/settings` into 4 clean tabs with a Consultation Priority Flow, and added `/status` and `/addon` with live extension version detection.
-- Added a deterministic Runtime Humanizer Engine so newly generated Cover Letters and Recruiter Messages contain zero em-dashes or AI clichés.
-- Added a read-only GitHub Release version checker (`/VERSION`, `GET /api/v1/health/version`, `scripts/update.sh`, `scripts/update.ps1`), upgraded Python backend dependencies (`langchain-*` v1.x, `langgraph` v1.x/v3.x, `cryptography` 51.x), and published rewritten bilingual architecture docs under `docs/architecture/`.
+## Recent Releases
+| Version | Date | Summary |
+| :--- | :--- | :--- |
+| `v0.11.0` | 2026-12-29 | Native PostgreSQL AI Telemetry (7-day auto-pruning & pagination) replacing Arize Phoenix, isolated Staging stack, Bulk Delete across all 6 `/jobs` stages, public-friendly health labels, Bulk-paste-only API keys, single `Save Routing` button, Ollama thinking-model fix, and bilingual release notes. |
+| `v0.10.0` | 2026-12-29 | `v5 Split Workbench` Web UI redesign, unified `/jobs` Hub, bilingual `/memory` translation, GitHub update checker, Runtime Humanizer, and Python dependency upgrades. |
+| `v0.9.0` | 2026-12-17 | Mini Application Tracker (`/tracker`), full bilingual `EN` / `PT-BR` Web UI with key-parity checks, and two-tier automated LLM evals. |
+
+See the full version history in [CHANGELOG.md](./CHANGELOG.md).
+
+## Latest Updates (`v0.11.0`, Sprint 11)
+- Replaced Arize Phoenix and 5 OpenTelemetry/OpenInference packages with **Native PostgreSQL AI Telemetry** (`/status#telemetry` and `/analysis/[runId]`) tracking provider, model, token counts, latency, and status across 100% of LLM calls with `20/50/100` pagination and automatic 7-day pruning.
+- Added confirmed **Bulk Delete** (`POST /api/v1/jobs/bulk-delete`) inside the contextual selection bar for all 6 stages in `/jobs` (Kanban and Table views).
+- Simplified cloud API key entry to a single **Bulk Paste** textarea in `/setup` and `/settings`, consolidated Model Routing to one **`Save Routing`** button, replaced technical system health labels with friendly copy (`CareerGraph Engine`, `Local Storage`, `Career Memory Search`, `AI Activity Monitor`), and added a live progress bar on Base CV upload.
+- Fixed local Ollama thinking models (`qwen3`, `deepseek-r1`, `qwq`) by disabling hidden `<think>` loops (`reasoning=False`) and extending local timeout to `180s`.
+- Added isolated local Staging support (`docker-compose.staging.yml` + `scripts/staging.{sh,ps1}`) for contributors while keeping the public browser extension strictly Production-only (`localhost:3000`).
 
 ## How CareerGraph Works
 
@@ -65,10 +73,9 @@ Open `http://localhost:3000`. First-time users land directly on Guided Setup (`/
 | CV Analysis & Outreach (per run) | `http://localhost:3000/analysis/<runId>` |
 | Bilingual RAG Memory & JSON Backup | `http://localhost:3000/memory` |
 | LLM, Vault & Routing Settings | `http://localhost:3000/settings` |
-| System Status & Version Updates | `http://localhost:3000/status` |
+| System Status, AI Telemetry & Version Updates | `http://localhost:3000/status` |
 | Browser Extension / Add-on Guide | `http://localhost:3000/addon` |
 | Backend Readiness API | `http://localhost:8000/api/v1/health/ready` |
-| Arize Phoenix Traces | `http://localhost:6006` |
 
 Useful local commands:
 ```bash
@@ -78,10 +85,10 @@ docker compose logs -f backend frontend
 # Run offline RAG, grounding, and ATS round-trip evals
 docker compose exec backend pytest -m eval -v
 
-# Update to the latest release (macOS / Linux)
+# Update Production to the latest release (macOS / Linux)
 ./scripts/update.sh
 
-# Update to the latest release (Windows PowerShell)
+# Update Production to the latest release (Windows PowerShell)
 .\scripts\update.ps1
 ```
 
@@ -110,7 +117,7 @@ Verified across 12 job portals and ATS platforms: LinkedIn (view and split-pane 
 | Browser Extension | Vanilla JS/HTML/CSS Manifest V3 (zero build dependencies) |
 | Database & RAG | PostgreSQL 16 + `pgvector`, `fastembed` (local ONNX multilingual embeddings) |
 | Ingestion & Export | `httpx`, `beautifulsoup4`, `trafilatura`, `playwright`, `langdetect`, `WeasyPrint`, `Jinja2`, `python-docx`, `pdfplumber` |
-| Observability | Structured JSON logs (`stdout`/`stderr` with `correlation_id` and secret/PII redaction) + Arize Phoenix |
+| Observability | Structured JSON logs (`stdout`/`stderr` with `correlation_id` and secret/PII redaction) + native PostgreSQL AI telemetry (`/status#telemetry` and `/analysis/[runId]`) |
 | Runtime | Multi-arch Docker Compose (`linux/amd64` and `linux/arm64` for macOS, Windows, and Linux) |
 
 ## Feedback, Bugs & Feature Suggestions

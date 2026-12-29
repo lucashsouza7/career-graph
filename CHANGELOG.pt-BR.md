@@ -1,0 +1,96 @@
+[English](./CHANGELOG.md) | [Português](./CHANGELOG.pt-BR.md)
+
+# Histórico de Versões
+
+Todas as mudanças relevantes do CareerGraph ficam registradas aqui em ordem cronológica reversa.
+Este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+## [v0.11.0] - 2026-12-29
+
+### Adicionado
+- Telemetria Nativa de IA no PostgreSQL (`llm_telemetry_events`, `GET/DELETE /api/v1/telemetry/events`) registrando provedor, modelo, contagem de tokens, latência, fallback e classe de erro em 100% das chamadas de LLM (agentes, cartas/mensagens, tradução e testes de chave/Ollama), sem salvar prompts ou dados pessoais.
+- Paginação no servidor (`20`, `50` ou `100` linhas por página) e limpeza automática de registros com mais de 7 dias (na inicialização do Docker, a cada 6 horas em segundo plano e sob consulta) no painel de Telemetria de IA em `/status#telemetry` e por execução em `/analysis/[runId]`.
+- Exclusão em lote com confirmação (`POST /api/v1/jobs/bulk-delete`) na barra contextual de seleção para todas as 6 fases de `/jobs` (Kanban e Tabela).
+- Ambiente isolado de Staging para desenvolvimento (`docker-compose.staging.yml`, portas `3001/8001`, volumes `careergraph-staging` separados, badge âmbar `STAGING` e gerador local `./scripts/staging.{sh,ps1} extension` fora do Git), mantendo a extensão pública `extension/` 100% exclusiva para Produção (`localhost:3000`).
+- Barra de progresso com cronômetro em tempo real no envio do Currículo Base na Etapa 3 de `/setup`.
+- Notas de versão bilíngues padronizadas (`CHANGELOG.md`, `CHANGELOG.pt-BR.md`), `.github/workflows/release.yml` atualizado para publicar GitHub Releases bilíngues automaticamente e lista de entregas concluídas no `BACKLOG.md` ordenada da mais recente para a mais antiga com a data de merge de cada PR.
+
+### Alterado
+- Container do Arize Phoenix aposentado e 5 dependências Python do OpenTelemetry/OpenInference removidas, reduzindo o consumo de memória local e eliminando quebras com o LangChain v1.x.
+- Rótulos técnicos de saúde em `/setup`, `/status` e `/memory` substituídos por nomes amigáveis ao usuário final (`Motor do CareerGraph`, `Armazenamento Local`, `Busca Inteligente de Memória`, `Monitor de Atividade de IA`), com `CareerGraph v0.11.0` exibido claramente como versão da aplicação inteira.
+- Inclusão de chaves de API cloud simplificada para um único campo Bulk Paste (1 ou várias chaves por linha) em `/setup` e `/settings`, e aba Roteamento de Modelos unificada em um único botão `Salvar Roteamento` sem o card redundante de URL Base do Ollama.
+- Identificadores de backlog migrados globalmente de `BL-` para `CG-` nos arquivos do repositório e nos títulos dos PRs já mergeados no GitHub.
+
+### Corrigido
+- Modo de raciocínio oculto (`reasoning=False`) desabilitado automaticamente em modelos locais *thinking* do Ollama (`qwen3`, `deepseek-r1`, `qwq`), timeout local ajustado para `180s`, fim de double-timeout no fallback e retorno limpo `HTTP 504` (`llm_timeout`) em caso de timeout na análise do CV.
+- Gravação de telemetria executada em sessão independente do banco para que chamadas com erro ou timeout não desapareçam no rollback da requisição.
+
+## [v0.10.0] - 2026-12-29
+
+### Adicionado
+- Nova interface Web no layout `v5 Split Workbench` com temas Claro e Escuro persistidos, marca `i5`, painel lateral de Perfil e Regras Padrão, sininho de notificações e 1.463 chaves de tradução EN/PT-BR.
+- Central unificada de Vagas (`/jobs`) reunindo captura em lote de até 100 URLs, deduplicação canônica, processamento linear, exportação ZIP em massa, visualizações Kanban e Tabela agrupada estilo Asana, arrastar e soltar, setas de prioridade e Inspetor da Vaga em 50% da tela.
+- Tradução bilíngue da memória RAG (`/memory` com modal de progresso `1/N`), Setup Guiado em 6 etapas (`/setup`), `/settings` em 4 abas, `/status` e `/addon`.
+- Verificador somente leitura de novas versões no GitHub e da extensão (`/VERSION`, `GET /api/v1/health/version`, `.github/workflows/release.yml` e `scripts/update.{sh,ps1}`).
+- Motor Humanizer em tempo de execução (`backend/app/agents/humanizer.py`) que remove travessões e clichês de IA em novas cartas de apresentação e mensagens ao recrutador.
+
+### Alterado
+- Dependências do backend atualizadas para `langchain-*` v1.x, `langgraph` v1.x, `langgraph-checkpoint-postgres` v3.x, `cryptography` 51.x e `pytest` 9.x.
+- Extensão Manifest V3 atualizada para `v0.2.3.1` com reinjeção automática via `background.js` e sincronização ao vivo da versão com abas abertas do CareerGraph.
+- Documentação de arquitetura reorganizada em guias bilíngues humanizados (EN e PT-BR) em `docs/architecture/`.
+
+## [v0.9.0] - 2026-12-17
+
+### Adicionado
+- Rastreador de Candidaturas (`/tracker`, `GET/PATCH /api/v1/tracker`) com visualizações em Tabela e Kanban de 4 colunas, status e notas persistidos, data automática de envio e downloads diretos.
+- Alternância bilíngue completa EN e PT-BR em todas as rotas da interface Web, validada por verificação automática de paridade de chaves (`frontend/scripts/check-i18n.mjs`).
+- Suíte automatizada de avaliações em dois níveis (`pytest -m eval` offline no CI para RAG multilíngue, anti-alucinação, validação ATS com `pdfplumber` e regressão E2E do rastreador, além de juiz local opcional com Ollama / `DeepEval`).
+
+## [v0.8.0] - 2026-12-17
+
+### Adicionado
+- Gestor de Memória RAG (`/memory`) para listar, filtrar, buscar (por palavra-chave e semântica multilíngue), adicionar, editar com re-embedding automático e remover fatos de carreira.
+- Exportação e importação de backup JSON sem segredos (modos `merge` e `replace` com limite de 10 MB e validação estrita de esquema).
+- Painel ao vivo de Saúde das Chaves em `/settings` com teste individual, reset de cooldown e horários no fuso local.
+
+## [v0.7.0] - 2026-12-17
+
+### Adicionado
+- Painel de Entrega (`/delivery/[runId]`) com Scorecard do Recrutador, diff determinístico O Que Mudou e Por Quê, prévia lado a lado do PDF versus texto cru extraído pelo `pdfplumber` e geração sob demanda de Carta de Apresentação e Mensagem ao Recrutador.
+- Exportação em lote em ZIP com 1 clique (`GET /api/v1/batches/{id}/export.zip`) reunindo currículos finalizados e rascunhos de contato com nomes de arquivo sanitizados.
+
+## [v0.6.0] - 2026-12-17
+
+### Adicionado
+- Fila linear sequencial de lotes (`/batches`, de 1 a 25 vagas) com reset automático do pool de chaves e barra de progresso em tempo real via W3C SSE.
+- Cards inline Human-in-the-Loop para colagem manual da vaga, perguntas inéditas salvas no RAG para vagas seguintes e resolução de conflitos de memória, com controles de Pular e Cancelar.
+
+## [v0.5.0] - 2026-12-16
+
+### Adicionado
+- Pipeline LangGraph de 4 agentes (Analista, Redator Ancorado, Avaliador Recrutador com ciclo limitado de revisões e Auditor de Parser) com checkpoints no PostgreSQL.
+- Exportação de currículos em PDF (WeasyPrint), DOCX e Markdown com validação de ida e volta no `pdfplumber` e nomes padronizados.
+- Extensão local Manifest V3 (`extension/`) para captura de vagas em 1 clique em 12 portais usando apenas permissões `activeTab` e `scripting`.
+
+## [v0.4.0] - 2026-12-16
+
+### Adicionado
+- Pipeline ético de ingestão de URLs em 3 camadas com redirecionamentos protegidos contra SSRF, adaptadores de APIs públicas de ATS e Playwright Chromium via proxy loopback com pinning de IP.
+- 12 perfis de regras ATS, detecção de idioma alvo do currículo, fallback ético para colagem manual em telas de login e interface `/jobs`.
+
+## [v0.3.0] - 2026-12-16
+
+### Adicionado
+- Assistente de Onboarding em 4 etapas (`/onboarding`) com upload seguro de Currículo Base (`.pdf`, `.docx`, `.md`, `.txt`), embeddings locais multilíngues via `fastembed` ONNX no `pgvector`, entrevista de lacunas do Agente 0 e resolução de conflitos.
+- Fallback opcional de nuvem para Ollama local no `KeyPoolManager` e em `/settings`.
+
+## [v0.2.0] - 2026-12-16
+
+### Adicionado
+- Cofre local criptografado com AES-256-GCM, opção de senha mestra via Argon2id e rotação de chaves somente escrita.
+- Fábrica Multi-LLM (Gemini, OpenAI, Claude, GitHub Models, Azure OpenAI e Ollama local), failover por `(chave, modelo)` e tela `/settings`.
+
+## [v0.1.0] - 2026-12-16
+
+### Adicionado
+- Stack inicial em Docker Compose multi-arquitetura (`pgvector:pg16`, backend FastAPI, frontend Next.js) com migração base do Alembic, endpoints de saúde e prontidão e logs JSON estruturados sanitizados com `correlation_id`.
