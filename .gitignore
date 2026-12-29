@@ -44,6 +44,7 @@ npm-debug.log*
 pnpm-debug.log*
 yarn-debug.log*
 *.tsbuildinfo
+next-env.d.ts
 
 # Local Runtime Data & Generated Artifacts
 storage/
@@ -52,3 +53,4 @@ exports/
 tmp/
 logs/
 *.log
+extension-staging/

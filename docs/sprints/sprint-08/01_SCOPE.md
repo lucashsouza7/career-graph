@@ -1,8 +1,8 @@
-# Sprint 08 Scope — BL-008: RAG Memory Manager, JSON Backup & Key Health Panel
+# Sprint 08 Scope — CG-008: RAG Memory Manager, JSON Backup & Key Health Panel
 
 **Status:** APPROVED (Human Checkpoint #1 Passed — 2026-12-17)
-**Backlog Item:** `BL-008` (P1)
-**Depends On:** `BL-006` (Completed in Sprint 06)
+**Backlog Item:** `CG-008` (P1)
+**Depends On:** `CG-006` (Completed in Sprint 06)
 
 ## Goal
 Give users full visibility and control over their local CareerGraph knowledge base and LLM key pool: browse, search, edit, and delete stored RAG facts; export and import their personal profile and RAG memory as a portable JSON backup (zero secrets); inspect live per-provider and per-model API key health; manually test or reset key pool entries; and jump directly to local Arize Phoenix traces.
@@ -21,9 +21,9 @@ Give users full visibility and control over their local CareerGraph knowledge ba
    - **Arize Phoenix Traces Link:** Prominent one-click jump link to `http://localhost:6006` with live reachability indicator.
 
 ## Out-of-Scope
-- `BL-009` (Mini Application Tracker & EN/PT-BR UI switcher).
-- `BL-010` (Automated `DeepEval`/`RAGAS` evals & public release polish).
-- `BL-011` (Full UI/Extension visual redesign & brand logo).
+- `CG-009` (Mini Application Tracker & EN/PT-BR UI switcher).
+- `CG-010` (Automated `DeepEval`/`RAGAS` evals & public release polish).
+- `CG-011` (Full UI/Extension visual redesign & brand logo).
 - `PROP-003` (Breaking Python dependency upgrade to LangChain v1 / LangGraph v1 — recommended to defer to a dedicated maintenance chore).
 - Exporting or importing API keys, vault master keys, or passphrases in JSON backups.
 

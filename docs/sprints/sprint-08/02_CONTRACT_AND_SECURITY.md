@@ -1,4 +1,4 @@
-# Sprint 08 Contract & Security by Design — BL-008
+# Sprint 08 Contract & Security by Design — CG-008
 
 ## 1. Readiness Audit
 - **Skills & Rules:** Global Dev Factory rules, `ponytail-minimalism`, and `humanizer` are active. No missing skills.
@@ -152,7 +152,7 @@
 - **Correlation ID:** Propagated end-to-end via existing middleware and `/api/backend/[...path]`.
 - **View Local Logs:** `docker compose logs -f backend frontend`
 - **Locale & Timestamps:**
-  - Active UI language: English (consistent with Sprints 01–07; bilingual toggle is `BL-009`). Zero mixed-language text.
+  - Active UI language: English (consistent with Sprints 01–07; bilingual toggle is `CG-009`). Zero mixed-language text.
   - Backend/API timestamps: ISO-8601 UTC (`...Z`).
   - Frontend display timestamps: `YYYY-MM-DD HH:MM:SS <TZ>` via `formatLocalTimestamp()` from `frontend/src/lib/format.ts`.
 

@@ -1,25 +1,25 @@
-# Sprint 09 Scope — BL-009 & BL-010: Mini Application Tracker, Bilingual UI (EN / PT-BR) & Automated LLM Evals
+# Sprint 09 Scope — CG-009 & CG-010: Mini Application Tracker, Bilingual UI (EN / PT-BR) & Automated LLM Evals
 
 **Status:** APPROVED (Human Checkpoint #1 Passed — 2026-12-17)
-**Backlog Items:** `BL-009` (P2) + `BL-010` (P2)
-**Depends On:** `BL-007` (Sprint 07), `BL-008` (Sprint 08)
+**Backlog Items:** `CG-009` (P2) + `CG-010` (P2)
+**Depends On:** `CG-007` (Sprint 07), `CG-008` (Sprint 08)
 
 ## Goal
 Deliver the Mini Application Tracker (`/tracker` with Table and Kanban views) and full English / Portuguese (`EN` / `PT-BR`) interface switching across the entire Web UI, alongside an automated two-tier RAG & multi-agent evaluation and end-to-end regression suite that verifies cross-lingual retrieval accuracy, grounding, and anti-hallucination rules on every CI run (plus optional local LLM-as-a-Judge evals).
 
 ## In-Scope
-1. **Mini Application Tracker (`BL-009` — Backend + `/tracker` UI):**
+1. **Mini Application Tracker (`CG-009` — Backend + `/tracker` UI):**
    - Persist application lifecycle status (`generated`, `applied`, `interview`, `rejected`), optional `applied_at` timestamp, `status_updated_at`, and sanitized user notes (`tracker_notes`, bounded length) linked to completed `tailor_runs` via Alembic migration `0008_application_tracker.py` so every existing and new tailored CV appears automatically.
    - Backend REST endpoints:
      - `GET /api/v1/tracker` — list tracked applications with batch reference, job title, company, ATS platform, target CV language, Recruiter Score, anti-hallucination pass badge, export/delivery links, status, notes, and timestamps; supports filtering by status, ATS platform, batch, and keyword search.
      - `PATCH /api/v1/tracker/{run_id}` — update application status (automatically setting `applied_at` on first move to `applied`) and optional notes, with strict Pydantic validation and zero-PII logging.
    - Frontend `/tracker` page (added to `TopNav`):
      - Toggle between **Table View** and **Kanban Board** (4 columns: `Generated`, `Applied`, `Interview`, `Rejected`) with quick status changes (dropdown / column move buttons), search & filters (status, ATS platform, batch), inline notes editor, Recruiter Score badge, direct link to `/delivery/[runId]`, direct PDF/DOCX/MD download actions, and local-timezone timestamps (`YYYY-MM-DD HH:MM:SS <TZ>`).
-2. **Bilingual Web UI — EN / PT-BR (`BL-009` — Frontend i18n):**
+2. **Bilingual Web UI — EN / PT-BR (`CG-009` — Frontend i18n):**
    - Lightweight, typed React Context i18n layer (`frontend/src/lib/i18n/`) with `EN` and `PT-BR` dictionaries and persistent language toggle (`EN | PT-BR`) in `TopNav` (`localStorage` + `<html lang>` sync).
    - Complete, humanized English and Portuguese translations across all Web UI routes (`/`, `/onboarding`, `/jobs`, `/batches`, `/delivery/[runId]`, `/memory`, `/tracker`, `/settings`) and shared components (`TopNav`, `HitlCard`, `KeyHealthPanel`, etc.) with zero mixed-language strings.
    - Automated frontend check/test verifying 100% key parity between `en` and `pt-BR` dictionaries.
-3. **Automated LLM Evals & E2E Regression Suite (`BL-010` — Backend QA & CI):**
+3. **Automated LLM Evals & E2E Regression Suite (`CG-010` — Backend QA & CI):**
    - **Tier 1 — Deterministic Offline Eval & E2E Regression Suite (runs automatically in CI via `pytest`, zero API keys, zero cost):**
      - **Cross-Lingual RAG Retrieval Eval:** Golden dataset of PT-BR and EN career facts + cross-lingual job queries verifying `fastembed` Recall@K, MRR, and similarity thresholds.
      - **Grounding & Anti-Hallucination Eval:** Deterministic evaluation cases verifying that grounded CVs pass while fabricated skills, invented employers, and inflated metrics are caught and flagged by the evaluator/grounding rules.
@@ -30,17 +30,17 @@ Deliver the Mini Application Tracker (`/tracker` with Table and Kanban views) an
    - **CI Integration:** Add a dedicated `evals-and-regression` check in `.github/workflows/ci.yml` running Tier 1 evals on every push/PR, and document how to run both Tier 1 (offline) and Tier 2 (live LLM judge) locally.
 
 ## Out-of-Scope
-- `BL-011` (Full Web UI & browser extension visual redesign + custom brand logo).
-- `BL-012` (Public release demo media, contributor guide, and final release polish).
+- `CG-011` (Full Web UI & browser extension visual redesign + custom brand logo).
+- `CG-012` (Public release demo media, contributor guide, and final release polish).
 - `PROP-003` (Breaking Python dependency upgrades to LangChain v1 / LangGraph v1 — deferred to a dedicated maintenance chore).
-- Translating the browser extension popup (`extension/`) unless requested later (covered with Web UI redesign in `BL-011`) or translating backend logs/code/DB schemas (must remain 100% English per Global Rule #1).
+- Translating the browser extension popup (`extension/`) unless requested later (covered with Web UI redesign in `CG-011`) or translating backend logs/code/DB schemas (must remain 100% English per Global Rule #1).
 - Paid cloud eval SaaS dashboards or telemetry uploads (strictly local & open-source).
 
 ## Conflicts Checked & Proposed Resolutions
-1. **Keyless CI vs. LLM-as-a-Judge (`AGENTS.md` Law #2 & `SECURITY.md`):** GitHub Actions CI has no LLM API keys and must remain 100% free and deterministic. **Resolution:** Split `BL-010` into Tier 1 (deterministic offline RAG/grounding/ATS/E2E evals running on every CI build) and Tier 2 (optional local `DeepEval`/`RAGAS` LLM-as-a-Judge runner with telemetry disabled, triggered on demand).
+1. **Keyless CI vs. LLM-as-a-Judge (`AGENTS.md` Law #2 & `SECURITY.md`):** GitHub Actions CI has no LLM API keys and must remain 100% free and deterministic. **Resolution:** Split `CG-010` into Tier 1 (deterministic offline RAG/grounding/ATS/E2E evals running on every CI build) and Tier 2 (optional local `DeepEval`/`RAGAS` LLM-as-a-Judge runner with telemetry disabled, triggered on demand).
 2. **English-Only Engineering vs. Bilingual UI (`PRODUCT.md` Rule #9 & Stage 04.2):** Code, schemas, API enums (`generated`, `applied`, `interview`, `rejected`), and logs remain 100% English, while all UI copy switches cleanly between `EN` and `PT-BR` with zero mixed-language screens and `YYYY-MM-DD HH:MM:SS <TZ>` timestamps.
 3. **Avoiding Table Duplication (`DELIVERIES.md` & `ponytail-minimalism`):** Rather than creating a disconnected tracker table that drifts from `tailor_runs`, extend `tailor_runs` via migration `0008_application_tracker.py` so every completed single-job or batch run is automatically tracked from day one.
-4. **Preparing for `BL-011` Visual Redesign:** Keep `/tracker` and the i18n layer cleanly decoupled from styling so `BL-011` can restyle components without rewriting translations or state logic.
+4. **Preparing for `CG-011` Visual Redesign:** Keep `/tracker` and the i18n layer cleanly decoupled from styling so `CG-011` can restyle components without rewriting translations or state logic.
 
 ## Plain-Language Acceptance Criteria
 1. User can open `/tracker`, see all completed tailored resumes (from both single-job `/jobs` runs and `/batches`), and switch seamlessly between **Table** and **Kanban** views.

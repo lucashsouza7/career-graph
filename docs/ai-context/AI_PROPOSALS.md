@@ -4,4 +4,4 @@
 
 | Prop ID | Source Sprint | Category | Proposal | Rationale & Risk | Suggested Timing |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| — | — | — | *(No pending proposals. `PROP-003` promoted to `BL-011b` in Sprint 10; `PROP-004` promoted to `BL-012b` for Sprint 11.)* | — | — |
+| PROP-005 | Sprint 11 | Engineering / Performance | Use SQL `COUNT`/`SUM`/`AVG` aggregates and optional 90-day retention pruning in `GET /api/v1/telemetry/events` (`SEC-11-04`). | Prevents unbounded memory growth if a user accumulates tens of thousands of local LLM calls over months; zero security risk today on single-user local DB. | Sprint 12 |

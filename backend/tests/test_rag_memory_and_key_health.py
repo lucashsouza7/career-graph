@@ -519,11 +519,6 @@ async def test_llm_pool_health_and_reset_entry(
     )
     await session.commit()
 
-    async def fake_phoenix_online() -> dict[str, Any]:
-        return {"reachable": True, "ui_url": "http://localhost:6006"}
-
-    monkeypatch.setattr("app.api.llm._probe_phoenix", fake_phoenix_online)
-
     app = _build_test_app(session, vault, embedder)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # 1. Full health matrix across providers (masked keys only)
@@ -535,7 +530,8 @@ async def test_llm_pool_health_and_reset_entry(
         assert secret_3 not in raw_body
 
         data = res.json()
-        assert data["phoenix"] == {"reachable": True, "ui_url": "http://localhost:6006"}
+        assert data["telemetry"] == {"status": "ok", "total_events": 0}
+        assert "phoenix" not in data
         assert data["summary"] == {
             "total_keys": 3,
             "enabled_keys": 3,
@@ -595,14 +591,11 @@ async def test_llm_pool_health_and_reset_entry(
         assert r404.status_code == 404
         assert r404.json()["error"] == "key_not_found"
 
-        # 5. Phoenix unreachable never fails endpoint
-        async def fake_phoenix_offline() -> dict[str, Any]:
-            return {"reachable": False, "ui_url": "http://localhost:6006"}
-
-        monkeypatch.setattr("app.api.llm._probe_phoenix", fake_phoenix_offline)
+        # 5. Re-check health summary after resets
         after = await client.get("/api/v1/llm/pool/health")
         assert after.status_code == 200
-        assert after.json()["phoenix"]["reachable"] is False
+        assert after.json()["telemetry"] == {"status": "ok", "total_events": 0}
+        assert "phoenix" not in after.json()
         assert after.json()["summary"]["active_entries"] == 2
         assert after.json()["summary"]["invalid_entries"] == 0
         assert after.json()["summary"]["cooldown_entries"] == 0

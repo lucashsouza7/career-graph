@@ -28,8 +28,7 @@ def isolated_api(tmp_path: Path):
     session = InMemoryAsyncSession()
     vault = LocalVault(secrets_dir=tmp_path)
 
-    with patch("app.main.configure_tracing"):
-        app = create_app()
+    app = create_app()
 
     async def _override_session():
         yield session

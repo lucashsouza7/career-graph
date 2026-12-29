@@ -16,6 +16,7 @@ const ALLOWED_PREFIXES = [
   "api/v1/tailor",
   "api/v1/batches",
   "api/v1/tracker",
+  "api/v1/telemetry",
 ] as const;
 const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
 
@@ -86,7 +87,8 @@ async function proxyRequest(
   const isSseRequest =
     Boolean(
       request.headers.get("accept")?.toLowerCase().includes("text/event-stream"),
-    ) || joinedPath.endsWith("/events");
+    ) ||
+    (joinedPath.startsWith("api/v1/batches/") && joinedPath.endsWith("/events"));
 
   const controller = isSseRequest ? null : new AbortController();
   const timer = controller

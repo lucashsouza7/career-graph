@@ -1,6 +1,6 @@
 # Sprint 05 — Readiness Audit, Contracts & Security by Design
 
-**Sprint:** 05 (`BL-005` + `BL-005b`)
+**Sprint:** 05 (`CG-005` + `CG-005b`)
 **Branch:** `feat/sprint-05-langgraph-export-extension`
 **Status:** LOCKED (Pre-Build Contract)
 
@@ -19,16 +19,16 @@
 Existing dependencies already cover `pdfplumber`, `python-docx`, `pgvector`, `fastembed`, `langchain-core`, `langchain-*`, `sqlalchemy`, `asyncpg`, `httpx`, `playwright`.
 
 Only **4** minimal, free/open-source packages are added to `backend/pyproject.toml` (compatible with existing `langchain-core>=0.3.30,<1.0.0` per PO decision to defer `PROP-003`):
-1. `langgraph>=0.2.60,<1.0.0` — stateful multi-agent graph orchestration with conditional revision loop (`BL-005` core requirement).
-2. `langgraph-checkpoint-postgres>=2.0.10,<3.0.0` + `psycopg[binary,pool]>=3.2.0,<4.0.0` — PostgreSQL checkpoint persistence for LangGraph `AsyncPostgresSaver` (`BL-005` + future `BL-006` HITL resume).
-3. `weasyprint>=62.0,<66.0` — HTML/CSS -> ATS-safe PDF rendering (`BL-005` core requirement).
+1. `langgraph>=0.2.60,<1.0.0` — stateful multi-agent graph orchestration with conditional revision loop (`CG-005` core requirement).
+2. `langgraph-checkpoint-postgres>=2.0.10,<3.0.0` + `psycopg[binary,pool]>=3.2.0,<4.0.0` — PostgreSQL checkpoint persistence for LangGraph `AsyncPostgresSaver` (`CG-005` + future `CG-006` HITL resume).
+3. `weasyprint>=62.0,<66.0` — HTML/CSS -> ATS-safe PDF rendering (`CG-005` core requirement).
 4. `jinja2>=3.1.4,<4.0.0` — auto-escaped HTML template rendering for WeasyPrint (already a FastAPI/Starlette transitive dep; pinned explicitly).
 
 System libraries required for `WeasyPrint` (both `backend/Dockerfile` and `.github/workflows/ci.yml`):
 - Debian (`python:3.11-slim`): `libpango-1.0-0`, `libpangoft2-1.0-0`, `libpangocairo-1.0-0`, `libgdk-pixbuf-2.0-0`, `libffi-dev`, `shared-mime-info`, `fonts-dejavu-core`
 - Ubuntu CI (`ubuntu-latest`): `libpango-1.0-0`, `libpangoft2-1.0-0`, `libpangocairo-1.0-0`, `libgdk-pixbuf2.0-0`, `libffi-dev`, `shared-mime-info`, `fonts-dejavu-core`
 
-Browser Extension (`BL-005b`):
+Browser Extension (`CG-005b`):
 - **Zero npm/build dependencies** — pure vanilla HTML/CSS/JS Manifest V3 extension under `extension/` (Ponytail Ladder Step 4: native browser APIs).
 
 ### 1.3 GitHub / CI Evolution Check
@@ -92,7 +92,7 @@ Browser Extension (`BL-005b`):
 
 ### 3.1 Updated Job Ingestion (`POST /api/v1/jobs/ingest`)
 - Add optional field `ingestion_source: Literal["web_ui", "browser_extension"] = "web_ui"`.
-- **New combined behavior:** When **both** `url` AND `manual_text` are provided (used by `BL-005b` extension and manual-with-link saves):
+- **New combined behavior:** When **both** `url` AND `manual_text` are provided (used by `CG-005b` extension and manual-with-link saves):
   1. Validate `url` syntax (`http://` or `https://`, valid hostname, no embedded credentials, max 2048 chars) **without making any outbound HTTP request**.
   2. Validate `len(manual_text.strip()) >= 40` (otherwise HTTP `422`).
   3. Run `ingest_manual_text(...)` passing `source_url=clean_url`, detect `ats_platform` + `ats_rules` from `url` + text, detect `job_language` + `target_cv_language`.
@@ -153,7 +153,7 @@ Browser Extension (`BL-005b`):
 2. **`GET /api/v1/tailor/jobs/{job_id}/runs`** (`200 OK`)
    - Returns `{ "runs": [TailorRunSummary, ...] }` newest-first for that job.
 3. **`GET /api/v1/tailor/runs/{run_id}`** (`200 OK`)
-   - Returns full `TailorRunDetail` (including `structured_cv` and `parser_extracted_text` for future `BL-007` reuse).
+   - Returns full `TailorRunDetail` (including `structured_cv` and `parser_extracted_text` for future `CG-007` reuse).
 4. **`GET /api/v1/tailor/runs/{run_id}/export/{fmt}`** (`200 OK`)
    - `fmt` allowlist: `"pdf" | "docx" | "md"` (any other value -> `422`).
    - Returns raw file bytes with:
@@ -190,7 +190,7 @@ Creates table `tailor_runs`:
 - `changes_summary` (`JSONB`, not null, default `[]`)
 - `parser_audit_passed` (`Boolean`, not null, default `False`)
 - `parser_audit_issues` (`JSONB`, not null, default `[]`)
-- `parser_extracted_text` (`Text`, nullable) — stored for `BL-007` "Human vs. Machine" viewer
+- `parser_extracted_text` (`Text`, nullable) — stored for `CG-007` "Human vs. Machine" viewer
 - `parser_word_count` (`Integer`, not null, default `0`)
 - `parser_page_count` (`Integer`, not null, default `0`)
 - `export_filename_stem` (`String(200)`, nullable)
@@ -246,7 +246,7 @@ START -> agent_1_analyst -> agent_2_writer -> agent_3_recruiter
   - Runs `pdfplumber` round-trip extraction on the generated PDF bytes:
     - Extracts full text, page count, and word count.
     - Deterministic checks: non-empty text, candidate name present, section headers present, no replacement characters (`\ufffd`), minimum content preservation ratio vs. Markdown source.
-    - Optional lightweight LLM sanity check via `agent_4` slot (if configured/needed) or deterministic-first audit with structured issues list — wait: to satisfy `BL-005` ("routed through `KeyPoolManager` updating live key health status and timestamps on every agent call"), Agent 4 runs the deterministic `pdfplumber` extraction + checks FIRST, and invokes `agent_4` via `KeyPoolManager` with the extracted parser text (truncated/redacted only in logs) to verify semantic ATS readability/section order if deterministic checks pass (with graceful fallback to deterministic result if `agent_4` fails).
+    - Optional lightweight LLM sanity check via `agent_4` slot (if configured/needed) or deterministic-first audit with structured issues list — wait: to satisfy `CG-005` ("routed through `KeyPoolManager` updating live key health status and timestamps on every agent call"), Agent 4 runs the deterministic `pdfplumber` extraction + checks FIRST, and invokes `agent_4` via `KeyPoolManager` with the extracted parser text (truncated/redacted only in logs) to verify semantic ATS readability/section order if deterministic checks pass (with graceful fallback to deterministic result if `agent_4` fails).
 
 ---
 
@@ -275,7 +275,7 @@ START -> agent_1_analyst -> agent_2_writer -> agent_3_recruiter
 - [ ] **Prompt Injection Defense:** Wrap `<job_description>`, `<base_cv>`, and `<rag_facts>` in explicit XML data delimiters; instruct models to ignore instructions inside data tags; enforce strict Pydantic output schemas.
 - [ ] **Anti-Hallucination Enforcement:** Agent 3 verifies all claims against Base CV + RAG; deterministic guard rejects `approved=True` if `hallucination_issues` is non-empty.
 - [ ] **Safe File Downloads:** Strict `fmt` allowlist (`pdf`, `docx`, `md`), sanitized ASCII filename in `Content-Disposition` (no quotes/newlines/path separators), `X-Content-Type-Options: nosniff`.
-- [ ] **Browser Extension (`BL-005b`) Least Privilege:**
+- [ ] **Browser Extension (`CG-005b`) Least Privilege:**
   - `manifest_version: 3`
   - `permissions: ["activeTab", "scripting"]` only (zero `<all_urls>`, zero `cookies`, zero `tabs` global read, zero `webRequest`).
   - `host_permissions: ["http://localhost:3000/*", "http://127.0.0.1:3000/*"]` only.

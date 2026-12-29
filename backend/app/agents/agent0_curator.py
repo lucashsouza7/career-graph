@@ -2,22 +2,21 @@
 
 from __future__ import annotations
 
-import asyncio
-import json
 import logging
 import re
+import time
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import TypeVar
 
-from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.llm_runner import TokenUsage, invoke_structured_model_with_usage
 from app.db.models import LlmRoutingConfig, RagFact
 from app.llm.key_pool import KeyPoolManager, LlmExecutionMeta
-from app.llm.providers import create_chat_model
+from app.llm.providers import create_chat_model, effective_llm_timeout
 from app.observability.logging import log_event
-from app.observability.tracing import ai_span, set_span_output
+from app.observability.telemetry import record_llm_telemetry
 from app.security.vault import LocalVault
 
 logger = logging.getLogger("career_graph.agent0")
@@ -42,8 +41,6 @@ ALLOWED_FACT_CATEGORIES: frozenset[str] = frozenset(
     }
 )
 
-_THINK_TAG_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
-_CODE_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 _WHITESPACE_RE = re.compile(r"\s+")
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
 
@@ -115,66 +112,83 @@ def _normalize_category(category: str) -> str:
     return cleaned if cleaned in ALLOWED_FACT_CATEGORIES else "other"
 
 
-def _extract_json_blob(raw_text: str) -> str:
-    cleaned = _THINK_TAG_RE.sub("", raw_text).strip()
-    fence_match = _CODE_FENCE_RE.search(cleaned)
-    if fence_match:
-        cleaned = fence_match.group(1).strip()
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
-    if start != -1 and end != -1 and end > start:
-        return cleaned[start : end + 1]
-    return cleaned
-
-
-def _coerce_message_text(response: Any) -> str:
-    content = getattr(response, "content", response)
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        parts: list[str] = []
-        for item in content:
-            if isinstance(item, str):
-                parts.append(item)
-            elif isinstance(item, dict) and isinstance(item.get("text"), str):
-                parts.append(item["text"])
-        return "\n".join(parts)
-    return str(content)
-
-
-async def _invoke_structured(
-    chat_model: Any,
+async def _execute_agent0_structured(
+    *,
+    session: AsyncSession,
+    routing: LlmRoutingConfig,
+    vault: LocalVault,
     system_prompt: str,
     user_prompt: str,
     schema: type[SchemaT],
-) -> SchemaT:
-    messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_prompt)]
-    try:
-        structured_model = chat_model.with_structured_output(schema)
-        result = await asyncio.wait_for(
-            structured_model.ainvoke(messages),
-            timeout=LLM_TIMEOUT_SECONDS,
-        )
-        if isinstance(result, schema):
-            return result
-        if isinstance(result, dict):
-            return schema.model_validate(result)
-    except Exception:
-        # Fall back to raw JSON completion (common with local Ollama models).
-        pass
+    agent_name: str,
+    operation: str,
+) -> tuple[SchemaT, LlmExecutionMeta]:
+    """Run an Agent 0 structured LLM call via KeyPoolManager and record telemetry."""
+    pool = KeyPoolManager(vault=vault)
+    started = time.monotonic()
+    captured_usage: list[TokenUsage] = [(None, None, None)]
+    last_provider_model: list[str] = [
+        routing.default_provider or "unknown",
+        routing.default_model or "unknown",
+    ]
 
-    json_hint = (
-        f"{system_prompt}\n\n"
-        "Respond ONLY with valid JSON matching this schema (no markdown, no commentary): "
-        f"{json.dumps(schema.model_json_schema())}"
+    async def call_fn(
+        provider: str,
+        model_name: str,
+        api_key: str | None,
+    ) -> SchemaT:
+        last_provider_model[0] = provider
+        last_provider_model[1] = model_name
+        resolved_timeout = effective_llm_timeout(provider, LLM_TIMEOUT_SECONDS)
+        chat_model = create_chat_model(
+            provider=provider,
+            model_name=model_name,
+            api_key=api_key,
+            routing=routing,
+            timeout_seconds=resolved_timeout,
+        )
+        parsed, usage = await invoke_structured_model_with_usage(
+            chat_model=chat_model,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            schema=schema,
+            timeout_seconds=resolved_timeout,
+        )
+        captured_usage[0] = usage
+        return parsed
+
+    try:
+        output, llm_meta = await pool.execute_for_agent(session, routing, AGENT_SLOT, call_fn)
+    except Exception as exc:
+        latency_ms = int((time.monotonic() - started) * 1000)
+        await record_llm_telemetry(
+            session,
+            agent_name=agent_name,
+            operation=operation,
+            provider=last_provider_model[0],
+            model_name=last_provider_model[1],
+            status="error",
+            latency_ms=latency_ms,
+            error_type=type(exc).__name__,
+        )
+        raise
+
+    latency_ms = int((time.monotonic() - started) * 1000)
+    in_tok, out_tok, tot_tok = captured_usage[0]
+    await record_llm_telemetry(
+        session,
+        agent_name=agent_name,
+        operation=operation,
+        provider=llm_meta.provider,
+        model_name=llm_meta.model,
+        status="fallback" if llm_meta.used_ollama_fallback else "ok",
+        latency_ms=latency_ms,
+        input_tokens=in_tok,
+        output_tokens=out_tok,
+        total_tokens=tot_tok,
+        used_ollama_fallback=llm_meta.used_ollama_fallback,
     )
-    raw_messages = [SystemMessage(content=json_hint), HumanMessage(content=user_prompt)]
-    raw_response = await asyncio.wait_for(
-        chat_model.ainvoke(raw_messages),
-        timeout=LLM_TIMEOUT_SECONDS,
-    )
-    blob = _extract_json_blob(_coerce_message_text(raw_response))
-    return schema.model_validate_json(blob)
+    return output, llm_meta
 
 
 def _clean_extracted_facts(raw_facts: list[ExtractedFact]) -> list[ExtractedFact]:
@@ -250,52 +264,19 @@ async def extract_facts_and_questions(
         f"<base_cv_text>\n{cv_text[:24000]}\n</base_cv_text>"
     )
 
-    pool = KeyPoolManager(vault=vault)
-
-    async def call_fn(
-        provider: str,
-        model_name: str,
-        api_key: str | None,
-    ) -> CvExtractionOutput:
-        chat_model = create_chat_model(
-            provider=provider,
-            model_name=model_name,
-            api_key=api_key,
-            routing=routing,
-            timeout_seconds=LLM_TIMEOUT_SECONDS,
-        )
-        return await _invoke_structured(
-            chat_model,
-            system_prompt,
-            user_prompt,
-            CvExtractionOutput,
-        )
-
     try:
-        with ai_span(
-            "agent0.extract_base_cv",
-            kind="AGENT",
-            input_value={
-                "detected_language": detected_language,
-                "cv_chars": len(cv_text),
-            },
-            metadata={"stage": "base_cv"},
-        ) as span:
-            output, llm_meta = await pool.execute_for_agent(session, routing, AGENT_SLOT, call_fn)
-            facts = _clean_extracted_facts(output.facts)
-            questions = _clean_gap_questions(output.questions)
-            set_span_output(
-                span,
-                {
-                    "facts_count": len(facts),
-                    "questions_count": len(questions),
-                    "bilingual_facts": sum(1 for f in facts if f.content_pt),
-                    "bilingual_questions": sum(1 for q in questions if q.question_pt),
-                },
-                model_name=llm_meta.model,
-                provider=llm_meta.provider,
-                metadata={"used_ollama_fallback": llm_meta.used_ollama_fallback},
-            )
+        output, llm_meta = await _execute_agent0_structured(
+            session=session,
+            routing=routing,
+            vault=vault,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            schema=CvExtractionOutput,
+            agent_name="agent0_curator",
+            operation="extract_base_cv",
+        )
+        facts = _clean_extracted_facts(output.facts)
+        questions = _clean_gap_questions(output.questions)
     except Exception as exc:
         log_event(
             logger,
@@ -345,43 +326,18 @@ async def extract_facts_from_answer(
         f"<user_answer>\n{answer[:6000]}\n</user_answer>"
     )
 
-    pool = KeyPoolManager(vault=vault)
-
-    async def call_fn(
-        provider: str,
-        model_name: str,
-        api_key: str | None,
-    ) -> AnswerExtractionOutput:
-        chat_model = create_chat_model(
-            provider=provider,
-            model_name=model_name,
-            api_key=api_key,
-            routing=routing,
-            timeout_seconds=LLM_TIMEOUT_SECONDS,
-        )
-        return await _invoke_structured(
-            chat_model,
-            system_prompt,
-            user_prompt,
-            AnswerExtractionOutput,
-        )
-
     try:
-        with ai_span(
-            "agent0.extract_interview_answer",
-            kind="AGENT",
-            input_value={"question": question, "answer": answer[:1000]},
-            metadata={"stage": "interview_answer"},
-        ) as span:
-            output, llm_meta = await pool.execute_for_agent(session, routing, AGENT_SLOT, call_fn)
-            facts = _clean_extracted_facts(output.facts)
-            set_span_output(
-                span,
-                {"facts_count": len(facts)},
-                model_name=llm_meta.model,
-                provider=llm_meta.provider,
-                metadata={"used_ollama_fallback": llm_meta.used_ollama_fallback},
-            )
+        output, llm_meta = await _execute_agent0_structured(
+            session=session,
+            routing=routing,
+            vault=vault,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            schema=AnswerExtractionOutput,
+            agent_name="agent0_curator",
+            operation="extract_interview_answer",
+        )
+        facts = _clean_extracted_facts(output.facts)
     except Exception as exc:
         log_event(
             logger,
@@ -468,48 +424,16 @@ async def detect_conflict(
         f"<existing_facts>\n{existing_lines}\n</existing_facts>"
     )
 
-    pool = KeyPoolManager(vault=vault)
-
-    async def call_fn(
-        provider: str,
-        model_name: str,
-        api_key: str | None,
-    ) -> ConflictCheckOutput:
-        chat_model = create_chat_model(
-            provider=provider,
-            model_name=model_name,
-            api_key=api_key,
-            routing=routing,
-            timeout_seconds=LLM_TIMEOUT_SECONDS,
-        )
-        return await _invoke_structured(
-            chat_model,
-            system_prompt,
-            user_prompt,
-            ConflictCheckOutput,
-        )
-
-    with ai_span(
-        "agent0.detect_conflict",
-        kind="CHAIN",
-        input_value={
-            "candidate_category": candidate_fact.category,
-            "candidate_content": candidate_fact.content,
-            "compared_facts": len(relevant),
-        },
-    ) as span:
-        verdict_output, llm_meta = await pool.execute_for_agent(
-            session, routing, AGENT_SLOT, call_fn
-        )
-        set_span_output(
-            span,
-            {
-                "has_conflict": verdict_output.has_conflict,
-                "reason": verdict_output.reason,
-            },
-            model_name=llm_meta.model,
-            provider=llm_meta.provider,
-        )
+    verdict_output, _llm_meta = await _execute_agent0_structured(
+        session=session,
+        routing=routing,
+        vault=vault,
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        schema=ConflictCheckOutput,
+        agent_name="agent0_curator",
+        operation="detect_conflict",
+    )
     if not verdict_output.has_conflict:
         return None
 
@@ -567,40 +491,16 @@ async def translate_fact_bilingual(
         f"Source language hint: {locale_hint}\n<career_fact>\n{cleaned_input}\n</career_fact>"
     )
 
-    pool = KeyPoolManager(vault=vault)
-
-    async def call_fn(
-        provider: str,
-        model_name: str,
-        api_key: str | None,
-    ) -> BilingualFactTranslation:
-        chat_model = create_chat_model(
-            provider=provider,
-            model_name=model_name,
-            api_key=api_key,
-            routing=routing,
-            timeout_seconds=LLM_TIMEOUT_SECONDS,
-        )
-        return await _invoke_structured(
-            chat_model,
-            system_prompt,
-            user_prompt,
-            BilingualFactTranslation,
-        )
-
-    with ai_span(
-        "rag.translate_fact",
-        kind="CHAIN",
-        input_value={"source_locale": locale_hint, "text": cleaned_input},
-    ) as span:
-        result, llm_meta = await pool.execute_for_agent(session, routing, AGENT_SLOT, call_fn)
-        content_en = _WHITESPACE_RE.sub(" ", result.content_en).strip()[:4000]
-        content_pt = _WHITESPACE_RE.sub(" ", result.content_pt).strip()[:4000]
-        set_span_output(
-            span,
-            {"content_en": content_en, "content_pt": content_pt},
-            model_name=llm_meta.model,
-            provider=llm_meta.provider,
-            metadata={"used_ollama_fallback": llm_meta.used_ollama_fallback},
-        )
+    result, llm_meta = await _execute_agent0_structured(
+        session=session,
+        routing=routing,
+        vault=vault,
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        schema=BilingualFactTranslation,
+        agent_name="rag_translator",
+        operation="translate_fact",
+    )
+    content_en = _WHITESPACE_RE.sub(" ", result.content_en).strip()[:4000]
+    content_pt = _WHITESPACE_RE.sub(" ", result.content_pt).strip()[:4000]
     return content_en, content_pt, llm_meta

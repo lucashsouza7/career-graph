@@ -20,7 +20,7 @@
   - No external CDN requests for fonts, icons, or analytics (strictly local-first).
 
 ### Stage 2.2b Candidate Visual Directions Matrix (`ui-prototyper` — Checkpoint #1.5)
-`ui-prototyper` MUST build **5 genuinely divergent clickable offline HTML prototypes** (`v1`–`v5`), each paired with an original geometric CareerGraph brand & extension icon (`i1`–`i5`). Every prototype MUST include Light/Dark mode toggle, `EN`/`PT-BR` language switch, the top-header **Profile / Default Rules & Setup Menu** (with `BL-011d` live update status), key Web UI flows, Browser Extension popup (`380px–420px`), and its matching Icon Pack (`16/32/48/128px` SVG/PNG previewed on Light & Dark browser chrome + tab favicon).
+`ui-prototyper` MUST build **5 genuinely divergent clickable offline HTML prototypes** (`v1`–`v5`), each paired with an original geometric CareerGraph brand & extension icon (`i1`–`i5`). Every prototype MUST include Light/Dark mode toggle, `EN`/`PT-BR` language switch, the top-header **Profile / Default Rules & Setup Menu** (with `CG-011d` live update status), key Web UI flows, Browser Extension popup (`380px–420px`), and its matching Icon Pack (`16/32/48/128px` SVG/PNG previewed on Light & Dark browser chrome + tab favicon).
 
 | ID | Direction Name | Navigation & Layout Shell | Canvas (Light / Dark) | Brand Accent (Light / Dark) | Typography & Shape Tone | Original Geometric Icon Concept (`16–128px`) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -52,7 +52,7 @@
 | `--focus-ring` | `#0F766E` *(dir-locked)* | `#2DD4BF` *(dir-locked)* | `2px` `:focus-visible` keyboard outline (`2px` offset) |
 | `--status-success` | `#15803D` | `#4ADE80` | Healthy DB/keys, verified ATS pass, up-to-date version |
 | `--status-success-soft` | `#ECFDF5` | `#0D261B` | Success badge/banner fill (`>= 4.7:1` paired with `--status-success`) |
-| `--status-warning` | `#92400E` | `#FBBF24` | HITL pause, key cooldown, `BL-011d` update available |
+| `--status-warning` | `#92400E` | `#FBBF24` | HITL pause, key cooldown, `CG-011d` update available |
 | `--status-warning-soft` | `#FFFBEB` | `#291D0A` | Warning badge/banner fill (`>= 6.8:1` paired with `--status-warning`) |
 | `--status-danger` | `#B91C1C` | `#F87171` | Destructive actions, failed runs, exhausted keys, errors |
 | `--status-danger-soft` | `#FEF2F2` | `#2C1215` | Danger badge/banner fill (`>= 5.9:1` paired with `--status-danger`) |
@@ -81,7 +81,7 @@
 - **Base Unit:** `4px` (`4, 8, 12, 16, 20, 24, 32, 48, 64px`).
 - **Content Widths:** Standard workspace `max-width: 1280px`; wide split/Kanban views (`/delivery/[runId]`, `/tracker`) `max-width: 1400px`; focused forms (`/onboarding`) `max-width: 780px`.
 - **Rhythm:** Section gap `24px–32px`; card padding `16px–20px` (`12px–16px` on mobile `375px` and Extension popup); table cell padding `10px 12px`; form field vertical gap `16px`.
-- **Fixed Chrome Anchors (`CLS = 0`):** Top bar fixed `56px–64px` height; collapsible sidebar rail `64px` collapsed / `240px` expanded (`v2`/`v5`); pre-allocated banner/toast containers so async health or `BL-011d` version responses never jump page layout.
+- **Fixed Chrome Anchors (`CLS = 0`):** Top bar fixed `56px–64px` height; collapsible sidebar rail `64px` collapsed / `240px` expanded (`v2`/`v5`); pre-allocated banner/toast containers so async health or `CG-011d` version responses never jump page layout.
 
 ## 5. Shape, Borders & Elevation
 - **Border Radius Tokens:** `--radius-sm: 6px` (buttons, inputs, badges), `--radius-md: 10px` (cards, alerts, tables), `--radius-lg: 14px` (modals, drawers, popovers), `--radius-pill: 9999px` (status chips, switches).
@@ -100,7 +100,7 @@ All components follow `https://component.gallery/` anatomy and `https://www.chec
   - **Menu Popover / Drawer Contents:**
     1. *Profile & Workspace Status:* Base CV & RAG fact summary, Vault lock state (`Unlocked`/`Locked`), quick links to `/onboarding` and `/memory`.
     2. *Default Rules & Routing:* Current default LLM routing / Ollama fallback indicator with direct link to `/settings`.
-    3. *Version & Update Status (`BL-011d`):* Live status from `GET /api/v1/health/version` showing installed version/SHA + status chip (`Up to date`, `Update available`, or `Offline`). When an update is available, displays a copyable `git pull && docker compose up --build` command snippet, external GitHub Release link, manual `Check now` (`?refresh=true`) trigger, and an explicit opt-out toggle (`Auto update checks`).
+    3. *Version & Update Status (`CG-011d`):* Live status from `GET /api/v1/health/version` showing installed version/SHA + status chip (`Up to date`, `Update available`, or `Offline`). When an update is available, displays a copyable `git pull && docker compose up --build` command snippet, external GitHub Release link, manual `Check now` (`?refresh=true`) trigger, and an explicit opt-out toggle (`Auto update checks`).
 - **Global Transient Feedback Standard (Auto-Dismissing Toasts — `ToastProvider`):**
   - All transient action confirmations and non-blocking errors (key saved, duplicates skipped, failed keys removed, Ollama verified, copied command, status updated) MUST render as floating bottom-right toasts (`fixed bottom-5 right-5 z-50`, max 3 stacked, `CLS = 0`) rather than sticky inline banners that clutter forms until the next click.
   - **Durations:** `success` `4000ms`, `info` `4500ms`, `warning` `5500ms`, `error` `7000ms` — all with pause-on-hover/focus and a crisp `×` manual dismiss button.
@@ -118,7 +118,7 @@ All components follow `https://component.gallery/` anatomy and `https://www.chec
 - **Keyboard & A11y:**
   - Skip-to-main-content link, semantic landmarks (`<header>`, `<nav>`, `<main>`, `<aside>`), logical heading hierarchy (`h1` -> `h2` -> `h3`).
   - Visible `:focus-visible` ring (`2px solid var(--focus-ring)`, `2px` offset) on every focusable element.
-  - Mandatory `aria-label` on icon-only controls; `aria-expanded`, `aria-haspopup`, and `Escape` dismiss on Profile/Setup menu, dropdowns, and dialogs; `aria-live="polite"` on SSE progress updates, copy confirmations, and `BL-011d` version alerts.
+  - Mandatory `aria-label` on icon-only controls; `aria-expanded`, `aria-haspopup`, and `Escape` dismiss on Profile/Setup menu, dropdowns, and dialogs; `aria-live="polite"` on SSE progress updates, copy confirmations, and `CG-011d` version alerts.
   - Consistent SVG iconography (`lucide-react` ISC at `16px` inline / `20px` nav, `1.75px` stroke, `aria-hidden="true"` when paired with text).
 
 ## 8. Platform Surfaces & Overrides (Multi-Platform Consistency)
@@ -137,7 +137,7 @@ All components follow `https://component.gallery/` anatomy and `https://www.chec
   - `768px` (Tablet): Compact nav bar or `64px` icon rail; 2-column metric/form grids; split panes stack cleanly if content width `< 680px`.
   - `1280px+` (Desktop): Full direction shell; side-by-side splits (`/jobs`, `/delivery/[runId]` Human-vs-Machine, `/tracker` 4-column Kanban).
 - **8-Route Scope & Key Visual Contracts:**
-  1. `/` **System Status:** Health indicators (Backend, PostgreSQL, `pgvector`, Phoenix link), correlation ID, and **`BL-011d` Version & Update Card** (matching the top-header Profile/Setup status).
+  1. `/` **System Status:** Health indicators (Backend, PostgreSQL, `pgvector`, Phoenix link), correlation ID, and **`CG-011d` Version & Update Card** (matching the top-header Profile/Setup status).
   2. `/onboarding` **4-Step Wizard:** Clear linear step indicator (`1–4`), LLM readiness gate banner, safe Base CV drag/drop zone, Agent 0 gap Q&A cards, and explicit 3-option conflict resolution cards.
   3. `/jobs` **Job Ingestion, ATS Inspector & Tailor Panel:** URL/manual-paste capture, ATS rules & language badges, ethical `needs_manual_paste` callout, tailoring controls, and quick jump to `/delivery/[runId]`.
   4. `/batches` **Linear Batch Queue & Live SSE:** Sequential 1–25 job queue, global + per-job `tabular-nums` progress bars, inline HITL cards (Manual Paste, Novel Questions, RAG Conflict) styled with `--status-warning` accents, Skip/Cancel controls, and Batch ZIP Export CTA.
@@ -161,7 +161,7 @@ All components follow `https://component.gallery/` anatomy and `https://www.chec
 - [ ] Implemented UI matches the PO-approved prototype layout, shell hierarchy, and locked brand icon (`02_PROTOTYPE_REVIEW.md`).
 - [ ] Zero generic AI-slop patterns (no purple/blue neon gradients, glowing blobs, emoji UI icons, heavy shadows, or flat low-contrast cards).
 - [ ] Light Mode and Dark Mode both pass WCAG AA (`>= 4.5:1` text, `>= 3:1` controls/borders) with zero FOUC on reload.
-- [ ] Top-header Profile / Default Rules & Setup Menu is accessible on every Web route and accurately surfaces `BL-011d` live version/update status, copyable update command, and opt-out control.
+- [ ] Top-header Profile / Default Rules & Setup Menu is accessible on every Web route and accurately surfaces `CG-011d` live version/update status, copyable update command, and opt-out control.
 - [ ] All interactive components cover `default`, `hover`, `focus-visible`, `disabled`, `loading` (`CLS = 0` skeleton), `empty`, and `error` states.
 - [ ] Motion stays within `150ms–220ms ease-out` and honors `prefers-reduced-motion: reduce`; full keyboard navigation and ARIA landmarks pass.
 - [ ] `EN` and `PT-BR` achieve 100% key parity (`check-i18n.mjs`), zero mixed-language UI, `YYYY-MM-DD HH:MM:SS <TZ>` local timestamps, and zero clipping under `25%–35%` expansion.

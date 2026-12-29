@@ -25,6 +25,7 @@ from app.export.filename import build_export_filename_stem
 from app.export.renderer import ExportBundle
 from app.llm.key_pool import LlmExecutionMeta
 from app.observability.logging import log_event
+from app.observability.telemetry import bind_telemetry_run_id
 from app.rag.embeddings import EmbeddingProvider
 from app.security.vault import LocalVault
 
@@ -458,7 +459,8 @@ async def run_tailor_pipeline(
                 )
 
         compiled = builder.compile(checkpointer=checkpointer)
-        final_state = await compiled.ainvoke(initial_state, config=config)
+        with bind_telemetry_run_id(run_id):
+            final_state = await compiled.ainvoke(initial_state, config=config)
 
     if ctx.export_bundle is None:
         raise RuntimeError("Tailoring pipeline completed without producing export artifacts.")

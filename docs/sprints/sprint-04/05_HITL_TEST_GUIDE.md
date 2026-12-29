@@ -1,4 +1,4 @@
-# Sprint 04 — Guided HITL Test Script (`BL-004`)
+# Sprint 04 — Guided HITL Test Script (`CG-004`)
 
 ## 1. One-Command Start
 The stack is already built and running locally. If you need to start or rebuild it from scratch:

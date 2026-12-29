@@ -1,6 +1,6 @@
-# Sprint 05 — Guided HITL Test Script (`BL-005` & `BL-005b`)
+# Sprint 05 — Guided HITL Test Script (`CG-005` & `CG-005b`)
 
-This guide lets you validate **LangGraph Agents 1–4 + ATS-Safe Export** (`BL-005`) and the **1-Click Local Browser Extension** (`BL-005b`) directly from your browser without reading code.
+This guide lets you validate **LangGraph Agents 1–4 + ATS-Safe Export** (`CG-005`) and the **1-Click Local Browser Extension** (`CG-005b`) directly from your browser without reading code.
 
 ---
 
@@ -25,18 +25,18 @@ Open CareerGraph in your browser:
 
 ## 2. Click-by-Click Validation Scenarios
 
-### Scenario 1 — Install & Use the 1-Click Local Browser Extension (`BL-005b`)
+### Scenario 1 — Install & Use the 1-Click Local Browser Extension (`CG-005b`)
 1. Open your Chromium-based browser's extensions page:
    - Chrome: `chrome://extensions` | Edge: `edge://extensions` | Brave: `brave://extensions`
 2. Turn on **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select the `extension/` folder inside this repository (`/Users/lucashsouza7/Documents/CareerGraph/extension`).
+3. Click **Load unpacked** and select the `extension/` folder inside this repository (`<REPO_ROOT>/extension`).
 4. Open any job posting tab (for example, a logged-in LinkedIn, Gupy, Workday, or Greenhouse job page).
 5. Click the **CareerGraph — 1-Click Job Capture** icon in your toolbar.
    - **Expected:** The popup shows the page title, job URL, and captured character count.
 6. Click **Save to CareerGraph**.
    - **Expected:** The popup confirms *"Saved to CareerGraph (<ats_platform>). Ready to tailor your CV."* and opens `http://localhost:3000/jobs?jobId=<id>` with that job already selected, showing the **Browser Extension** badge, detected ATS platform, target CV language, and original job link preserved.
 
-### Scenario 2 — Run the LangGraph 4-Agent Pipeline (`BL-005`)
+### Scenario 2 — Run the LangGraph 4-Agent Pipeline (`CG-005`)
 1. On `http://localhost:3000/jobs`, select any job with status **Ingested** (for example, the job you just captured in Scenario 1).
 2. In the **Tailor CV & ATS Export** panel, pick a tailoring level (**Conservative**, **Balanced**, or **Aggressive** — default **Balanced**).
 3. Click **Tailor CV (Agents 1–4)**.
@@ -65,7 +65,7 @@ Open CareerGraph in your browser:
 ---
 
 ## 3. Quick Edge / Error Checks
-1. **Browser Internal Tab (`BL-005b`):** Open a new empty tab (`chrome://newtab` or `chrome://extensions`) and click the CareerGraph extension icon.
+1. **Browser Internal Tab (`CG-005b`):** Open a new empty tab (`chrome://newtab` or `chrome://extensions`) and click the CareerGraph extension icon.
    - **Expected:** The **Save to CareerGraph** button stays disabled and shows: *"Browser internal pages cannot be captured. Open a public or logged-in job posting tab first."*
 2. **Tailor Without Active Base CV (Optional):** If no Base CV is uploaded (or if the vault is locked in `/settings`), clicking **Tailor CV (Agents 1–4)** returns a clear, actionable message telling you to upload a Base CV in Onboarding or unlock the vault in Settings.
 

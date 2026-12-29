@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
-from urllib.parse import urlsplit
 
 import httpx
 from fastapi import APIRouter, Depends, Query, Response
@@ -44,6 +44,11 @@ from app.llm.providers import (
     validate_ollama_url,
 )
 from app.observability.logging import log_event
+from app.observability.telemetry import (
+    extract_token_usage,
+    get_telemetry_status,
+    record_llm_telemetry,
+)
 from app.security.vault import LocalVault, VaultLockedError, get_vault, mask_api_key
 
 router = APIRouter(prefix="/api/v1/llm", tags=["llm"])
@@ -160,31 +165,6 @@ def _iso_utc(dt: datetime | None) -> str | None:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=UTC)
     return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
-
-
-def _phoenix_urls() -> tuple[str, str]:
-    """Derive internal probe URL and local browser UI URL from configured Phoenix endpoint."""
-    endpoint = (get_settings().phoenix_collector_endpoint or "").strip()
-    parts = urlsplit(endpoint)
-    if parts.scheme in ("http", "https") and parts.netloc:
-        internal_base = f"{parts.scheme}://{parts.netloc}"
-        port = parts.port or 6006
-        ui_url = f"http://localhost:{port}"
-        return internal_base, ui_url
-    return "http://phoenix:6006", "http://localhost:6006"
-
-
-async def _probe_phoenix() -> dict[str, Any]:
-    """Run a fast internal reachability check against Arize Phoenix without ever raising."""
-    internal_base, ui_url = _phoenix_urls()
-    reachable = False
-    try:
-        async with httpx.AsyncClient(timeout=1.5) as client:
-            resp = await client.get(f"{internal_base}/")
-            reachable = resp.status_code < 500
-    except Exception:
-        reachable = False
-    return {"reachable": reachable, "ui_url": ui_url}
 
 
 def _default_model_for_provider(provider: str, routing: LlmRoutingConfig) -> str:
@@ -548,6 +528,7 @@ async def test_key(
         model_name = DEFAULT_MODELS_BY_PROVIDER.get(key_row.provider, "gpt-6-luna")
 
     pool = KeyPoolManager(vault=vault)
+    started = time.monotonic()
     try:
         chat_model = create_chat_model(
             provider=key_row.provider,
@@ -556,10 +537,20 @@ async def test_key(
             routing=routing,
             timeout_seconds=15.0,
         )
-        await asyncio.wait_for(chat_model.ainvoke("Reply with OK"), timeout=20.0)
+        raw_resp = await asyncio.wait_for(chat_model.ainvoke("Reply with OK"), timeout=20.0)
     except ValueError as exc:
         return _bad_request(str(exc))
     except TimeoutError:
+        await record_llm_telemetry(
+            session,
+            agent_name="key_test",
+            operation="test_api_key",
+            provider=key_row.provider,
+            model_name=model_name,
+            status="error",
+            latency_ms=int((time.monotonic() - started) * 1000),
+            error_type="TimeoutError",
+        )
         log_event(
             logger,
             logging.WARNING,
@@ -578,6 +569,16 @@ async def test_key(
             "message": f"Connection to {key_row.provider} timed out after 20s.",
         }
     except Exception as exc:
+        await record_llm_telemetry(
+            session,
+            agent_name="key_test",
+            operation="test_api_key",
+            provider=key_row.provider,
+            model_name=model_name,
+            status="error",
+            latency_ms=int((time.monotonic() - started) * 1000),
+            error_type=type(exc).__name__,
+        )
         classified_status, error_code = classify_provider_error(exc)
         if error_code == "404" or "not found" in str(exc).lower():
             log_event(
@@ -638,6 +639,19 @@ async def test_key(
     if key_row.is_invalid:
         key_row.is_invalid = False
     await pool.record_success(session, key_row.id, model_name)
+    in_tok, out_tok, tot_tok = extract_token_usage(raw_resp)
+    await record_llm_telemetry(
+        session,
+        agent_name="key_test",
+        operation="test_api_key",
+        provider=key_row.provider,
+        model_name=model_name,
+        status="ok",
+        latency_ms=int((time.monotonic() - started) * 1000),
+        input_tokens=in_tok,
+        output_tokens=out_tok,
+        total_tokens=tot_tok,
+    )
     log_event(
         logger,
         logging.INFO,
@@ -660,7 +674,7 @@ async def get_pool_health(
     session: DbSession,
     provider: str | None = Query(default=None),
 ) -> Any:
-    """Return live per-(provider, key, model) circuit-breaker health and Phoenix status."""
+    """Return live per-(provider, key, model) circuit-breaker health and native telemetry status."""
     if provider is not None and provider not in SUPPORTED_PROVIDERS:
         return _bad_request(f"Unsupported provider '{provider}'.")
 
@@ -725,16 +739,16 @@ async def get_pool_health(
         "untested_entries": sum(1 for entry in entries if entry["status"] == "UNTESTED"),
     }
 
-    phoenix = await _probe_phoenix()
+    telemetry = await get_telemetry_status(session)
     log_event(
         logger,
         logging.INFO,
         "key_pool.health.checked",
         total_keys=summary["total_keys"],
         entries_count=len(entries),
-        phoenix_reachable=phoenix["reachable"],
+        telemetry_events=telemetry["total_events"],
     )
-    return {"summary": summary, "entries": entries, "phoenix": phoenix}
+    return {"summary": summary, "entries": entries, "telemetry": telemetry}
 
 
 @router.post("/pool/reset-entry")
@@ -839,14 +853,25 @@ async def test_ollama(
     run_completion = payload.run_completion if payload is not None else True
 
     if run_completion and tested_model:
+        started = time.monotonic()
         try:
             chat_model = create_chat_model(
                 provider="ollama",
                 model_name=tested_model,
                 routing={"ollama_base_url": base_url},
             )
-            await chat_model.ainvoke("Reply with OK")
+            raw_resp = await chat_model.ainvoke("Reply with OK")
         except Exception as exc:
+            await record_llm_telemetry(
+                session,
+                agent_name="key_test",
+                operation="test_ollama_connection",
+                provider="ollama",
+                model_name=tested_model,
+                status="error",
+                latency_ms=int((time.monotonic() - started) * 1000),
+                error_type=type(exc).__name__,
+            )
             log_event(
                 logger,
                 logging.WARNING,
@@ -862,6 +887,20 @@ async def test_ollama(
                 "tested_model": tested_model,
                 "message": f"Connected to Ollama, but {tested_model} failed to respond.",
             }
+
+        in_tok, out_tok, tot_tok = extract_token_usage(raw_resp)
+        await record_llm_telemetry(
+            session,
+            agent_name="key_test",
+            operation="test_ollama_connection",
+            provider="ollama",
+            model_name=tested_model,
+            status="ok",
+            latency_ms=int((time.monotonic() - started) * 1000),
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            total_tokens=tot_tok,
+        )
 
         log_event(
             logger,

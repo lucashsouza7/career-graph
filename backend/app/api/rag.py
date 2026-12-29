@@ -21,7 +21,6 @@ from app.db.models import BaseCv, RagFact
 from app.db.session import get_db_session
 from app.llm.key_pool import KeyPoolExhaustedError
 from app.observability.logging import log_event
-from app.observability.tracing import ai_span, set_span_output
 from app.rag.backup import (
     MAX_BACKUP_BYTES,
     MAX_FACT_CONTENT_LEN,
@@ -442,20 +441,8 @@ async def search_rag_facts(
             content={"error": "blank_query", "message": "Search query cannot be empty."},
         )
 
-    with ai_span(
-        "rag.semantic_search",
-        kind="RETRIEVER",
-        input_value={"query": cleaned_query, "limit": payload.limit},
-    ) as span:
-        query_embedding = await asyncio.to_thread(embedder.embed_query, cleaned_query)
-        matches = await search_similar_facts(session, query_embedding, limit=payload.limit)
-        set_span_output(
-            span,
-            {
-                "results_count": len(matches),
-                "top_scores": [round(float(score), 4) for _, score in matches[:5]],
-            },
-        )
+    query_embedding = await asyncio.to_thread(embedder.embed_query, cleaned_query)
+    matches = await search_similar_facts(session, query_embedding, limit=payload.limit)
 
     log_event(
         logger,

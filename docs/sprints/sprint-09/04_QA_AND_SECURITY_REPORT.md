@@ -1,4 +1,4 @@
-# Sprint 09 QA & Security Report (`BL-009` + `BL-010`)
+# Sprint 09 QA & Security Report (`CG-009` + `CG-010`)
 
 **Branch:** `feat/sprint-09-tracker-i18n-evals`
 **Contract:** `docs/sprints/sprint-09/02_CONTRACT_AND_SECURITY.md`
@@ -68,15 +68,15 @@ Executed inside `frontend` Node 22 / `pnpm@9.15.4` builder container:
 
 ### 3. Regression Check Against `docs/ai-context/DELIVERIES.md`
 All previously shipped sprint suites passed with zero regressions:
-- **Sprint 01 (`BL-001`):** `test_health.py` (5 passed), `test_logging.py` (4 passed), live Docker Compose health & OTel Phoenix stack verified.
-- **Sprint 02 (`BL-002`):** `test_vault.py` (4 passed), `test_key_pool.py` (7 passed), `test_llm_api.py` (4 passed).
-- **Sprint 03 (`BL-003`, `BL-003b`):** `test_cv_parser.py` (6 passed), `test_onboarding_and_rag.py` (2 passed).
-- **Sprint 04 (`BL-004`):** `test_jobs_ingestion.py` (31 passed).
-- **Sprint 05 (`BL-005`, `BL-005b`):** `test_tailor_pipeline.py` (4 passed), `test_export_renderer.py` (8 passed), `test_extension_manifest.py` (2 passed — Manifest V3 verified), `test_jobs_extension_ingest.py` (8 passed).
-- **Sprint 06 (`BL-006`):** `test_batches.py` (7 passed).
-- **Sprint 07 (`BL-007`, `BL-007b`):** `test_delivery_and_zip.py` (7 passed).
-- **Sprint 08 (`BL-008`):** `test_rag_memory_and_key_health.py` (4 passed).
-- **Sprint 09 (`BL-009`, `BL-010`):** `test_tracker.py` (4 passed), `tests/evals/*` (10 passed, 1 skipped).
+- **Sprint 01 (`CG-001`):** `test_health.py` (5 passed), `test_logging.py` (4 passed), live Docker Compose health & OTel Phoenix stack verified.
+- **Sprint 02 (`CG-002`):** `test_vault.py` (4 passed), `test_key_pool.py` (7 passed), `test_llm_api.py` (4 passed).
+- **Sprint 03 (`CG-003`, `CG-003b`):** `test_cv_parser.py` (6 passed), `test_onboarding_and_rag.py` (2 passed).
+- **Sprint 04 (`CG-004`):** `test_jobs_ingestion.py` (31 passed).
+- **Sprint 05 (`CG-005`, `CG-005b`):** `test_tailor_pipeline.py` (4 passed), `test_export_renderer.py` (8 passed), `test_extension_manifest.py` (2 passed — Manifest V3 verified), `test_jobs_extension_ingest.py` (8 passed).
+- **Sprint 06 (`CG-006`):** `test_batches.py` (7 passed).
+- **Sprint 07 (`CG-007`, `CG-007b`):** `test_delivery_and_zip.py` (7 passed).
+- **Sprint 08 (`CG-008`):** `test_rag_memory_and_key_health.py` (4 passed).
+- **Sprint 09 (`CG-009`, `CG-010`):** `test_tracker.py` (4 passed), `tests/evals/*` (10 passed, 1 skipped).
 
 ---
 
@@ -114,7 +114,7 @@ All previously shipped sprint suites passed with zero regressions:
    - Zero `console.log`/`warn`/`error`/`debug`/`info` calls in `frontend/src/`.
    - `backend/app/api/tracker.py` logs only non-PII metadata (`count`, `status_filter`, `ats_filter`, `has_query`, `run_id`, `application_status`, `notes_updated`, `reason`) — never logs `tracker_notes`, `q`, CV text, or secrets.
    - API error responses return sanitized messages with zero stack traces.
-4. **Eval & Telemetry Safety (`BL-010`) — PASS**
+4. **Eval & Telemetry Safety (`CG-010`) — PASS**
    - `backend/app/evals/llm_judge.py` sets `os.environ["DEEPEVAL_TELEMETRY_OPT_OUT"] = "YES"` before importing optional `deepeval` modules, never accesses the local secret vault, and never transmits user data externally.
    - Zero new production or dev dependencies added to `backend/pyproject.toml` or `frontend/package.json` (verified via `git diff`).
 5. **Dependencies & CI Scanners — PASS (CI-Enforced)**

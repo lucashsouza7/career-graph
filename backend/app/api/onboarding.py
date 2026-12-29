@@ -385,6 +385,18 @@ async def upload_base_cv(
         return _vault_locked_response()
     except KeyPoolExhaustedError:
         return _llm_unavailable_response()
+    except TimeoutError:
+        return JSONResponse(
+            status_code=504,
+            content={
+                "error": "llm_timeout",
+                "message": (
+                    "The AI model timed out while analyzing your resume. "
+                    "Try again, or switch to a faster local Ollama model (such as qwen3:4b) "
+                    "in Settings."
+                ),
+            },
+        )
 
     prev_cvs = list(
         (await session.execute(select(BaseCv).where(BaseCv.is_active.is_(True)))).scalars().all()

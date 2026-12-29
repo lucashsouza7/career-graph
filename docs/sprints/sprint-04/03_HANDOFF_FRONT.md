@@ -1,4 +1,4 @@
-# Sprint 04 — Frontend Handoff (`BL-004`)
+# Sprint 04 — Frontend Handoff (`CG-004`)
 
 ## 1. Files Created / Modified
 - **Modified:** `frontend/src/app/api/backend/[...path]/route.ts`

@@ -1,6 +1,6 @@
 # Sprint 03 — Readiness Audit, Contracts & Security by Design
 
-**Sprint:** Sprint 03 (`BL-003` + `BL-003b`)  
+**Sprint:** Sprint 03 (`CG-003` + `CG-003b`)  
 **Branch:** `feat/sprint-03-onboarding-cv-agent0`  
 **Scope Source:** `docs/sprints/sprint-03/01_SCOPE.md`
 
@@ -15,7 +15,7 @@
 Every added dependency is free, open-source, multi-arch (`linux/amd64`, `linux/arm64`), and justified under `ponytail-minimalism`:
 - `pgvector>=0.3.6,<1.0.0` (MIT): SQLAlchemy `Vector(384)` type and cosine distance operator for `pgvector:pg16`.
 - `fastembed>=0.5.0,<1.0.0` (Apache-2.0): Lightweight ONNX Runtime local multilingual embeddings (`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, 384-dim, PT <-> EN cross-lingual) without 2 GB PyTorch bloat.
-- `pdfplumber>=0.11.4,<1.0.0` (MIT): Safe PDF text extraction (reused directly in `BL-005` ATS round-trip audit).
+- `pdfplumber>=0.11.4,<1.0.0` (MIT): Safe PDF text extraction (reused directly in `CG-005` ATS round-trip audit).
 - `python-docx>=1.1.2,<2.0.0` (MIT): Safe `.docx` text extraction.
 - `python-multipart>=0.0.18,<1.0.0` (Apache-2.0): Required by FastAPI for `UploadFile`.
 - `.md` and `.txt` parsing uses Python stdlib UTF-8 decoding (zero extra libraries).
@@ -76,7 +76,7 @@ Route: /onboarding
 
 Route: /settings (Model Routing card addition)
 +-----------------------------------------------------------------------+
-| Automatic Local Ollama Fallback (BL-003b)                             |
+| Automatic Local Ollama Fallback (CG-003b)                             |
 | [x] Fall back to local Ollama when all cloud keys fail or hit quota   |
 | Fallback Ollama Model: [ qwen3:14b (or auto-detect) ]                 |
 +-----------------------------------------------------------------------+
@@ -86,7 +86,7 @@ Route: /settings (Model Routing card addition)
 
 ## 3. API & Interface Contracts (Stage 2.3)
 
-### 3.1 Extended LLM Routing (`BL-003b`)
+### 3.1 Extended LLM Routing (`CG-003b`)
 - `GET /api/v1/llm/routing` & `PUT /api/v1/llm/routing`:
   - Existing fields preserved (`default_provider`, `default_model`, `ollama_base_url`, `azure_endpoint`, `azure_api_version`, `github_models_base_url`, `agent_overrides`).
   - Added fields:

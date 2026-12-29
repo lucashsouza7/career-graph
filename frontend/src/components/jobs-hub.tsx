@@ -1043,6 +1043,7 @@ export function JobsHub() {
   );
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkZipBusy, setBulkZipBusy] = useState(false);
+  const [bulkDeleteBusy, setBulkDeleteBusy] = useState(false);
 
   // Per-stage custom priority ordering (persisted in localStorage)
   const [stageOrder, setStageOrder] = useState<Record<PipelineStage, string[]>>(
@@ -1528,19 +1529,18 @@ export function JobsHub() {
     });
   }, [trackerItems]);
 
-  // Derive selected CV Ready run IDs (top bulk ZIP bar ONLY renders for these)
-  const selectedReadyRunIds = useMemo(() => {
-    const readySet = new Set<string>();
-    for (const tr of trackerItems) {
-      if (
-        tr.application_status === "generated" &&
-        selectedPostCvRunIds.has(tr.run_id)
-      ) {
-        readySet.add(tr.run_id);
+  // Derive complete unique job_ids across ALL 6 stages (Queue + any post-CV stage)
+  const selectedAllJobIds = useMemo(() => {
+    const ids = new Set<string>(selectedQueueIds);
+    if (selectedPostCvRunIds.size > 0) {
+      for (const tr of trackerItems) {
+        if (selectedPostCvRunIds.has(tr.run_id) && tr.job_id) {
+          ids.add(tr.job_id);
+        }
       }
     }
-    return readySet;
-  }, [selectedPostCvRunIds, trackerItems]);
+    return Array.from(ids);
+  }, [selectedQueueIds, selectedPostCvRunIds, trackerItems]);
 
   // If drawer opened via ?jobId before trackerItems loaded, auto-fetch delivery once runId appears
   useEffect(() => {
@@ -2606,19 +2606,54 @@ export function JobsHub() {
     [],
   );
 
-  const handleClearReadySelection = useCallback(() => {
-    setSelectedPostCvRunIds((prev) => {
-      const next = new Set(prev);
-      for (const id of selectedReadyRunIds) {
-        next.delete(id);
-      }
-      return next;
+  const handleClearAllSelection = useCallback(() => {
+    setSelectedQueueIds([]);
+    setSelectedPostCvRunIds(new Set());
+  }, []);
+
+  const handleBulkDelete = useCallback(async () => {
+    if (selectedAllJobIds.length === 0) return;
+    const confirmed = window.confirm(
+      t("jobsHub.bulkDeleteConfirm", { count: selectedAllJobIds.length }),
+    );
+    if (!confirmed) return;
+
+    setBulkDeleteBusy(true);
+    const res = await apiJson<{ deleted_count?: number }>(
+      "api/v1/jobs/bulk-delete",
+      {
+        method: "POST",
+        body: JSON.stringify({ job_ids: selectedAllJobIds }),
+      },
+    );
+    setBulkDeleteBusy(false);
+
+    if (!res.ok) {
+      notify({ variant: "error", titleKey: "jobsHub.toastBulkDeleteError" });
+      return;
+    }
+
+    const deletedSet = new Set(selectedAllJobIds);
+    setJobs((prev) => prev.filter((j) => !deletedSet.has(j.id)));
+    setTrackerItems((prev) => prev.filter((tr) => !deletedSet.has(tr.job_id)));
+    if (drawerJobId && deletedSet.has(drawerJobId)) {
+      setDrawerJobId(null);
+    }
+    setSelectedQueueIds([]);
+    setSelectedPostCvRunIds(new Set());
+
+    const deletedCount = res.data?.deleted_count ?? selectedAllJobIds.length;
+    notify({
+      variant: "success",
+      titleKey: "jobsHub.toastBulkDeleted",
+      params: { count: deletedCount },
     });
-  }, [selectedReadyRunIds]);
+    void loadWorkspace(true);
+  }, [drawerJobId, loadWorkspace, notify, selectedAllJobIds, t]);
 
   const handleBulkDownloadZip = useCallback(async () => {
-    if (selectedReadyRunIds.size === 0) return;
-    const runIds = Array.from(selectedReadyRunIds);
+    if (selectedPostCvRunIds.size === 0) return;
+    const runIds = Array.from(selectedPostCvRunIds);
     setBulkZipBusy(true);
     try {
       const response = await fetch(
@@ -2661,7 +2696,7 @@ export function JobsHub() {
     } finally {
       setBulkZipBusy(false);
     }
-  }, [notify, selectedReadyRunIds]);
+  }, [notify, selectedPostCvRunIds]);
 
   const copyPlainText = useCallback(
     async (text: string, onSuccess: () => void) => {
@@ -3316,8 +3351,8 @@ export function JobsHub() {
         </div>
       </section>
 
-      {/* Contextual Bulk Tailoring Bar (Queue) */}
-      {selectedQueueIds.length > 0 && (
+      {/* Contextual Bulk Action Bar (ALL 6 Stages — hidden when 0 selected) */}
+      {(selectedQueueIds.length > 0 || selectedPostCvRunIds.size > 0) && (
         <div
           className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border px-4 py-3"
           style={{
@@ -3326,81 +3361,82 @@ export function JobsHub() {
           }}
         >
           <span
-            className="text-xs font-semibold"
+            className="text-xs font-semibold tabular-nums"
             style={{ color: "var(--accent-soft-text)" }}
           >
-            {t("jobsHub.bulkSelected", { count: selectedQueueIds.length })}
+            {t("jobsHub.bulkAnySelected", { count: selectedAllJobIds.length })}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setSelectedQueueIds([])}
-              className="rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-soft-text)] hover:underline"
+              disabled={bulkDeleteBusy}
+              onClick={handleClearAllSelection}
+              className="rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-soft-text)] hover:underline disabled:opacity-50"
             >
               {t("jobsHub.bulkClear")}
             </button>
+            {selectedQueueIds.length > 0 && (
+              <button
+                type="button"
+                disabled={bulkBusy || bulkDeleteBusy}
+                onClick={() => void handleBulkTailor()}
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-on-accent)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+              >
+                {bulkBusy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+                )}
+                <span>
+                  {bulkBusy
+                    ? t("jobsHub.bulkStarting")
+                    : t("jobsHub.bulkTailorBtn", {
+                        count: selectedQueueIds.length,
+                      })}
+                </span>
+              </button>
+            )}
+            {selectedPostCvRunIds.size > 0 && (
+              <button
+                type="button"
+                disabled={bulkZipBusy || bulkDeleteBusy}
+                onClick={() => void handleBulkDownloadZip()}
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-on-accent)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+              >
+                {bulkZipBusy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Archive className="h-3.5 w-3.5" strokeWidth={1.75} />
+                )}
+                <span>
+                  {bulkZipBusy
+                    ? t("jobsHub.bulkDownloadingZip")
+                    : t("jobsHub.bulkDownloadZipBtn", {
+                        count: selectedPostCvRunIds.size,
+                      })}
+                </span>
+              </button>
+            )}
             <button
               type="button"
-              disabled={bulkBusy}
-              onClick={() => void handleBulkTailor()}
-              className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-on-accent)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+              disabled={bulkDeleteBusy || bulkBusy}
+              onClick={() => void handleBulkDelete()}
+              className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--status-danger)]/40 bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--status-danger)] transition-colors hover:bg-[var(--status-danger-soft)] disabled:opacity-50"
             >
-              {bulkBusy ? (
+              {bulkDeleteBusy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <Trash2
+                  className="h-3.5 w-3.5"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
               )}
               <span>
-                {bulkBusy
-                  ? t("jobsHub.bulkStarting")
-                  : t("jobsHub.bulkTailorBtn", {
-                      count: selectedQueueIds.length,
-                    })}
-              </span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Contextual Bulk ZIP Export Bar (CV Ready) */}
-      {selectedReadyRunIds.size > 0 && (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border px-4 py-3"
-          style={{
-            backgroundColor: "var(--accent-soft)",
-            borderColor: "var(--accent-primary)",
-          }}
-        >
-          <span
-            className="text-xs font-semibold"
-            style={{ color: "var(--accent-soft-text)" }}
-          >
-            {t("jobsHub.bulkReadySelected", { count: selectedReadyRunIds.size })}
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleClearReadySelection}
-              className="rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-soft-text)] hover:underline"
-            >
-              {t("jobsHub.bulkClear")}
-            </button>
-            <button
-              type="button"
-              disabled={bulkZipBusy}
-              onClick={() => void handleBulkDownloadZip()}
-              className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-on-accent)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
-            >
-              {bulkZipBusy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Archive className="h-3.5 w-3.5" strokeWidth={1.75} />
-              )}
-              <span>
-                {bulkZipBusy
-                  ? t("jobsHub.bulkDownloadingZip")
-                  : t("jobsHub.bulkDownloadZipBtn", {
-                      count: selectedReadyRunIds.size,
+                {bulkDeleteBusy
+                  ? t("jobsHub.bulkDeleting")
+                  : t("jobsHub.bulkDeleteBtn", {
+                      count: selectedAllJobIds.length,
                     })}
               </span>
             </button>

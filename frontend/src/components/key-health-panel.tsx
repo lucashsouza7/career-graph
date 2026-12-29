@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink, RefreshCw, RotateCcw } from "lucide-react";
+import { Activity, RefreshCw, RotateCcw } from "lucide-react";
 import { formatLocalTimestamp } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -38,15 +39,15 @@ interface PoolHealthEntry {
   has_health_record: boolean;
 }
 
-interface PhoenixStatus {
-  reachable: boolean;
-  ui_url: string;
+interface TelemetryStatus {
+  status: string;
+  total_events?: number;
 }
 
 interface PoolHealthResponse {
   summary: PoolHealthSummary;
   entries: PoolHealthEntry[];
-  phoenix: PhoenixStatus;
+  telemetry?: TelemetryStatus;
 }
 
 interface KeyTestResult {
@@ -65,9 +66,6 @@ const PROVIDER_LABELS: Record<string, string> = {
   azure_openai: "Azure OpenAI",
   ollama: "Ollama",
 };
-
-const DEFAULT_PHOENIX_URL =
-  process.env.NEXT_PUBLIC_PHOENIX_URL || "http://localhost:6006";
 
 async function apiRequest<T>(
   path: string,
@@ -329,14 +327,13 @@ export function KeyHealthPanel({
 
   const summary = data?.summary;
   const entries = data?.entries ?? [];
-  const phoenix = data?.phoenix ?? {
-    reachable: false,
-    ui_url: DEFAULT_PHOENIX_URL,
-  };
-  const phoenixStatusLabel =
+  const telemetry = data?.telemetry;
+  const telemetryOnline = telemetry?.status === "ok";
+  const telemetryCount = telemetry?.total_events ?? 0;
+  const telemetryStatusLabel =
     loading && !data
       ? t("common.checking")
-      : phoenix.reachable
+      : telemetryOnline
         ? t("keyHealth.online")
         : t("keyHealth.unreachable");
 
@@ -345,7 +342,7 @@ export function KeyHealthPanel({
       aria-label={t("keyHealth.sectionAria")}
       className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
     >
-      {/* Header + Phoenix Reachability */}
+      {/* Header + Native AI Telemetry Status */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
         <div className="min-w-0">
           <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
@@ -360,7 +357,7 @@ export function KeyHealthPanel({
           <span
             className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
             style={
-              phoenix.reachable
+              telemetryOnline
                 ? {
                     backgroundColor: "var(--status-success-soft)",
                     color: "var(--status-success)",
@@ -374,28 +371,31 @@ export function KeyHealthPanel({
             <span
               className="h-1.5 w-1.5 rounded-full"
               style={{
-                backgroundColor: phoenix.reachable
+                backgroundColor: telemetryOnline
                   ? "var(--status-success)"
                   : "var(--status-warning)",
               }}
             />
             <span>
-              {t("keyHealth.phoenixStatus", { status: phoenixStatusLabel })}
+              {t("keyHealth.telemetryStatus", { status: telemetryStatusLabel })}
             </span>
+            {telemetryOnline && (
+              <span className="font-mono text-[11px] tabular-nums opacity-85">
+                ({t("keyHealth.telemetryCalls", { count: telemetryCount })})
+              </span>
+            )}
           </span>
-          <a
-            href={phoenix.ui_url || DEFAULT_PHOENIX_URL}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            href="/status#telemetry"
             className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
-            <span>{t("nav.openPhoenix")}</span>
-            <ExternalLink
-              className="h-3.5 w-3.5"
+            <Activity
+              className="h-3.5 w-3.5 text-[var(--accent-primary)]"
               strokeWidth={1.75}
               aria-hidden="true"
             />
-          </a>
+            <span>{t("keyHealth.openTelemetry")}</span>
+          </Link>
         </div>
       </div>
 

@@ -7,7 +7,6 @@ import time
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
-from opentelemetry import trace
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response
 
@@ -32,10 +31,6 @@ class CorrelationIdMiddleware(BaseHTTPMiddleware):
         incoming = request.headers.get("X-Correlation-ID")
         correlation_id = resolve_correlation_id(incoming)
         set_correlation_id(correlation_id)
-
-        span = trace.get_current_span()
-        if span is not None and span.is_recording():
-            span.set_attribute("correlation_id", correlation_id)
 
         started = time.perf_counter()
         try:

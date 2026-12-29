@@ -168,6 +168,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/analysis/") ||
     pathname.startsWith("/delivery/");
   const pageTitle = t(getPageTitleKey(pathname));
+  const isStaging =
+    health?.environment === "staging" ||
+    process.env.NEXT_PUBLIC_APP_ENV === "staging";
 
   const renderNavLink = (item: NavItem, showLabel: boolean) => {
     const Icon = item.icon;
@@ -297,13 +300,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           />
           <aside className="relative z-10 flex h-full w-[264px] max-w-[85vw] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)]">
             <div className="flex h-14 items-center justify-between border-b border-[var(--border-subtle)] px-4">
-              <Link
-                href="/"
-                onClick={() => setMobileNavOpen(false)}
-                className="inline-flex items-center"
-              >
-                <BrandLogo size={28} showWordmark />
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="inline-flex items-center"
+                >
+                  <BrandLogo size={28} showWordmark />
+                </Link>
+                {isStaging && (
+                  <span
+                    role="status"
+                    aria-label={t("shell.stagingAria")}
+                    title={t("shell.stagingTooltip")}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--status-warning)]/45 bg-[var(--status-warning-soft)] px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[var(--status-warning)]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[var(--status-warning)]"
+                    />
+                    {t("shell.stagingBadge")}
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
@@ -348,6 +367,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="truncate font-display text-sm font-semibold tracking-tight text-[var(--text-primary)] sm:text-base">
                 {pageTitle}
               </span>
+              {isStaging && (
+                <span
+                  role="status"
+                  aria-label={t("shell.stagingAria")}
+                  title={t("shell.stagingTooltip")}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--status-warning)]/45 bg-[var(--status-warning-soft)] px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wider text-[var(--status-warning)]"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--status-warning)]"
+                  />
+                  {t("shell.stagingBadge")}
+                </span>
+              )}
             </div>
           </div>
 

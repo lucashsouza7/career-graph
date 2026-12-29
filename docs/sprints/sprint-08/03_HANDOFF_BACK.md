@@ -1,4 +1,4 @@
-# Sprint 08 Backend Handoff (`3.2`) — BL-008
+# Sprint 08 Backend Handoff (`3.2`) — CG-008
 
 ## 1. Files Created / Modified
 - **NEW** `backend/app/rag/backup.py` — Strict Pydantic v2 schemas (`extra="forbid"`) for `BackupProfile`, `BackupFact`, `BackupPayload`, `BackupImportRequest`, `BackupImportResult`; constants (`BACKUP_SCHEMA_VERSION = 1`, `MAX_BACKUP_BYTES = 10 MiB`, `MAX_BACKUP_FACTS = 5000`, `MAX_FACT_CONTENT_LEN = 4000`, `MAX_CV_RAW_TEXT_LEN = 500_000`); `build_backup_payload(session)` and `import_backup_payload(session, embedder, request)` supporting `merge` (case-insensitive dedup, batch local `embed_texts`, conditional profile restore) and `replace` (embeddings computed before delete, filename sanitization via `sanitize_filename`, transactional replacement).

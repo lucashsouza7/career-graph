@@ -1,5 +1,6 @@
 # Architecture Map (AI-First)
 > Compact map to prevent unnecessary file crawling and token waste.
+> **Release Management:** `ENABLED` (SemVer + mirrored humanized `CHANGELOG.md` & `CHANGELOG.pt-BR.md` + top-3 releases in bilingual READMEs + automated post-merge GitHub Releases via `.github/workflows/release.yml`).
 
 ## Stack (100% Free / Open-Source)
 - **Backend:** FastAPI (Python 3.11+, native `StreamingResponse` SSE), Uvicorn, SQLAlchemy (async), Alembic, `uv`
@@ -11,7 +12,7 @@
 - **Browser Extension:** Manifest V3 (`extension/`, zero external dependencies, `activeTab` + `scripting`, localhost-only `host_permissions`)
 - **Security:** `cryptography` (AES-256-GCM / Fernet), `argon2-cffi`
 - **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS, `shadcn/ui`, Lucide Icons, `pnpm`
-- **Observability & QA:** Arize Phoenix (OpenInference / OpenTelemetry), `pytest`, `Ruff`, `DeepEval` / `RAGAS`
+- **Observability & QA:** Stdlib structured JSON logging + Native PostgreSQL AI Telemetry (`llm_telemetry_events`, 7-day auto-pruning, paginated `/status#telemetry` + per-run `/analysis/[runId]`), `pytest`, `Ruff`, `DeepEval` / `RAGAS`
 - **Infra / CI:** Docker + Docker Compose (multi-arch `linux/amd64`, `linux/arm64`), GitHub Actions
 
 ## Planned Repository Layout
@@ -28,7 +29,7 @@ career-graph/
 │   │   ├── rag/              # Local embeddings + pgvector hybrid search
 │   │   ├── export/           # WeasyPrint PDF, DOCX, MD + pdfplumber round-trip audit
 │   │   ├── evals/            # Tier 1 deterministic offline evals + Tier 2 local LLM-as-a-Judge & DeepEval bridge
-│   │   ├── observability/    # Stdlib JSON logging, correlation_id middleware, OTel/Phoenix setup
+│   │   ├── observability/    # Stdlib JSON logging, correlation_id middleware, native PG AI telemetry
 │   │   ├── security/         # AES-256-GCM vault, Argon2id KDF, log/trace redaction
 │   │   └── db/               # SQLAlchemy models + Alembic migrations
 │   └── tests/                # pytest unit, integration, and eval suites
@@ -39,24 +40,26 @@ career-graph/
 │   ├── ai-context/           # Compact AI-first source of truth + humanized BACKLOG.md
 │   └── sprints/              # Per-sprint contracts and checklists (archived after sprint)
 ├── .github/                  # PR template + free/OSS GitHub Actions CI
-├── docker-compose.yml        # frontend, backend, db (pgvector:pg16), phoenix
+├── docker-compose.yml        # Production stack: frontend (3000), backend (8000), db (pgvector:pg16)
+├── docker-compose.staging.yml # Isolated developer Staging overlay (careergraph-staging, 3001/8001)
+├── CHANGELOG.md              # English release changelog (primary)
+├── CHANGELOG.pt-BR.md        # Portuguese release changelog (mirrored)
 ├── README.md                 # English README (primary)
 └── README.pt-BR.md           # Portuguese README (secondary)
 ```
 
 ## Key Entrypoints & Boundaries
-- **API Entrypoint:** `backend/app/main.py` (FastAPI on `http://localhost:8000`; `/api/v1/health*` including `/api/v1/health/version`, `/api/v1/vault/*`, `/api/v1/llm/*` including live `/models` catalog, `/api/v1/onboarding/*`, `/api/v1/rag/*` including `/facts/{id}/translate`, `/api/v1/jobs/*` including 100-URL `/bulk` & canonical dedup, `/api/v1/tailor/*` including `/runs/export-zip`, `/api/v1/batches/*` including per-item `/cancel`, `/api/v1/tracker/*`; lifespan calls `ensure_langgraph_checkpointer_setup()` once at boot and shuts down active batch workers cleanly on exit)
-- **UI Entrypoint:** `frontend/src/app/page.tsx` (smart router `/` -> `/setup` or `/jobs`), `frontend/src/app/setup/page.tsx` (6-step Guided Setup `/setup`, `/onboarding` redirects here), `frontend/src/app/jobs/page.tsx` (Unified Jobs Hub `/jobs` absorbing `/batches` & `/tracker` with Kanban + Asana-style grouped Table, 50% Job Inspector & Batch Drawer), `frontend/src/app/analysis/[runId]/page.tsx` (Redesigned CV Analysis `/analysis/[runId]`, `/delivery/[runId]` redirects here), `frontend/src/app/memory/page.tsx` (Bilingual Memory & JSON Backup `/memory`), `frontend/src/app/settings/page.tsx` (4-tab LLM & Vault Settings `/settings`), `frontend/src/app/status/page.tsx` (System Status & Version Updates `/status`), `frontend/src/app/addon/page.tsx` (Browser Extension / Add-on `/addon`), wrapped in `<AppShell>` (`v5 Split Workbench` rail, persisted Light/Dark theme, `EN`/`PT-BR` 1463-key switcher, Notifications Bell, Profile & Default Rules drawer, floating `ToastProvider`) and allowlisted proxy `/api/backend/[...path]`
-- **Observability UI:** Arize Phoenix (`http://localhost:6006`, bound to `127.0.0.1:6006` with `PHOENIX_ENABLE_AUTH=false`)
-- **One-Command Local Run:** `docker compose up --build`
-- **Container Services:** `frontend`, `backend`, `db` (`pgvector/pgvector:pg16`, internal network only), `phoenix` (`arizephoenix/phoenix`)
+- **API Entrypoint:** `backend/app/main.py` (FastAPI on `http://localhost:8000` in Prod / `8001` in Staging; `/api/v1/health*` including `environment` & `/api/v1/health/version`, `/api/v1/telemetry/events` with `20/50/100` pagination & 7-day auto-pruning, `/api/v1/vault/*`, `/api/v1/llm/*` including live `/models` catalog, `/api/v1/onboarding/*`, `/api/v1/rag/*` including `/facts/{id}/translate`, `/api/v1/jobs/*` including 100-URL `/bulk`, `/bulk-delete`, & canonical dedup, `/api/v1/tailor/*` including `/runs/export-zip`, `/api/v1/batches/*` including per-item `/cancel`, `/api/v1/tracker/*`; lifespan runs `ensure_langgraph_checkpointer_setup()` and startup/6-hour telemetry pruning once at boot and shuts down active batch workers cleanly on exit)
+- **UI Entrypoint:** `frontend/src/app/page.tsx` (smart router `/` -> `/setup` or `/jobs`), `frontend/src/app/setup/page.tsx` (6-step Guided Setup `/setup` with Base CV upload progress bar & bulk-paste API keys), `frontend/src/app/jobs/page.tsx` (Unified Jobs Hub `/jobs` with Kanban + Asana-style grouped Table, confirmed Bulk Delete across all 6 stages, 50% Job Inspector & Batch Drawer), `frontend/src/app/analysis/[runId]/page.tsx` (Redesigned CV Analysis `/analysis/[runId]` with per-run LLM telemetry), `frontend/src/app/memory/page.tsx` (Bilingual Memory & JSON Backup `/memory`), `frontend/src/app/settings/page.tsx` (4-tab LLM & Vault Settings `/settings` with Bulk-Paste-only cloud keys & single `Save Routing` button), `frontend/src/app/status/page.tsx` (Friendly System Status, paginated AI Execution Telemetry & Version Updates `/status`), `frontend/src/app/addon/page.tsx` (Browser Extension / Add-on `/addon`), wrapped in `<AppShell>` (`v5 Split Workbench` rail, amber `STAGING` badge when `environment=staging`, persisted Light/Dark theme, `EN`/`PT-BR` 1493-key switcher, Notifications Bell, Profile & Default Rules drawer, floating `ToastProvider`) and allowlisted proxy `/api/backend/[...path]`
+- **One-Command Local Run:** Production: `docker compose up --build` (`http://localhost:3000`); Isolated Staging: `./scripts/staging.sh up` (`http://localhost:3001`, separate `careergraph-staging` network & volumes)
+- **Container Services:** `frontend`, `backend`, `db` (`pgvector/pgvector:pg16`, internal network only) — 3 containers total (Arize Phoenix retired in Sprint 11).
 
 ## Observability & Logging Standard
 - **Logger (Free / OSS, stdlib-first):** Python stdlib `logging` with JSON formatter in `backend` (zero external logging SaaS); structured JSON server logger in `frontend` (no stray `print` or `console.log`).
 - **Format:** Structured JSON (one JSON object per line).
 - **Levels:** `DEBUG` | `INFO` | `WARN` | `ERROR`
 - **Required Fields:** `timestamp` (ISO-8601 UTC), `level`, `service`, `event`, `correlation_id` (propagated across HTTP/SSE requests, batch jobs, LangGraph checkpoints, and OpenTelemetry spans).
-- **Sink & View Command:** `stdout`/`stderr` — `docker compose logs -f backend frontend` (plus agent/LLM traces in Arize Phoenix at `http://localhost:6006`).
+- **Sink & View Command:** `stdout`/`stderr` — `docker compose logs -f backend frontend` (Staging: `./scripts/staging.sh logs`), plus native PostgreSQL AI telemetry in `/status#telemetry` and `/analysis/[runId]`.
 - **Redaction Policy:** Never log secrets, API keys, passwords, tokens, raw PII (full CV content, personal contact info, raw RAG facts), or expose raw stack traces in API responses.
 
 ## Architectural Decisions (ADR Log)
@@ -78,3 +81,6 @@ career-graph/
 | 2026-12-17 | Native FastAPI `StreamingResponse` W3C SSE + unbuffered Next.js proxy passthrough + `asyncio.Event` HITL pause/resume | Delivers live global/per-job timelines and inline HITL cards with zero extra Python/npm dependencies, clean client-disconnect handling (`request.signal`), and immediate cross-job RAG persistence. |
 | 2026-12-17 | Stdlib `difflib` Explainable Diff + native browser inline PDF (`?inline=true`) + stdlib `zipfile` Batch ZIP + on-demand WeasyPrint Cover Letter PDF | Delivers full Delivery Panel inspection, side-by-side Human vs. Machine preview, batch ZIP bundles, and optional humanized outreach with zero new Python or npm dependencies and retroactive support for all existing runs. |
 | 2026-12-17 | Zero-dependency typed React Context i18n (`EN`/`PT-BR`) + `tailor_runs` tracker columns (`0008`) + 2-tier offline/local LLM evals | Avoids table duplication (every completed run is tracked automatically), keeps CI keyless/free/deterministic (`pytest -m eval` + `node scripts/check-i18n.mjs`), and avoids telemetry-heavy eval dependencies while still supporting optional local Ollama / `DeepEval` judging (`DEEPEVAL_TELEMETRY_OPT_OUT=YES`). |
+| 2026-12-29 | Retire Arize Phoenix & OpenInference in favor of Native PostgreSQL AI Telemetry (`0011_llm_telemetry_events.py`, independent-session commit, 7-day auto-pruning, paginated `/status#telemetry`) | Eliminates a heavy 4th container (~400 MB RAM per stack) and LangChain v1.x OpenInference version drift; independent DB commits guarantee error/timeout telemetry survives request rollbacks; 7-day pruning bounds local disk usage automatically. |
+| 2026-12-29 | Single GitHub repo + isolated `docker-compose.staging.yml` (`careergraph-staging`, ports `3001/8001`) + untracked `extension-staging/` generator | Keeps public `extension/` 100% Prod-only (`localhost:3000`) while letting developers run Staging side-by-side with zero volume/branch interference against daily Production (`main` clone). |
+| 2026-12-29 | **Permanent Invariant (`Reflect`):** Disable `reasoning=False` on local Ollama thinking models (`qwen3`, `deepseek-r1`, `qwq`) + `180s` Ollama timeout + never retry a `TimeoutError` into a second LLM call | Prevents local reasoning models from burning >45s in hidden `<think>` tokens and turning timeouts into unhandled HTTP 500s. |

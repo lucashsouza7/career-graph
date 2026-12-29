@@ -1,4 +1,4 @@
-# Sprint 08 QA & Security Report — BL-008
+# Sprint 08 QA & Security Report — CG-008
 
 ## 1. Automated QA & Integration Verification (Stages 3.4 & 3.5)
 
@@ -52,13 +52,13 @@ All commands executed inside the project's pinned Docker build/runtime images:
 
 ### 1.4 Regression Check Against `DELIVERIES.md`
 All previously delivered capabilities (Sprints 01–07) passed with **zero regressions** in the 103-test suite:
-- **Sprint 01 (`BL-001`):** Health/readiness (`pgvector` 1.0.0), structured JSON logging & secret redaction.
-- **Sprint 02 (`BL-002`):** AES-256-GCM vault, Multi-LLM Provider Factory, `KeyPoolManager` failover & reset.
-- **Sprint 03 (`BL-003`, `BL-003b`):** Base CV parser, `fastembed` + `pgvector` RAG store, Agent 0 gap interview & conflict resolution, Ollama fallback.
-- **Sprint 04 (`BL-004`):** SSRF-guarded 3-layer job ingestion engine & ATS adapters.
-- **Sprint 05 (`BL-005`, `BL-005b`):** LangGraph 4-agent tailoring pipeline, WeasyPrint/DOCX/MD exports, Manifest V3 browser extension security checks.
-- **Sprint 06 (`BL-006`):** Linear batch queue, SSE timeline, HITL pause/resume.
-- **Sprint 07 (`BL-007`, `BL-007b`):** Unified Delivery Panel diff builder, outreach writer (BCP-47 + newline normalization), Batch ZIP export.
+- **Sprint 01 (`CG-001`):** Health/readiness (`pgvector` 1.0.0), structured JSON logging & secret redaction.
+- **Sprint 02 (`CG-002`):** AES-256-GCM vault, Multi-LLM Provider Factory, `KeyPoolManager` failover & reset.
+- **Sprint 03 (`CG-003`, `CG-003b`):** Base CV parser, `fastembed` + `pgvector` RAG store, Agent 0 gap interview & conflict resolution, Ollama fallback.
+- **Sprint 04 (`CG-004`):** SSRF-guarded 3-layer job ingestion engine & ATS adapters.
+- **Sprint 05 (`CG-005`, `CG-005b`):** LangGraph 4-agent tailoring pipeline, WeasyPrint/DOCX/MD exports, Manifest V3 browser extension security checks.
+- **Sprint 06 (`CG-006`):** Linear batch queue, SSE timeline, HITL pause/resume.
+- **Sprint 07 (`CG-007`, `CG-007b`):** Unified Delivery Panel diff builder, outreach writer (BCP-47 + newline normalization), Batch ZIP export.
 
 ---
 

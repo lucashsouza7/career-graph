@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import operator
-import os
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.sql import operators
+from sqlalchemy.sql.dml import Delete
 from sqlalchemy.sql.elements import False_, Null, True_
 
 from app.db.models import (
@@ -18,6 +20,7 @@ from app.db.models import (
     KeyModelHealth,
     LlmApiKey,
     LlmRoutingConfig,
+    LlmTelemetryEvent,
     OnboardingSession,
     RagFact,
     VaultConfig,
@@ -25,7 +28,7 @@ from app.db.models import (
 
 
 def pytest_configure() -> None:
-    os.environ["OTEL_ENABLED"] = "false"
+    return None
 
 
 class _FakeScalars:
@@ -37,8 +40,9 @@ class _FakeScalars:
 
 
 class _FakeResult:
-    def __init__(self, items: list[Any]) -> None:
+    def __init__(self, items: list[Any], *, rowcount: int | None = None) -> None:
         self._items = items
+        self.rowcount = rowcount if rowcount is not None else len(items)
 
     def scalars(self) -> _FakeScalars:
         return _FakeScalars(self._items)
@@ -72,6 +76,11 @@ class InMemoryAsyncSession:
         self.onboarding_sessions: dict[uuid.UUID, OnboardingSession] = {}
         self.fact_conflicts: dict[uuid.UUID, FactConflict] = {}
         self.job_postings: dict[uuid.UUID, JobPosting] = {}
+        self.telemetry_events: dict[uuid.UUID, LlmTelemetryEvent] = {}
+
+    @asynccontextmanager
+    async def begin_nested(self) -> AsyncIterator[None]:
+        yield
 
     def _sync_relationships(self) -> None:
         by_key: dict[uuid.UUID, list[KeyModelHealth]] = {k: [] for k in self.api_keys}
@@ -152,6 +161,12 @@ class InMemoryAsyncSession:
             if obj.updated_at is None:
                 obj.updated_at = now
             self.job_postings[obj.id] = obj
+        elif isinstance(obj, LlmTelemetryEvent):
+            if obj.id is None:
+                obj.id = uuid.uuid4()
+            if obj.created_at is None:
+                obj.created_at = now
+            self.telemetry_events[obj.id] = obj
 
     async def get(self, model: type[Any], ident: Any) -> Any | None:
         self._sync_relationships()
@@ -173,6 +188,8 @@ class InMemoryAsyncSession:
             return self.fact_conflicts.get(ident)
         if model is JobPosting:
             return self.job_postings.get(ident)
+        if model is LlmTelemetryEvent:
+            return self.telemetry_events.get(ident)
         return None
 
     async def delete(self, obj: Any) -> None:
@@ -195,6 +212,8 @@ class InMemoryAsyncSession:
             self._sync_relationships()
         elif isinstance(obj, JobPosting):
             self.job_postings.pop(obj.id, None)
+        elif isinstance(obj, LlmTelemetryEvent):
+            self.telemetry_events.pop(obj.id, None)
 
     async def flush(self) -> None:
         self._sync_relationships()
@@ -226,6 +245,14 @@ class InMemoryAsyncSession:
         expected = _extract_rhs(right)
         if op in (operator.eq, operators.eq):
             return bool(actual == expected)
+        if op in (operator.lt, operators.lt):
+            return actual is not None and bool(actual < expected)
+        if op in (operator.le, operators.le):
+            return actual is not None and bool(actual <= expected)
+        if op in (operator.gt, operators.gt):
+            return actual is not None and bool(actual > expected)
+        if op in (operator.ge, operators.ge):
+            return actual is not None and bool(actual >= expected)
         if op in (operator.is_, operators.is_):
             return actual is expected
         if op is operators.in_op or getattr(op, "__name__", "") == "in_op":
@@ -234,7 +261,32 @@ class InMemoryAsyncSession:
 
     async def execute(self, stmt: Any) -> _FakeResult:
         self._sync_relationships()
-        entity = stmt.column_descriptions[0]["entity"]
+        if isinstance(stmt, Delete):
+            table_name = getattr(stmt.table, "name", "")
+            if table_name == "llm_telemetry_events":
+                criteria = getattr(stmt, "_where_criteria", ())
+                if not criteria:
+                    deleted = len(self.telemetry_events)
+                    self.telemetry_events.clear()
+                    return _FakeResult([], rowcount=deleted)
+                to_delete = [
+                    event_id
+                    for event_id, row in self.telemetry_events.items()
+                    if all(self._matches_criterion(row, c) for c in criteria)
+                ]
+                for event_id in to_delete:
+                    self.telemetry_events.pop(event_id, None)
+                return _FakeResult([], rowcount=len(to_delete))
+            return _FakeResult([], rowcount=0)
+
+        col_desc = stmt.column_descriptions[0]
+        entity = col_desc["entity"]
+        expr = col_desc.get("expr")
+        if entity is None and expr is not None and "count(" in str(expr).lower():
+            if "llm_telemetry_events" in str(expr):
+                return _FakeResult([len(self.telemetry_events)])
+            return _FakeResult([0])
+
         if entity is LlmApiKey:
             items: list[Any] = list(self.api_keys.values())
         elif entity is KeyModelHealth:
@@ -253,6 +305,8 @@ class InMemoryAsyncSession:
             items = list(self.fact_conflicts.values())
         elif entity is JobPosting:
             items = list(self.job_postings.values())
+        elif entity is LlmTelemetryEvent:
+            items = list(self.telemetry_events.values())
         else:
             items = []
 
@@ -261,9 +315,14 @@ class InMemoryAsyncSession:
 
         if entity is LlmApiKey and getattr(stmt, "_order_by_clauses", ()):
             items.sort(key=lambda k: (k.priority, k.created_at))
-        elif entity in (BaseCv, RagFact, OnboardingSession, FactConflict, JobPosting) and getattr(
-            stmt, "_order_by_clauses", ()
-        ):
+        elif entity in (
+            BaseCv,
+            RagFact,
+            OnboardingSession,
+            FactConflict,
+            JobPosting,
+            LlmTelemetryEvent,
+        ) and getattr(stmt, "_order_by_clauses", ()):
             items.sort(key=lambda row: row.created_at, reverse=True)
 
         limit_clause = getattr(stmt, "_limit_clause", None)

@@ -1,4 +1,4 @@
-"""Unit and API tests for BL-011d Automatic Version & Update Checker."""
+"""Unit and API tests for CG-011d Automatic Version & Update Checker."""
 
 from __future__ import annotations
 
@@ -303,10 +303,7 @@ async def test_health_version_endpoint_contract() -> None:
         "checked_at": "2026-12-22T18:00:00Z",
         "enabled": True,
     }
-    with (
-        patch("app.main.configure_tracing"),
-        patch("app.api.health.check_for_updates", new=AsyncMock(return_value=expected)) as mock_fn,
-    ):
+    with patch("app.api.health.check_for_updates", new=AsyncMock(return_value=expected)) as mock_fn:
         app = create_app()
         transport = ASGITransport(app=app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:

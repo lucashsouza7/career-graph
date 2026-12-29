@@ -2,7 +2,7 @@
 <!-- Describe what changed and why in plain, concrete terms. -->
 
 ## Linked Backlog / Sprint Items
-- Backlog IDs: `BL-...`
+- Backlog IDs: `CG-...`
 - Sprint / Contract: `docs/sprints/...` (if applicable)
 
 ## Verification

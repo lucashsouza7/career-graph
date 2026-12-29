@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import time
+from contextvars import ContextVar
 from typing import Any, TypeVar
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -13,8 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import LlmRoutingConfig
 from app.llm.key_pool import KeyPoolManager, LlmExecutionMeta
-from app.llm.providers import create_chat_model
-from app.observability.tracing import ai_span, set_span_output
+from app.llm.providers import create_chat_model, effective_llm_timeout
+from app.observability.telemetry import extract_token_usage, record_llm_telemetry
 from app.security.vault import LocalVault
 
 DEFAULT_LLM_TIMEOUT_SECONDS = 60.0
@@ -22,7 +24,28 @@ DEFAULT_LLM_TIMEOUT_SECONDS = 60.0
 _THINK_TAG_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 _CODE_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 
+_AGENT_SLOT_TO_NAME: dict[str, str] = {
+    "agent_0": "agent0_curator",
+    "agent_1": "agent1_analyst",
+    "agent_2": "agent2_writer",
+    "agent_3": "agent3_recruiter",
+    "agent_4": "agent4_auditor",
+}
+_OUTREACH_SCHEMAS: frozenset[str] = frozenset({"CoverLetterDraft", "RecruiterMessageDraft"})
+
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
+TokenUsage = tuple[int | None, int | None, int | None]
+
+_last_token_usage_var: ContextVar[TokenUsage] = ContextVar(
+    "llm_runner_last_token_usage",
+    default=(None, None, None),
+)
+
+
+def _resolve_agent_name(agent_slot: str, schema_name: str) -> str:
+    if schema_name in _OUTREACH_SCHEMAS:
+        return "outreach_writer"
+    return _AGENT_SLOT_TO_NAME.get(agent_slot, agent_slot)
 
 
 def extract_json_blob(raw_text: str) -> str:
@@ -54,25 +77,38 @@ def coerce_message_text(response: Any) -> str:
     return str(content)
 
 
-async def invoke_structured_model(
+async def invoke_structured_model_with_usage(
     chat_model: Any,
     system_prompt: str,
     user_prompt: str,
     schema: type[SchemaT],
     timeout_seconds: float = DEFAULT_LLM_TIMEOUT_SECONDS,
-) -> SchemaT:
-    """Invoke a chat model for a Pydantic schema with JSON completion fallback."""
+) -> tuple[SchemaT, TokenUsage]:
+    """Invoke a chat model for a Pydantic schema and return (parsed_output, token_usage)."""
     messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_prompt)]
     try:
-        structured_model = chat_model.with_structured_output(schema)
+        try:
+            structured_model = chat_model.with_structured_output(schema, include_raw=True)
+        except TypeError:
+            structured_model = chat_model.with_structured_output(schema)
+
         result = await asyncio.wait_for(
             structured_model.ainvoke(messages),
             timeout=timeout_seconds,
         )
-        if isinstance(result, schema):
-            return result
-        if isinstance(result, dict):
-            return schema.model_validate(result)
+        if isinstance(result, dict) and ("raw" in result or "parsed" in result):
+            usage = extract_token_usage(result.get("raw"))
+            parsed = result.get("parsed")
+            if isinstance(parsed, schema):
+                return parsed, usage
+            if isinstance(parsed, dict):
+                return schema.model_validate(parsed), usage
+        elif isinstance(result, schema):
+            return result, (None, None, None)
+        elif isinstance(result, dict):
+            return schema.model_validate(result), (None, None, None)
+    except TimeoutError:
+        raise
     except Exception:
         # Fall back to raw JSON completion (common for local Ollama or reasoning models).
         pass
@@ -87,8 +123,28 @@ async def invoke_structured_model(
         chat_model.ainvoke(raw_messages),
         timeout=timeout_seconds,
     )
+    usage = extract_token_usage(raw_response)
     blob = extract_json_blob(coerce_message_text(raw_response))
-    return schema.model_validate_json(blob)
+    return schema.model_validate_json(blob), usage
+
+
+async def invoke_structured_model(
+    chat_model: Any,
+    system_prompt: str,
+    user_prompt: str,
+    schema: type[SchemaT],
+    timeout_seconds: float = DEFAULT_LLM_TIMEOUT_SECONDS,
+) -> SchemaT:
+    """Invoke a chat model for a Pydantic schema with JSON completion fallback."""
+    parsed, usage = await invoke_structured_model_with_usage(
+        chat_model=chat_model,
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        schema=schema,
+        timeout_seconds=timeout_seconds,
+    )
+    _last_token_usage_var.set(usage)
+    return parsed
 
 
 async def run_structured_agent_call(
@@ -101,46 +157,79 @@ async def run_structured_agent_call(
     user_prompt: str,
     schema: type[SchemaT],
     timeout_seconds: float = DEFAULT_LLM_TIMEOUT_SECONDS,
+    agent_name: str | None = None,
+    operation: str | None = None,
 ) -> tuple[SchemaT, LlmExecutionMeta]:
-    """Execute a structured agent LLM call through KeyPoolManager with circuit-breaker health."""
+    """Execute a structured agent LLM call through KeyPoolManager with telemetry recording."""
     pool = KeyPoolManager(vault=vault)
+    resolved_agent_name = agent_name or _resolve_agent_name(agent_slot, schema.__name__)
+    resolved_operation = operation or schema.__name__
+    started = time.monotonic()
+
+    captured_usage: list[TokenUsage] = [(None, None, None)]
+    last_provider_model: list[str] = [
+        routing.default_provider or "unknown",
+        routing.default_model or "unknown",
+    ]
 
     async def call_fn(
         provider: str,
         model_name: str,
         api_key: str | None,
     ) -> SchemaT:
+        last_provider_model[0] = provider
+        last_provider_model[1] = model_name
+        resolved_timeout = effective_llm_timeout(provider, timeout_seconds)
         chat_model = create_chat_model(
             provider=provider,
             model_name=model_name,
             api_key=api_key,
             routing=routing,
-            timeout_seconds=timeout_seconds,
+            timeout_seconds=resolved_timeout,
         )
-        return await invoke_structured_model(
-            chat_model=chat_model,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            schema=schema,
-            timeout_seconds=timeout_seconds,
-        )
+        token = _last_token_usage_var.set((None, None, None))
+        try:
+            parsed = await invoke_structured_model(
+                chat_model=chat_model,
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                schema=schema,
+                timeout_seconds=resolved_timeout,
+            )
+            captured_usage[0] = _last_token_usage_var.get()
+        finally:
+            _last_token_usage_var.reset(token)
+        return parsed
 
-    with ai_span(
-        f"careergraph.{agent_slot}.{schema.__name__}",
-        kind="AGENT",
-        input_value=user_prompt,
-        metadata={"agent_slot": agent_slot, "schema": schema.__name__},
-    ) as span:
+    try:
         result, llm_meta = await pool.execute_for_agent(session, routing, agent_slot, call_fn)
-        set_span_output(
-            span,
-            result.model_dump(mode="json"),
-            model_name=llm_meta.model,
-            provider=llm_meta.provider,
-            metadata={
-                "agent_slot": agent_slot,
-                "schema": schema.__name__,
-                "used_ollama_fallback": llm_meta.used_ollama_fallback,
-            },
+    except Exception as exc:
+        latency_ms = int((time.monotonic() - started) * 1000)
+        await record_llm_telemetry(
+            session,
+            agent_name=resolved_agent_name,
+            operation=resolved_operation,
+            provider=last_provider_model[0],
+            model_name=last_provider_model[1],
+            status="error",
+            latency_ms=latency_ms,
+            error_type=type(exc).__name__,
         )
-        return result, llm_meta
+        raise
+
+    latency_ms = int((time.monotonic() - started) * 1000)
+    input_tokens, output_tokens, total_tokens = captured_usage[0]
+    await record_llm_telemetry(
+        session,
+        agent_name=resolved_agent_name,
+        operation=resolved_operation,
+        provider=llm_meta.provider,
+        model_name=llm_meta.model,
+        status="fallback" if llm_meta.used_ollama_fallback else "ok",
+        latency_ms=latency_ms,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        total_tokens=total_tokens,
+        used_ollama_fallback=llm_meta.used_ollama_fallback,
+    )
+    return result, llm_meta

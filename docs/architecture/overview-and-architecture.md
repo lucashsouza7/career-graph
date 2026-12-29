@@ -39,7 +39,7 @@ CareerGraph solves this with a local multi-agent pipeline built on FastAPI, Lang
 | **Job Capture** | Manifest V3 local browser extension (`activeTab` + `scripting`, localhost-only) + 3-layer SSRF-hardened URL pipeline (`httpx`, `trafilatura`, Playwright Chromium with `SsrfValidatingProxy`) | Captures login-gated portals like LinkedIn ethically without touching cookies or credentials, while resolving redirects and public ATS APIs safely on open postings. |
 | **CV Rendering & Audit** | WeasyPrint (HTML/CSS to PDF with external `url_fetcher` blocked) + `python-docx` + `pdfplumber` round-trip check | Guarantees selectable single-column ATS-safe PDFs and lets you inspect the raw text a machine parser extracts. |
 | **Outreach Humanizer** | Deterministic EN/PT-BR/ES linter + bounded grounded rewrite pass + punctuation safety net | Strips em-dashes and stock AI phrasing from newly generated cover letters and recruiter messages while preserving verified facts. |
-| **Observability** | Structured JSON logs with `correlation_id` + self-hosted Arize Phoenix (OpenInference OTLP) | Keeps request logs redacted and readable via `docker compose logs`, while exporting AI spans to local Phoenix at `http://localhost:6006`. |
+| **Observability** | Structured JSON logs with `correlation_id` + native PostgreSQL AI telemetry (`llm_telemetry_events`) | Keeps request logs redacted and readable via `docker compose logs`, while recording model, token counts, latency, and status directly inside `/status` and `/analysis/[runId]` with zero extra containers. |
 | **Release & Update Awareness** | Read-only cached GitHub check on startup and runtime + SemVer extension bridge (`background.js` + `localhost_bridge.js`) | Notifies users in the top-bar bell when a newer CareerGraph release or browser extension version is ready, with zero telemetry and instant cross-tab sync. |
 
 ---
@@ -63,9 +63,8 @@ flowchart TB
     end
 
     subgraph Data["Local Infrastructure (Docker Compose)"]
-        PG[("PostgreSQL 16 + pgvector<br/>Tables, RAG Vectors, Checkpoints")]
+        PG[("PostgreSQL 16 + pgvector<br/>Tables, RAG Vectors, Telemetry, Checkpoints")]
         EMB["FastEmbed ONNX<br/>Multilingual Local Embeddings"]
-        PHX["Arize Phoenix<br/>Local OpenInference Tracing"]
     end
 
     EXT -->|"Localhost POST + Version Bridge"| UI
@@ -77,7 +76,6 @@ flowchart TB
     GRAPH <--> EMB
     GRAPH <--> EXPORT
     INGEST & BATCH & GRAPH & POOL <--> PG
-    GRAPH -.->|"OTLP AI Spans"| PHX
 ```
 
 ---
@@ -94,7 +92,7 @@ The Web UI follows the `v5 Split Workbench` design system with Light and Dark th
 | `/analysis/[runId]` | Full CV Analysis panel with Recruiter Scorecard, explainable What Changed and Why diff, side-by-side Human vs. Machine (`pdfplumber`) view, and Cover Letter and Recruiter Message studio. |
 | `/memory` | Bilingual Career Memory manager backed by `pgvector` with keyword and cross-lingual semantic search, manual CRUD, automatic EN/PT-BR translation progress modal, and zero-secret JSON backup export and import. |
 | `/settings` | LLM and Vault settings: provider keys with bulk paste and live validation progress, Consultation Priority Flow routing, Key Health monitor, and optional Argon2id vault passphrase lock. |
-| `/status` | Live health checks for PostgreSQL, `pgvector`, Backend API, and Arize Phoenix, plus version status and one-click updater scripts. |
+| `/status` | Live health checks for PostgreSQL, `pgvector`, Backend API, and Native AI Execution Telemetry, plus version status and one-click updater scripts. |
 | `/addon` | Live browser extension version detection, update guidance, and multi-browser installation instructions (Chrome, Edge, Brave, Arc). |
 
 ---
@@ -119,7 +117,7 @@ The Web UI follows the `v5 Split Workbench` design system with Light and Dark th
 | **AI & Agents** | `langchain-core`, `langgraph`, `langgraph-checkpoint-postgres`, `langchain-google-genai`, `langchain-openai`, `langchain-anthropic`, `langchain-ollama` |
 | **RAG & Embeddings** | `PostgreSQL 16`, `pgvector`, `fastembed` (`paraphrase-multilingual-MiniLM-L12-v2`) |
 | **Ingestion & Export** | `httpx`, `trafilatura`, `beautifulsoup4`, `playwright`, `langdetect`, `WeasyPrint`, `Jinja2`, `python-docx`, `pdfplumber` |
-| **Security & Observability** | `cryptography`, `argon2-cffi`, `OpenTelemetry`, `openinference-instrumentation-langchain`, `Arize Phoenix` |
+| **Security & Observability** | `cryptography`, `argon2-cffi`, structured JSON logging (`correlation_id`), native PostgreSQL AI telemetry (`llm_telemetry_events`) |
 | **Frontend & Extension** | `Next.js 15`, `React 19`, `TypeScript`, `Tailwind CSS`, `Lucide Icons`, `pnpm`, Manifest V3 Vanilla JS |
 | **Testing & Quality** | `pytest`, `pytest-asyncio`, `Ruff`, `pip-audit`, offline evals (`pytest -m eval`), `check-i18n.mjs`, `humanizer_lint.py` |
 

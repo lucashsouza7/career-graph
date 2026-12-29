@@ -4,7 +4,7 @@
 - **Modified:**
   - `frontend/src/app/api/backend/[...path]/route.ts` — Extended `isFileDownload` binary passthrough to include `application/zip` and `text/plain` so Batch ZIP archives and outreach `.txt` downloads preserve `Content-Disposition` and `X-Content-Type-Options: nosniff`.
   - `frontend/src/components/tailor-panel.tsx` — Added **"Open Delivery Panel →"** (`/delivery/${activeRun.id}`) link on completed runs alongside PDF/DOCX/Markdown exports.
-  - `frontend/src/components/batch-queue.tsx` — Added **"Open Delivery Panel"** (`/delivery/${runId}`) link on each completed batch item and **"Download All (ZIP)"** (`/api/backend/api/v1/batches/${activeBatch.id}/export.zip`) button in the active batch header whenever `activeBatch.completed_items > 0` (`BL-007b`).
+  - `frontend/src/components/batch-queue.tsx` — Added **"Open Delivery Panel"** (`/delivery/${runId}`) link on each completed batch item and **"Download All (ZIP)"** (`/api/backend/api/v1/batches/${activeBatch.id}/export.zip`) button in the active batch header whenever `activeBatch.completed_items > 0` (`CG-007b`).
 - **Created:**
   - `frontend/src/components/delivery-panel.tsx` — Full client Delivery Panel fetching `GET /api/backend/api/v1/tailor/runs/${runId}/delivery` with header badges, `formatLocalTimestamp` timestamps, direct PDF/DOCX/MD exports, and 4 accessible tabs (`role="tablist"` / `role="tab"` / `role="tabpanel"`).
   - `frontend/src/app/delivery/[runId]/page.tsx` — Dynamic App Router page awaiting `params: Promise<{ runId: string }>` and rendering `TopNav` + `DeliveryPanel`.
@@ -26,7 +26,7 @@
 Host does not have `pnpm` installed globally; verified using the project's `careergraph-frontend-builder:latest` Docker image with live `/app/src` bind-mounted read-only:
 
 ```bash
-docker run --rm -v /Users/lucashsouza7/Documents/CareerGraph/frontend/src:/app/src:ro \
+docker run --rm -v <REPO_ROOT>/frontend/src:/app/src:ro \
   careergraph-frontend-builder:latest \
   sh -c "pnpm lint && pnpm exec tsc --noEmit && pnpm build"
 ```

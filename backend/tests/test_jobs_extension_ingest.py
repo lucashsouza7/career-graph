@@ -1,4 +1,4 @@
-"""Unit tests for BL-005b combined url + manual_text ingestion via browser extension."""
+"""Unit tests for CG-005b combined url + manual_text ingestion via browser extension."""
 
 from __future__ import annotations
 

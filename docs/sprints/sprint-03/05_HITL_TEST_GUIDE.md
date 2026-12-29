@@ -1,4 +1,4 @@
-# Sprint 03 — Guided HITL Test Script (`BL-003` + `BL-003b`)
+# Sprint 03 — Guided HITL Test Script (`CG-003` + `CG-003b`)
 
 > Written for Human Checkpoint #2. No code reading required.
 
@@ -60,7 +60,7 @@ Open the app in your browser:
 2. Click **Search**.
 3. **Expected:** The matching fact is returned with a high similarity percentage, confirming cross-lingual `pgvector` retrieval works locally at zero API cost.
 
-### Scenario 6 — Automatic Local Ollama Fallback (`BL-003b` / `AC-7`)
+### Scenario 6 — Automatic Local Ollama Fallback (`CG-003b` / `AC-7`)
 1. Open http://localhost:3000/settings.
 2. In **Model Routing**, check **Fall back to local Ollama when all cloud keys fail or hit quota limits**, enter your local Ollama model (e.g., `qwen3:14b`), and click **Save Routing**.
 3. *(Optional live failover test)*: Temporarily disable your cloud keys (or keep only an invalid/exhausted key for the default cloud provider) while local Ollama is running (`ollama serve`), then answer a question or re-upload a CV in `/onboarding`.

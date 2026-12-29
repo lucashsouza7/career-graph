@@ -1,4 +1,4 @@
-# Sprint 06 — Readiness Audit, Contracts & Security by Design (`BL-006`)
+# Sprint 06 — Readiness Audit, Contracts & Security by Design (`CG-006`)
 
 ## 1. Layer, Skills & DevOps Readiness Audit (Stage 2.1)
 - **Skills & Rules:** Dev Factory stage skills + `ponytail-minimalism` + `humanizer` are active. No extra external skills required.

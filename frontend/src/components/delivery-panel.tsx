@@ -14,6 +14,10 @@ import {
 } from "lucide-react";
 import { formatLocalTimestamp } from "@/lib/format";
 import { type TranslationKey, useI18n } from "@/lib/i18n";
+import {
+  fetchTelemetryEvents,
+  type TelemetryEventsResponse,
+} from "@/lib/telemetry";
 
 type DeliveryTab = "scorecard" | "diff" | "preview" | "outreach";
 type ExportFormat = "pdf" | "docx" | "md";
@@ -221,6 +225,8 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<DeliveryTab>("scorecard");
+  const [runTelemetry, setRunTelemetry] =
+    useState<TelemetryEventsResponse | null>(null);
 
   const [copiedRawText, setCopiedRawText] = useState(false);
   const [copiedOutreach, setCopiedOutreach] = useState<
@@ -433,9 +439,17 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
     }
   }, [runId, extractApiError]);
 
+  const loadRunTelemetry = useCallback(async () => {
+    const payload = await fetchTelemetryEvents({ runId, limit: 50 });
+    if (payload) {
+      setRunTelemetry(payload);
+    }
+  }, [runId]);
+
   useEffect(() => {
     void loadDelivery();
-  }, [loadDelivery]);
+    void loadRunTelemetry();
+  }, [loadDelivery, loadRunTelemetry]);
 
   async function copyToClipboard(text: string, onSuccess: () => void) {
     if (!text) return;
@@ -1070,6 +1084,129 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
                     )}
                   </span>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {/* Per-Run LLM Execution Telemetry */}
+          {runTelemetry && runTelemetry.events.length > 0 && (
+            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                  {t("telemetry.runTitle")}
+                </h2>
+                <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                  {t("telemetry.runSubtitle", {
+                    calls:
+                      runTelemetry.summary.total_calls.toLocaleString(
+                        numberLocale,
+                      ),
+                    tokens:
+                      runTelemetry.summary.total_tokens.toLocaleString(
+                        numberLocale,
+                      ),
+                    latency: Math.round(
+                      runTelemetry.summary.avg_latency_ms,
+                    ).toLocaleString(numberLocale),
+                  })}
+                </span>
+              </div>
+              <div className="mt-3 overflow-x-auto rounded-[var(--radius-sm)] border border-[var(--border-subtle)]">
+                <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                      <th className="px-3 py-2">{t("telemetry.col.agent")}</th>
+                      <th className="px-3 py-2">
+                        {t("telemetry.col.providerModel")}
+                      </th>
+                      <th className="px-3 py-2 text-right">
+                        {t("telemetry.col.tokens")}
+                      </th>
+                      <th className="px-3 py-2 text-right">
+                        {t("telemetry.col.latency")}
+                      </th>
+                      <th className="px-3 py-2 text-right">
+                        {t("telemetry.col.status")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                    {runTelemetry.events.map((ev) => {
+                      const statusStyle =
+                        ev.status === "ok"
+                          ? {
+                              backgroundColor: "var(--status-success-soft)",
+                              color: "var(--status-success)",
+                            }
+                          : ev.status === "fallback"
+                            ? {
+                                backgroundColor: "var(--status-warning-soft)",
+                                color: "var(--status-warning)",
+                              }
+                            : {
+                                backgroundColor: "var(--status-danger-soft)",
+                                color: "var(--status-danger)",
+                              };
+                      const statusLabel =
+                        ev.status === "ok"
+                          ? t("telemetry.status.ok")
+                          : ev.status === "fallback"
+                            ? t("telemetry.status.fallback")
+                            : t("telemetry.status.error");
+
+                      return (
+                        <tr key={ev.id}>
+                          <td className="px-3 py-2">
+                            <div className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+                              {ev.agent_name}
+                            </div>
+                            <div className="text-[11px] text-[var(--text-muted)]">
+                              {ev.operation}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {ev.provider}
+                              </span>
+                              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                                / {ev.model_name}
+                              </span>
+                              {ev.used_ollama_fallback && (
+                                <span
+                                  className="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                                  style={{
+                                    backgroundColor:
+                                      "var(--status-warning-soft)",
+                                    color: "var(--status-warning)",
+                                  }}
+                                >
+                                  {t("telemetry.ollamaBadge")}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-[11px] tabular-nums text-[var(--text-primary)]">
+                            {ev.total_tokens !== null
+                              ? ev.total_tokens.toLocaleString(numberLocale)
+                              : "--"}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                            {ev.latency_ms.toLocaleString(numberLocale)} ms
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right">
+                            <span
+                              className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                              style={statusStyle}
+                            >
+                              {statusLabel}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}

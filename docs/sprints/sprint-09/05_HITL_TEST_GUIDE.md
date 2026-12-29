@@ -1,4 +1,4 @@
-# Sprint 09 HITL Guided Test Script (`BL-009` + `BL-010`)
+# Sprint 09 HITL Guided Test Script (`CG-009` + `CG-010`)
 
 **Scope:** Mini Application Tracker (`/tracker` — Table & Kanban views), Full Bilingual Web UI (`EN` / `PT-BR`), and Automated LLM Evals (Tier 1 Offline + Tier 2 Local LLM-as-a-Judge).
 

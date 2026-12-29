@@ -1,4 +1,4 @@
-"""Bug-First Red-Green tests for BL-011e Runtime Humanizer Engine on outreach drafts."""
+"""Bug-First Red-Green tests for CG-011e Runtime Humanizer Engine on outreach drafts."""
 
 from __future__ import annotations
 
