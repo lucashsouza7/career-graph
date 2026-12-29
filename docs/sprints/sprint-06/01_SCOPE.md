@@ -1,9 +1,9 @@
 # Sprint 06 — Scope & Acceptance Criteria (Approved by PO)
 
 ## Goal
-Deliver **BL-006 (Linear Batch Queue, Live SSE Timeline & HITL Cards)** so users can submit 1 to N job links (or already-captured jobs), process them strictly one by one with live global and per-job SSE progress bars, resolve mid-run HITL cards inline (manual job paste, novel questions saved to RAG, and RAG conflicts), and carry newly learned RAG facts automatically from Job K to Job K+1.
+Deliver **CG-006 (Linear Batch Queue, Live SSE Timeline & HITL Cards)** so users can submit 1 to N job links (or already-captured jobs), process them strictly one by one with live global and per-job SSE progress bars, resolve mid-run HITL cards inline (manual job paste, novel questions saved to RAG, and RAG conflicts), and carry newly learned RAG facts automatically from Job K to Job K+1.
 
-## In-Scope (`BL-006`)
+## In-Scope (`CG-006`)
 1. **Batch Persistence & Linear Queue Orchestrator (Backend):**
    - New Alembic migration (`0006_batches.py`) storing `batches` and `batch_items` (queue order, status, active stage, progress percentage, HITL card type/payload, `job_posting_id`, `tailor_run_id`, `correlation_id`, timestamps).
    - Automatic transient Key Pool reset (`KeyPoolManager.reset_batch`) when a new batch starts.
@@ -22,15 +22,15 @@ Deliver **BL-006 (Linear Batch Queue, Live SSE Timeline & HITL Cards)** so users
    - Global progress bar (`completed / total`), per-job progress bars and live stage badges, inline HITL cards (Manual Paste, Novel Question, RAG Conflict), Skip/Cancel buttons, direct PDF/DOCX/MD download links per completed job, local-timezone timestamps (`YYYY-MM-DD HH:MM:SS <TZ>`), and recent batch history switcher.
 
 ## Explicit Out-of-Scope
-- Recruiter scorecard deep-dive, "What Changed and Why" diff viewer, "Human vs. Machine" side-by-side PDF vs. parser panel, and 1-click Cover Letter / Recruiter Message generator (`BL-007`).
-- Standalone RAG Memory Manager CRUD UI, JSON export/import backup, and Key Health dashboard (`BL-008`).
-- Application Tracker table/Kanban (`Applied`, `Interview`, `Rejected`) and full EN/PT-BR UI language toggle (`BL-009`).
-- Visual redesign and custom brand logo (`BL-011`).
+- Recruiter scorecard deep-dive, "What Changed and Why" diff viewer, "Human vs. Machine" side-by-side PDF vs. parser panel, and 1-click Cover Letter / Recruiter Message generator (`CG-007`).
+- Standalone RAG Memory Manager CRUD UI, JSON export/import backup, and Key Health dashboard (`CG-008`).
+- Application Tracker table/Kanban (`Applied`, `Interview`, `Rejected`) and full EN/PT-BR UI language toggle (`CG-009`).
+- Visual redesign and custom brand logo (`CG-011`).
 - Major Python dependency upgrades (`langchain-*` v1.x, `langgraph` v1.x/v3.x from `PROP-003` — recommended to defer to a dedicated maintenance chore PR).
 - Parallel multi-job execution (violates Product Rule #3).
 
 ## Conflicts Checked & Resolved
-- **Single-Job `/jobs` Compatibility:** Existing `/jobs` inspection, browser extension capture, and single-job tailoring (`BL-004`, `BL-005`, `BL-005b`) remain intact and unchanged in behavior; `/batches` adds sequential multi-job orchestration alongside them.
+- **Single-Job `/jobs` Compatibility:** Existing `/jobs` inspection, browser extension capture, and single-job tailoring (`CG-004`, `CG-005`, `CG-005b`) remain intact and unchanged in behavior; `/batches` adds sequential multi-job orchestration alongside them.
 - **SSE Proxy Buffering & Allowlist (`SECURITY.md`):** `/api/backend/[...path]` must explicitly allowlist `api/v1/batches` and stream `text/event-stream` directly without logging sensitive bodies or breaking existing JSON/multipart/binary routes.
 - **Checkpointer Lifespan Guard (`LESSONS_LEARNED.md` Sprint 05):** Batch worker reuses the lifespan-initialized `AsyncPostgresSaver` and never calls `.setup()` inside a request or worker loop.
 - **Zero Fabrication & Ethical Ingestion (`PRODUCT.md`):** Skipping a novel question never authorizes Agent 2 to invent that skill; login/anti-bot walls always pause ethically for manual paste or skip.

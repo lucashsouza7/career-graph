@@ -1,4 +1,4 @@
-# Sprint 06 — Stage 3.3 Frontend Handoff (`BL-006`)
+# Sprint 06 — Stage 3.3 Frontend Handoff (`CG-006`)
 
 ## 1. Files Created / Modified
 - **Modified:**

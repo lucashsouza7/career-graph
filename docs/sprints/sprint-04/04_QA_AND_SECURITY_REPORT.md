@@ -1,4 +1,4 @@
-# Sprint 04 — QA & Security Report (`BL-004`)
+# Sprint 04 — QA & Security Report (`CG-004`)
 
 ## 1. Automated QA & Integration Verification (Stages 3.4 & 3.5)
 
@@ -28,9 +28,9 @@
 | **Live HTTP E2E & Regression** | `POST /api/backend/api/v1/jobs/ingest` (SSRF `127.0.0.1` + `db:5432` -> `422`; PT-BR->EN manual paste -> `201`), `GET /jobs` (`200`), `GET /jobs/{id}` (`200`), `DELETE /jobs/{id}` (`204`) | **PASS** — DB left clean |
 
 ### 1.4 Regression Check Against `DELIVERIES.md`
-- **Sprint 01 (`BL-001`):** `GET http://localhost:3000/api/health` (`200`), `GET http://localhost:3000/` (`200`), structured JSON logging + `X-Correlation-ID` (`test_health.py`, `test_logging.py`) — **PASS**.
-- **Sprint 02 (`BL-002`):** `GET http://localhost:3000/settings` (`200`), AES-256-GCM Vault + Multi-LLM Key Pool + Ollama fallback (`test_vault.py`, `test_key_pool.py`, `test_llm_api.py`) — **PASS**.
-- **Sprint 03 (`BL-003`, `BL-003b`):** `GET http://localhost:3000/onboarding` (`200`), Base CV parser + multilingual `pgvector` RAG + Agent 0 conflict resolution (`test_cv_parser.py`, `test_onboarding_and_rag.py`) — **PASS**.
+- **Sprint 01 (`CG-001`):** `GET http://localhost:3000/api/health` (`200`), `GET http://localhost:3000/` (`200`), structured JSON logging + `X-Correlation-ID` (`test_health.py`, `test_logging.py`) — **PASS**.
+- **Sprint 02 (`CG-002`):** `GET http://localhost:3000/settings` (`200`), AES-256-GCM Vault + Multi-LLM Key Pool + Ollama fallback (`test_vault.py`, `test_key_pool.py`, `test_llm_api.py`) — **PASS**.
+- **Sprint 03 (`CG-003`, `CG-003b`):** `GET http://localhost:3000/onboarding` (`200`), Base CV parser + multilingual `pgvector` RAG + Agent 0 conflict resolution (`test_cv_parser.py`, `test_onboarding_and_rag.py`) — **PASS**.
 
 ### 1.5 Confirmed 1-Command Startup & Log Inspection (for Stage 05 HITL)
 - **Start full stack:** `docker compose up -d --build`

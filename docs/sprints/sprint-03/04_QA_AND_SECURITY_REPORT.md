@@ -1,6 +1,6 @@
 # Sprint 03 — QA, Integration & Security Report
 
-**Sprint:** Sprint 03 (`BL-003` + `BL-003b`)  
+**Sprint:** Sprint 03 (`CG-003` + `CG-003b`)  
 **Branch:** `feat/sprint-03-onboarding-cv-agent0`  
 **Contract Reference:** `docs/sprints/sprint-03/02_CONTRACT_AND_SECURITY.md`
 
@@ -44,7 +44,7 @@ Cross-checked `docs/sprints/sprint-03/03_HANDOFF_BACK.md`, `docs/sprints/sprint-
 | Sprint 01 Regression | `GET http://localhost:3000/api/health` | `200`, proxy healthy | `200`, `correlation_id` returned | PASS |
 | Sprint 01 Regression | `GET http://127.0.0.1:6006/healthz` + Phoenix logs | `200 OK`, OTLP `200 OK`, zero `401` | `200 OK`, `POST /v1/traces` -> `200 OK`, zero `401` | PASS |
 | Sprint 02 Regression | `GET http://localhost:3000/api/backend/api/v1/vault/status` | `200`, vault status | `200`, `{"mode":"auto_key","unlocked":true}` | PASS |
-| Sprint 02 Regression | `GET http://localhost:3000/api/backend/api/v1/llm/routing` | `200` + `BL-003b` fields | `200`, includes `fallback_to_ollama_on_exhausted` & `ollama_fallback_model` | PASS |
+| Sprint 02 Regression | `GET http://localhost:3000/api/backend/api/v1/llm/routing` | `200` + `CG-003b` fields | `200`, includes `fallback_to_ollama_on_exhausted` & `ollama_fallback_model` | PASS |
 | Sprint 03 Integration | `GET http://localhost:3000/api/backend/api/v1/onboarding/status` | `200` + `X-Correlation-ID` | `200`, echoed `x-correlation-id: qa-smoke-s03-001` | PASS |
 | Sprint 03 Integration | `GET http://localhost:3000/api/backend/api/v1/rag/facts` | `200`, facts payload | `200`, `{"facts":[],"total":0}` | PASS |
 | Sprint 03 Integration | `GET http://localhost:3000/onboarding` | `200` | `200` | PASS |

@@ -1,7 +1,7 @@
 # Sprint 10 Interactive UI Prototype Review (`02_PROTOTYPE_REVIEW.md`)
 
 **Gate Status:** `APPROVED BY PO (Human Checkpoint #1.5 Passed — 2026-12-22)`
-**Scope Reference:** `docs/sprints/sprint-10/01_SCOPE.md` (`BL-011`, `BL-011d`, `BL-011e` UI)
+**Scope Reference:** `docs/sprints/sprint-10/01_SCOPE.md` (`CG-011`, `CG-011d`, `CG-011e` UI)
 **Design Reference:** `docs/ai-context/DESIGN.md`
 **Interactive Entry Point:** `docs/sprints/sprint-10/prototypes/index.html` (zero-build, 100% offline, `file://`-safe)
 
@@ -40,15 +40,15 @@ All 5 geometric icons are 100% original artwork engineered for `16x16px` legibil
 ## 4. Covered Platform Surfaces & Interactive Flows
 
 - **Web App (`Desktop 1280px`, `Tablet 768px`, `Mobile 375px`):** All 8 real CareerGraph routes clickable in memory:
-  1. `/` System Status & Workspace Overview (health cards, correlation ID, `BL-011d` Version & Update Card, quick launch).
+  1. `/` System Status & Workspace Overview (health cards, correlation ID, `CG-011d` Version & Update Card, quick launch).
   2. `/onboarding` 4-Step Wizard (LLM Gate, sample Base CV upload, Agent 0 gap Q&A writing live to RAG, explicit RAG conflict card `Keep Old / Replace / Keep Both`).
   3. `/jobs` Job Ingestion, ATS Inspector & Tailor (URL validation, 4 portal presets including LinkedIn ethical `needs_manual_paste` pause, Target CV Language override, Tailoring Level live-synced from Profile Defaults, 4-agent run -> `/delivery`).
   4. `/batches` Linear Batch Queue, Live SSE & Inline HITL Card (`3/10` -> `4/10` progress, Kafka novel skill HITL saving live to RAG memory and SSE stream, `Download All (ZIP)`).
-  5. `/delivery` Unified Delivery Panel (4 accessible tabs: Recruiter Scorecard `92/100`, What Changed & Why + collapsible line diff, side-by-side Human PDF vs. `pdfplumber` raw text, and `BL-011e` Outreach Cover Letter + Recruiter DM in `EN`/`PT-BR`/`ES` with strictly zero em-dashes).
+  5. `/delivery` Unified Delivery Panel (4 accessible tabs: Recruiter Scorecard `92/100`, What Changed & Why + collapsible line diff, side-by-side Human PDF vs. `pdfplumber` raw text, and `CG-011e` Outreach Cover Letter + Recruiter DM in `EN`/`PT-BR`/`ES` with strictly zero em-dashes).
   6. `/tracker` Mini Application Tracker (`Table` / 4-column `Kanban` toggle, live search & status filters, inline status changes moving cards across columns with local timezone timestamps, editable notes).
   7. `/memory` RAG Memory Manager & JSON Backup (Keyword/Semantic toggle, category chips, accessible Add/Edit modal dialog with validation, delete, Export/Import JSON `Merge`/`Replace`).
   8. `/settings` Live Key Health, LLM Routing & Vault (live per-key `Test` / `Reset` / `Test All` / `Reset Cooldowns` updating local timestamps `YYYY-MM-DD HH:MM:SS -03`, Agents 0 to 4 routing selects, Cloud-to-Ollama fallback switch, live Vault `Lock`/`Unlock` syncing to header Profile menu).
-- **Top-Header Profile, Default Rules & Setup Menu (All 5 Variants):** Live status dot, Vault/RAG/LLM readiness, live-syncing Default Tailoring Level and Target CV Language, Theme & Locale controls, Auto-check updates toggle, `BL-011d` Version status (`v0.10.0` vs. `Update available: v0.11.0` toggleable in Review Bar) with working `Check now` and copyable `git pull && docker compose up --build`, plus quick shortcuts.
+- **Top-Header Profile, Default Rules & Setup Menu (All 5 Variants):** Live status dot, Vault/RAG/LLM readiness, live-syncing Default Tailoring Level and Target CV Language, Theme & Locale controls, Auto-check updates toggle, `CG-011d` Version status (`v0.10.0` vs. `Update available: v0.11.0` toggleable in Review Bar) with working `Check now` and copyable `git pull && docker compose up --build`, plus quick shortcuts.
 - **Browser Extension (`Extension 380px`):** Interactive Manifest V3 popup beneath a Light/Dark Chrome toolbar preview showing the live `16x16` icon, portal switcher (`Workday`, `Gupy`, `LinkedIn`, `Backend Offline`), editable fields, character count, `Save to CareerGraph`, and `Open in CareerGraph` jump to `/jobs`.
 - **Icons & Logo Pack (`Icons Pack`):** Full horizontal logo on Light and Dark canvases, side-by-side Light (`#F1F3F4`) and Dark (`#202124`) browser chrome toolbars (`16px` favicon + `16px`/`32px` extension icons), standalone `16/32/48/128px` PNG scale strip, and 5-icon mix-and-match gallery.
 

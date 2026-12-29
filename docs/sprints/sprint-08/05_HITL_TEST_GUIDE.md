@@ -1,4 +1,4 @@
-# Sprint 08 Guided HITL Validation Script — BL-008
+# Sprint 08 Guided HITL Validation Script — CG-008
 
 ## 1. One-Command Start
 The local stack is already built and running. To start or rebuild it at any time:

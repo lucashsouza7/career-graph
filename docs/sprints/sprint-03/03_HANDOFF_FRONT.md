@@ -1,4 +1,4 @@
-# Sprint 03 — Frontend Handoff (`BL-003` + `BL-003b`)
+# Sprint 03 — Frontend Handoff (`CG-003` + `CG-003b`)
 
 **Branch:** `feat/sprint-03-onboarding-cv-agent0`  
 **Scope Source:** `docs/sprints/sprint-03/02_CONTRACT_AND_SECURITY.md`
@@ -24,8 +24,8 @@ Zero new npm dependencies were added.
 ## 2. Screens & Flows Implemented
 
 - **`/` (`StatusDashboard`):** Existing System Status cards preserved; added Career Onboarding CTA card with links to `/onboarding` and `/settings`.
-- **`/settings` (`LlmSettings` — `BL-003b`):** Automatic Local Ollama Fallback toggle + optional fallback model field inside Model Routing; reveals `Ollama Base URL` input automatically when fallback is enabled.
-- **`/onboarding` (`OnboardingWizard` — `BL-003`):**
+- **`/settings` (`LlmSettings` — `CG-003b`):** Automatic Local Ollama Fallback toggle + optional fallback model field inside Model Routing; reveals `Ollama Base URL` input automatically when fallback is enabled.
+- **`/onboarding` (`OnboardingWizard` — `CG-003`):**
   - **Step 1 — LLM Check:** Loads `GET /api/v1/onboarding/status`, shows `Ready` / `Action needed` badge, active provider/model, Ollama fallback status, vault lock warning, and navigation to `/settings` or Step 2.
   - **Step 2 — Base CV Upload & Extracted Facts:** File picker (`.pdf`, `.docx`, `.md`, `.txt`, max 10 MB client & server validation), uploads `FormData` (`file`) to `POST /api/v1/onboarding/cv`, displays active CV metadata (filename, detected language, size, local-timezone timestamp), model used (with `Local Ollama fallback used` badge when triggered), and extracted atomic facts with category badges.
   - **Step 3 — Agent 0 Gap Interview:** Iterates through `session.questions` with progress pills, category badge, rationale, answer textarea, `Save Answer` and `Skip Question` (`POST /api/v1/onboarding/interview/{session_id}/answer`), and immediate feedback showing newly extracted facts or flagged conflicts.

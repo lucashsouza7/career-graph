@@ -51,4 +51,4 @@ docker compose down
   1. Deprecated `gemini-2.5-flash` caused 404 + 64s LangChain retry loop timing out the proxy -> fixed with `max_retries=0`, `timeout=15s`, `asyncio.wait_for(..., 20s)`, explicit 404 handling, and updated 2026 defaults (`gemini-3.5-flash-lite`, `gpt-6-luna`, `claude-sonnet-5-5`, `gpt-5.4`, `qwen3:14b`). Root cause logged in `docs/ai-context/LESSONS_LEARNED.md`.
   2. Settings key table showed stacked historical badges without timestamps -> updated to show latest check + `YYYY-MM-DD HH:MM:SS <TZ>` in the user's local timezone.
   3. Added `Test All (N)` sequential tester with `Stop` control and inline `Edit` (label, priority, and optional write-only key rotation without ever exposing plaintext).
-  4. Logged `PROP-001` (Cloud-to-Local Ollama last-resort fallback) in `docs/ai-context/AI_PROPOSALS.md` and clarified live agent health updates in `BL-005`.
+  4. Logged `PROP-001` (Cloud-to-Local Ollama last-resort fallback) in `docs/ai-context/AI_PROPOSALS.md` and clarified live agent health updates in `CG-005`.

@@ -1,4 +1,4 @@
-# Sprint 07 — Guided HITL Validation Script (`BL-007` + `BL-007b`)
+# Sprint 07 — Guided HITL Validation Script (`CG-007` + `CG-007b`)
 
 > For the Product Owner — no code reading required. The local stack is already built and running with migration `0007_delivery_outreach` applied.
 
@@ -51,7 +51,7 @@ docker compose up --build
    - Reloading the browser page (`Cmd+R` / `F5`) keeps both saved drafts visible.
    - Clicking **Copy**, **Download .txt**, and **Download .md** works cleanly.
 
-### Scenario 6 — Batch Queue Integration & Batch ZIP Export (`BL-007b`)
+### Scenario 6 — Batch Queue Integration & Batch ZIP Export (`CG-007b`)
 1. **Action:** Open `http://localhost:3000/batches`, run a batch with 1–2 jobs (or open a batch that has at least 1 completed job).
 2. **Expected Result:**
    - Every completed item in the batch displays an **Open Delivery Panel** link that opens `/delivery/<runId>` for that specific job.

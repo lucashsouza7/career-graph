@@ -93,7 +93,7 @@ States: `Loading` -> `Healthy` (all checks `ok`) | `Degraded` (API up, DB/pgvect
 
 ### Data / Migrations / Rollback
 - **Service `db`:** `pgvector/pgvector:pg16`, internal Docker network only (no host port exposure required), named volume `career_graph_pgdata`.
-- **Named Volume `career_graph_secrets`:** Mounted at `/data/secrets` on `backend` (prepares cross-platform isolated storage for `BL-002`).
+- **Named Volume `career_graph_secrets`:** Mounted at `/data/secrets` on `backend` (prepares cross-platform isolated storage for `CG-002`).
 - **Alembic Migration `backend/alembic/versions/0001_enable_pgvector.py`:**
   - `upgrade()`: `CREATE EXTENSION IF NOT EXISTS vector;`
   - `downgrade()`: `DROP EXTENSION IF EXISTS vector;`

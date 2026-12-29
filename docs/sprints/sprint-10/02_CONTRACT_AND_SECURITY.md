@@ -1,7 +1,7 @@
 # Sprint 10 Contract, Readiness & Security Spec (`02_CONTRACT_AND_SECURITY.md`)
 
 **Status:** LOCKED & READY FOR STAGE 03 (`v5` Split Workbench + `i5` Layered Page & Orbit approved at Checkpoint #1.5 — 2026-12-22)
-**Scope Reference:** `docs/sprints/sprint-10/01_SCOPE.md` (`BL-011`, `BL-011b`, `BL-011c`, `BL-011d`, `BL-011e`)
+**Scope Reference:** `docs/sprints/sprint-10/01_SCOPE.md` (`CG-011`, `CG-011b`, `CG-011c`, `CG-011d`, `CG-011e`)
 **Execution Mode:** PO-gated incremental Stage 03 (`Inc 0` Backend -> `Inc 1–9` Page-by-Page UI & Extension -> `Inc 10` Public Architecture Docs)
 
 ---
@@ -10,11 +10,11 @@
 
 ### 1.1 Skills, Dependencies & Minimalism (`ponytail-minimalism` + `DF-007`)
 - **Zero-Cost / OSS Stack Audit:**
-  - `BL-011b` (Backend upgrades): `langchain-core`, `langchain-google-genai`, `langchain-openai`, `langchain-anthropic`, `langchain-ollama` (v1.x), `langgraph` (v1.x), `langgraph-checkpoint-postgres` (v3.x), `cryptography`, `pip`, `setuptools` — all permissive OSS (`MIT` / `Apache-2.0` / `BSD-3-Clause`, zero copyleft conflicts; verified in Stage 04 via license inspection).
-  - `BL-011e` (Runtime Humanizer Engine): **Zero new Python dependencies** (100% Python stdlib `re` + existing `run_structured_agent_call`).
-  - `BL-011d` (Version & Update Checker): **Zero new Python dependencies** (uses existing `httpx` + stdlib `asyncio`/`packaging`-free semver tuple parser).
-  - `BL-011` (Frontend & Extension Redesign): Add `lucide-react` (`ISC` license, tree-shaken SVG icons, eliminating raw Unicode/emoji glyphs in UI) + self-hosted fonts via built-in `next/font/google` (`SIL OFL`, zero runtime Google CDN calls from the user's browser) + bespoke original SVG/PNG CareerGraph logo & extension icons (`extension/icons/icon-{16,32,48,128}.png`). Extension stays **zero-build vanilla HTML/CSS/JS** with zero external dependencies.
-  - `BL-011c` (Docs): Uses `archify-diagrams` (if available) or GitHub-native Mermaid + `humanizer_lint.py` (stdlib Python).
+  - `CG-011b` (Backend upgrades): `langchain-core`, `langchain-google-genai`, `langchain-openai`, `langchain-anthropic`, `langchain-ollama` (v1.x), `langgraph` (v1.x), `langgraph-checkpoint-postgres` (v3.x), `cryptography`, `pip`, `setuptools` — all permissive OSS (`MIT` / `Apache-2.0` / `BSD-3-Clause`, zero copyleft conflicts; verified in Stage 04 via license inspection).
+  - `CG-011e` (Runtime Humanizer Engine): **Zero new Python dependencies** (100% Python stdlib `re` + existing `run_structured_agent_call`).
+  - `CG-011d` (Version & Update Checker): **Zero new Python dependencies** (uses existing `httpx` + stdlib `asyncio`/`packaging`-free semver tuple parser).
+  - `CG-011` (Frontend & Extension Redesign): Add `lucide-react` (`ISC` license, tree-shaken SVG icons, eliminating raw Unicode/emoji glyphs in UI) + self-hosted fonts via built-in `next/font/google` (`SIL OFL`, zero runtime Google CDN calls from the user's browser) + bespoke original SVG/PNG CareerGraph logo & extension icons (`extension/icons/icon-{16,32,48,128}.png`). Extension stays **zero-build vanilla HTML/CSS/JS** with zero external dependencies.
+  - `CG-011c` (Docs): Uses `archify-diagrams` (if available) or GitHub-native Mermaid + `humanizer_lint.py` (stdlib Python).
 - **CI Evolution Check (`.github/workflows/ci.yml`):**
   - Existing jobs (`secret-scan`, `backend` with `ruff` + `pytest` + `pytest -m eval` + `pip-audit`, `frontend` with `pnpm lint` + `tsc --noEmit` + `pnpm test` + `pnpm audit`, `extension` Manifest V3 check) already execute the full cumulative suite.
   - **Planned CI Hardening (Stage 3.1 / Inc 9):** Enhance `backend/tests/test_extension_manifest.py` and `.github/workflows/ci.yml` `extension` job to also assert that every declared icon path in `extension/manifest.json` (`icons` and `action.default_icon`) exists locally as a PNG and contains zero remote URLs.
@@ -26,28 +26,28 @@
 ### 1.2 Regression Impact Check (`docs/ai-context/REGRESSION_MATRIX.md`)
 - **`Shared Core Paths Changed = YES`** (Stage 05 HITL MUST include an Existing-Flow Smoke Check!).
 - **Impacted Shipped Features (`1:1` with `REGRESSION_MATRIX.md`):**
-  - `BL-001` (Health API + `/` Status page + `docker-compose.yml` version env/build-arg)
-  - `BL-002` (Vault `cryptography` upgrade + LangChain Multi-LLM provider factories + `/settings` UI)
-  - `BL-003` / `BL-003b` (Agent 0 `langchain-core` upgrade + `/onboarding` UI)
-  - `BL-004` (`/jobs` Inspector UI)
-  - `BL-005` / `BL-005b` (LangGraph `StateGraph` + `AsyncPostgresSaver` v3.x upgrade + `/jobs` TailorPanel + `extension/` popup & `manifest.json` icons)
-  - `BL-006` (Batch orchestrator LangGraph checkpointing + `/batches` SSE & HITL UI)
-  - `BL-007` / `BL-007b` (`outreach_writer.py` Runtime Humanizer Engine + `/delivery/[runId]` UI)
-  - `BL-008` (`/memory` RAG UI + `/settings` Live Key Health UI)
-  - `BL-009` (`/tracker` Table/Kanban UI + `EN`/`PT-BR` i18n catalog & parity check)
-  - `BL-010` (Tier 1 offline evals & E2E regression suite under upgraded `langchain-*`/`langgraph`)
+  - `CG-001` (Health API + `/` Status page + `docker-compose.yml` version env/build-arg)
+  - `CG-002` (Vault `cryptography` upgrade + LangChain Multi-LLM provider factories + `/settings` UI)
+  - `CG-003` / `CG-003b` (Agent 0 `langchain-core` upgrade + `/onboarding` UI)
+  - `CG-004` (`/jobs` Inspector UI)
+  - `CG-005` / `CG-005b` (LangGraph `StateGraph` + `AsyncPostgresSaver` v3.x upgrade + `/jobs` TailorPanel + `extension/` popup & `manifest.json` icons)
+  - `CG-006` (Batch orchestrator LangGraph checkpointing + `/batches` SSE & HITL UI)
+  - `CG-007` / `CG-007b` (`outreach_writer.py` Runtime Humanizer Engine + `/delivery/[runId]` UI)
+  - `CG-008` (`/memory` RAG UI + `/settings` Live Key Health UI)
+  - `CG-009` (`/tracker` Table/Kanban UI + `EN`/`PT-BR` i18n catalog & parity check)
+  - `CG-010` (Tier 1 offline evals & E2E regression suite under upgraded `langchain-*`/`langgraph`)
 
 ### 1.3 Stage 03 Sub-Stage Activation Plan
 - **3.1 Infra / Data:** Active — canonical `VERSION` file, `docker-compose.yml` / `backend/Dockerfile` optional `APP_GIT_SHA` & `UPDATE_CHECK_ENABLED` env defaults, `.github/workflows/ci.yml` extension icon check. Zero DB schema migrations unless strictly required by `langgraph-checkpoint-postgres` v3.x (`AsyncPostgresSaver.setup()` runs idempotently at lifespan boot).
-- **3.2 Backend (`backend-engineer` — Increment 0):** Active — `BL-011b` (Python deps upgrade), `BL-011e` (Bug-First Red-Green Runtime Humanizer Engine), `BL-011d` (Version/Update Checker service & endpoint).
+- **3.2 Backend (`backend-engineer` — Increment 0):** Active — `CG-011b` (Python deps upgrade), `CG-011e` (Bug-First Red-Green Runtime Humanizer Engine), `CG-011d` (Version/Update Checker service & endpoint).
 - **3.3 Frontend & Extension (`frontend-engineer` + `ux-ui-designer` — Increments 1–9, PO-Gated Page by Page):** Active — locked to PO-approved Checkpoint #1.5 prototype + icon pack.
-- **3.4 Integration & 3.5 Automated QA (`qa-integrator`):** Active — live Docker boot check after Inc 0, per-page lint/typecheck/build/i18n verification on Inc 1–9, `BL-011c` docs & link verification on Inc 10, and full cumulative `REGRESSION_MATRIX.md` + `pip-audit` + `pnpm audit` suite before Stage 04.
+- **3.4 Integration & 3.5 Automated QA (`qa-integrator`):** Active — live Docker boot check after Inc 0, per-page lint/typecheck/build/i18n verification on Inc 1–9, `CG-011c` docs & link verification on Inc 10, and full cumulative `REGRESSION_MATRIX.md` + `pip-audit` + `pnpm audit` suite before Stage 04.
 
 ---
 
 ## 2. API & Interface Contracts
 
-### 2.1 Automatic Version & Update Checker (`BL-011d`)
+### 2.1 Automatic Version & Update Checker (`CG-011d`)
 - **Canonical Version File:** `/VERSION` at repository root (single line, e.g., `0.10.0`), copied into `backend/` image at build time (or read from `/app/VERSION` with fallback to `Settings.app_version = "0.10.0"`). Optional Docker build arg `APP_GIT_SHA` (default `""`) baked into env for pre-release commit comparison when no GitHub Release exists yet.
 - **Settings (`backend/app/config.py`):**
   - `app_version: str = "0.10.0"` (overridden by `/VERSION` if present)
@@ -90,7 +90,7 @@
   - Client-Side Opt-Out Preference (`localStorage`):
     - Key: `careergraph.prefs.autoCheckUpdates` (`"true"` | `"false"`, default `"true"`). When disabled in the UI Profile/Setup menu, the frontend stops polling `/api/v1/health/version` automatically (user can still click "Check now" manually).
 
-### 2.2 Runtime Humanizer Engine for Outreach Drafts (`BL-011e`)
+### 2.2 Runtime Humanizer Engine for Outreach Drafts (`CG-011e`)
 - **Scope Rule (PO-Locked):** Runs strictly on **newly generated and regenerated** Cover Letters and Recruiter Messages (`POST /api/v1/tailor/runs/{id}/outreach`). Already-persisted historical drafts in `tailor_runs.cover_letter_text` / `tailor_runs.recruiter_message_text` are NOT mutated on read.
 - **API Backward Compatibility:** `POST /api/v1/tailor/runs/{id}/outreach` request & response JSON schemas remain 100% unchanged.
 - **Module:** `backend/app/agents/humanizer.py` (stdlib `re` only, zero external deps):
@@ -115,7 +115,7 @@
   4. **Pass 4 (Deterministic Safety Net):** Run `sanitize_outreach_punctuation` on `subject` and `body` before persisting and returning.
 - **Bonus ATS CV Hygiene (`backend/app/agents/agent2_writer.py`):** Add one concise prompt line banning prose em-dashes (`—`) and buzzword fluff in CV summary/experience bullets while preserving ATS keywords and date hyphens (`01/2022 - 06/2025`).
 
-### 2.3 Python Dependency Upgrade (`BL-011b`)
+### 2.3 Python Dependency Upgrade (`CG-011b`)
 - Upgrade target bounds in `backend/pyproject.toml`:
   - `langchain-core>=1.0.0,<2.0.0`
   - `langchain-google-genai>=4.0.0,<5.0.0` (or latest compatible v1-core release resolved cleanly by `uv`)
@@ -128,7 +128,7 @@
   - Upgrade base `pip` and `setuptools` inside `backend/Dockerfile` (`python -m pip install --upgrade pip setuptools`) to clear container base-image advisories.
 - Verify `uvx pip-audit` returns **0 vulnerabilities** and full `pytest` + `pytest -m eval` + live Docker `AsyncPostgresSaver.setup()` pass cleanly.
 
-### 2.4 Frontend Design System, Theme, Profile/Default Rules & Extension (`BL-011`)
+### 2.4 Frontend Design System, Theme, Profile/Default Rules & Extension (`CG-011`)
 - **Client-Side Preferences (`localStorage` keys — zero new DB migrations):**
   - `careergraph.theme`: `"light" | "dark" | "system"` (resolved via static inline anti-FOUC `<script>` in `frontend/src/app/layout.tsx` applying `.dark` class on `<html>` strictly from an allowlist).
   - `careergraph.locale`: `"en" | "pt-BR"` (existing `I18nProvider` key preserved cleanly).
@@ -146,7 +146,7 @@
   - `extension/manifest.json`: add local `icons` (`16`, `32`, `48`, `128`) and `action.default_icon` pointing strictly to `icons/icon-{16,32,48,128}.png`. Keep `manifest_version: 3`, `permissions: ["activeTab", "scripting"]`, `host_permissions: ["http://localhost:3000/*", "http://127.0.0.1:3000/*"]`.
   - `extension/popup.html`, `popup.css`, `popup.js`: restyle under locked `DESIGN.md` tokens, add `Light/Dark` toggle (persisted via `localStorage`, defaulting to `prefers-color-scheme`) and `EN`/`PT-BR` language switcher (persisted via `localStorage`), zero remote URLs, zero `innerHTML` (strictly `textContent` / DOM nodes), preserving 100% of 12-portal extraction logic.
 
-### 2.5 Public Architecture Docs Reorganization & Bilingual Rewrite (`BL-011c`)
+### 2.5 Public Architecture Docs Reorganization & Bilingual Rewrite (`CG-011c`)
 - **Create 4 files under `docs/architecture/`:**
   - `docs/architecture/overview-and-architecture.md` (EN, primary)
   - `docs/architecture/overview-and-architecture.pt-BR.md` (PT-BR, secondary)
@@ -176,21 +176,21 @@
 
 ### 4.1 AppSec Guardrails
 - **Zero XSS in Theme Bootstrap:** Inline `<script>` in `layout.tsx` reads `localStorage.getItem("careergraph.theme")` and compares strictly against `"dark"` / `"light"` literals — never injects strings into DOM/HTML.
-- **Zero SSRF in Update Check (`BL-011d`):** Upstream GitHub URLs are compile-time constants (`https://api.github.com/repos/lucashsouza7/career-graph/...`, `https://raw.githubusercontent.com/lucashsouza7/career-graph/main/VERSION`). Never accepts user-provided URLs; enforces `3.0s` timeout and `64 KB` body cap; disables redirects to non-GitHub hosts.
+- **Zero SSRF in Update Check (`CG-011d`):** Upstream GitHub URLs are compile-time constants (`https://api.github.com/repos/lucashsouza7/career-graph/...`, `https://raw.githubusercontent.com/lucashsouza7/career-graph/main/VERSION`). Never accepts user-provided URLs; enforces `3.0s` timeout and `64 KB` body cap; disables redirects to non-GitHub hosts.
 - **No Auto-Execution:** Update checker NEVER runs `git pull`, downloads executables, or pulls container images automatically; displays copyable commands and release links only.
 - **Zero Extension Privilege Escalation:** `extension/manifest.json` remains strictly `activeTab` + `scripting`, localhost-only `host_permissions`, local PNG icons only, zero remote URLs, zero `innerHTML`.
-- **Anti-Hallucination Integrity (`BL-011e`):** Humanizer rewrite pass receives `<tailored_cv>` and `<verified_facts>` and forbids adding any unverified claim, metric, company, or skill.
-- **Vault Crypto Integrity (`BL-011b`):** Verify AES-256-GCM encryption/decryption round-trip and Argon2id passphrase derivation after upgrading `cryptography`.
+- **Anti-Hallucination Integrity (`CG-011e`):** Humanizer rewrite pass receives `<tailored_cv>` and `<verified_facts>` and forbids adding any unverified claim, metric, company, or skill.
+- **Vault Crypto Integrity (`CG-011b`):** Verify AES-256-GCM encryption/decryption round-trip and Argon2id passphrase derivation after upgrading `cryptography`.
 
 ### 4.2 Legal & Compliance Checklist (`DF-007` — Preventive engineering check only; not formal legal advice)
 - **Verdict:** `PASS WITH NOTES`
-- **Triggers Fired:** New/upgraded OSS deps & icons/fonts; custom brand artwork & nominative brand mentions; read-only outbound GitHub API version check; public release readiness (`LICENSE` tracked in `BL-012`).
+- **Triggers Fired:** New/upgraded OSS deps & icons/fonts; custom brand artwork & nominative brand mentions; read-only outbound GitHub API version check; public release readiness (`LICENSE` tracked in `CG-012`).
 - **Mandatory Mitigations:**
   1. All 5 prototype brand marks & extension icons MUST be 100% original geometric SVG artwork.
   2. Verify SPDX licenses of upgraded Python packages + `lucide-react` (`ISC`) + `next/font` (`SIL OFL`) in Stage 04 (zero `GPL`/`AGPL`/`SSPL` conflicts) and confirm `LANGCHAIN_TRACING_V2=false` / `PHOENIX_TELEMETRY_ENABLED=false` / `DEEPEVAL_TELEMETRY_OPT_OUT=YES`.
   3. Disclose the read-only GitHub version check transparently in `SECURITY.md`, `README.md`, and `README.pt-BR.md`, respect GitHub API rate limits (6h cache + `ETag` + `403/429` backoff), and expose opt-out (`UPDATE_CHECK_ENABLED=false` + UI switch).
   4. Include a concise trademark attribution note in `docs/architecture/*.md` for third-party ATS/benchmark brand names.
-  5. Keep `LICENSE` + `THIRD_PARTY_NOTICES.md` tracked explicitly in `BL-012` ahead of public GitHub launch.
+  5. Keep `LICENSE` + `THIRD_PARTY_NOTICES.md` tracked explicitly in `CG-012` ahead of public GitHub launch.
 
 ---
 
@@ -200,7 +200,7 @@
   - `docs/sprints/sprint-10/prototypes/index.html`
   - `docs/sprints/sprint-10/prototypes/icons/v{1..5}/icon.{svg,16.png,32.png,48.png,128.png}`
   - `docs/sprints/sprint-10/02_PROTOTYPE_REVIEW.md`
-- **Increment 0 (Backend — `BL-011b`, `BL-011e`, `BL-011d`):**
+- **Increment 0 (Backend — `CG-011b`, `CG-011e`, `CG-011d`):**
   - `VERSION`, `docker-compose.yml`, `backend/Dockerfile`, `backend/pyproject.toml`, `backend/uv.lock`
   - `backend/app/config.py`, `backend/app/main.py`, `backend/app/api/health.py`, `backend/app/system/version_check.py`
   - `backend/app/agents/humanizer.py`, `backend/app/agents/outreach_writer.py`, `backend/app/agents/agent2_writer.py`
@@ -214,7 +214,7 @@
 - **Increment 9 (Browser Extension):**
   - `extension/manifest.json`, `extension/popup.html`, `extension/popup.css`, `extension/popup.js`, `extension/README.md`, `extension/icons/icon-{16,32,48,128}.png`
   - `backend/tests/test_extension_manifest.py`, `.github/workflows/ci.yml`
-- **Increment 10 (Public Architecture Docs — `BL-011c`):**
+- **Increment 10 (Public Architecture Docs — `CG-011c`):**
   - Add `docs/architecture/{overview-and-architecture,agents-and-ingestion-flow}{.pt-BR,}.md` (+ diagrams if SVG assets generated)
   - Remove `docs/01-visao-geral-e-arquitetura.md`, `docs/02-fluxo-agentes-e-extracao-vagas.md`
   - Update `README.md`, `README.pt-BR.md`, `docs/ai-context/ARCHITECTURE.md`

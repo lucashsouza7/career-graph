@@ -1,8 +1,8 @@
 # Sprint 02 — Scope & Acceptance Criteria (Stage 01)
 
-- **Backlog IDs:** `BL-002`
+- **Backlog IDs:** `CG-002`
 - **Sprint Goal:** Deliver an encrypted local API-key vault (AES-256-GCM + optional Argon2id passphrase), Multi-LLM Provider Factory (Gemini, OpenAI, Claude, GitHub Models/Azure OpenAI, Ollama), per-agent model routing, and a per-`(key_id, model_name)` Key Pool Manager with automatic failover, batch reset, and a Settings UI.
-- **Conflicts Checked Against Existing System:** None. Builds directly on Sprint 01 (`BL-001`: PostgreSQL, Alembic, `/data/secrets` volume, structured JSON logging, and Next.js proxy pattern) and fulfills `PRODUCT.md` rules #4–#5 and `SECURITY.md`.
+- **Conflicts Checked Against Existing System:** None. Builds directly on Sprint 01 (`CG-001`: PostgreSQL, Alembic, `/data/secrets` volume, structured JSON logging, and Next.js proxy pattern) and fulfills `PRODUCT.md` rules #4–#5 and `SECURITY.md`.
 
 ## In Scope
 - **Database Schema & Alembic Migration (`0002_vault_and_key_pool.py`):**
@@ -28,10 +28,10 @@
   - Unit & integration tests covering AES-256-GCM round-trip, Argon2id passphrase lock/unlock, key masking, Key Pool failover & model isolation (`gemini-2.5-pro` exhausted while `gemini-2.5-flash` remains `ACTIVE`), batch reset, and frontend lint/typecheck/build + CI audit.
 
 ## Explicitly Out of Scope
-- Onboarding Wizard flow, Base CV upload, local embeddings, and Agent 0 RAG interview (`BL-003`).
-- Job URL scraping and ATS detection (`BL-004`).
-- LangGraph multi-agent CV pipeline (`BL-005`) and batch queue SSE execution (`BL-006`).
-- Full EN/PT-BR UI i18n switcher (`BL-009` — Sprint 02 UI copy stays in English).
+- Onboarding Wizard flow, Base CV upload, local embeddings, and Agent 0 RAG interview (`CG-003`).
+- Job URL scraping and ATS detection (`CG-004`).
+- LangGraph multi-agent CV pipeline (`CG-005`) and batch queue SSE execution (`CG-006`).
+- Full EN/PT-BR UI i18n switcher (`CG-009` — Sprint 02 UI copy stays in English).
 
 ## Plain-Language Acceptance Criteria (Used in Stage 05 HITL)
 1. Opening `http://localhost:3000/settings` (reachable via top navigation from `/`) shows the LLM & Vault Settings screen with zero `.env` setup required and a clear local-first privacy notice.

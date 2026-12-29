@@ -1,6 +1,6 @@
 # Sprint 05 — Stage 3.2 Backend Handoff
 
-**Scope:** `BL-005` (LangGraph Pipeline Agents 1–4 + ATS-Safe PDF/DOCX/MD Export & `pdfplumber` Round-Trip Audit) + `BL-005b` (Combined `url` + `manual_text` + `ingestion_source` in `POST /api/v1/jobs/ingest`).
+**Scope:** `CG-005` (LangGraph Pipeline Agents 1–4 + ATS-Safe PDF/DOCX/MD Export & `pdfplumber` Round-Trip Audit) + `CG-005b` (Combined `url` + `manual_text` + `ingestion_source` in `POST /api/v1/jobs/ingest`).
 
 ## 1. Files Created / Modified
 

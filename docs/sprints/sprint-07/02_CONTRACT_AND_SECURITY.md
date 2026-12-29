@@ -197,7 +197,7 @@ On `/jobs` (`TailorPanel`) and `/batches` (`BatchQueue`):
    - **200 OK:** `Content-Disposition: attachment; filename="<safe_stem>_<kind>.<fmt>"`, `X-Content-Type-Options: nosniff`.
    - **404 Not Found:** Run or requested outreach draft not generated yet.
 
-5. **`GET /api/v1/batches/{batch_id}/export.zip` (`BL-007b`)**
+5. **`GET /api/v1/batches/{batch_id}/export.zip` (`CG-007b`)**
    - **200 OK:** `application/zip`, `Content-Disposition: attachment; filename="CareerGraph_Batch_<short_id>.zip"`, `X-Content-Type-Options: nosniff`.
    - Archive structure: `<02d>_<safe_stem>/<safe_stem>.{pdf,docx,md}` plus `<safe_stem>_cover_letter.txt` / `<safe_stem>_recruiter_message.txt` if generated.
    - **404 Not Found:** Batch does not exist.
@@ -214,7 +214,7 @@ On `/jobs` (`TailorPanel`) and `/batches` (`BatchQueue`):
 - **View local logs command:** `docker compose logs -f backend frontend`
 
 ### D. Locale, Date/Time & Timezone Contract
-- **UI Copy:** 100% humanized English (no mixed-language UI chrome; full EN/PT-BR UI i18n is `BL-009`).
+- **UI Copy:** 100% humanized English (no mixed-language UI chrome; full EN/PT-BR UI i18n is `CG-009`).
 - **Generated Outreach Language:** Automatically defaults to the job's `target_cv_language` (`en`, `pt`, or `es`), with optional user override before generating.
 - **Timestamps:** Backend emits UTC ISO-8601 (`...Z`); frontend formats all visible timestamps via `formatLocalTimestamp` (`YYYY-MM-DD HH:MM:SS <TZ>`).
 

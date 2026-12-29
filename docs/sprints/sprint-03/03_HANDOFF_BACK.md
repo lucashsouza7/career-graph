@@ -9,11 +9,11 @@
 
 ### Modified
 - `backend/app/db/models.py` — Import ordering fix (`I001` Ruff compliance).
-- `backend/app/llm/key_pool.py` — Added `LlmExecutionMeta`, `resolve_agent_route`, and `KeyPoolManager.execute_for_agent` with `BL-003b` automatic local Ollama fallback + `validate_ollama_url` SSRF guard.
+- `backend/app/llm/key_pool.py` — Added `LlmExecutionMeta`, `resolve_agent_route`, and `KeyPoolManager.execute_for_agent` with `CG-003b` automatic local Ollama fallback + `validate_ollama_url` SSRF guard.
 - `backend/app/api/llm.py` — Added `fallback_to_ollama_on_exhausted` and `ollama_fallback_model` to `RoutingUpdateRequest`, `_get_or_create_routing`, `_serialize_routing`, and `update_routing`.
 - `backend/app/main.py` — Wired `onboarding_router` (`/api/v1/onboarding`) and `rag_router` (`/api/v1/rag`).
 - `backend/tests/conftest.py` — Extended `InMemoryAsyncSession` for `BaseCv`, `RagFact`, `OnboardingSession`, and `FactConflict`.
-- `backend/tests/test_key_pool.py` — Added 3 `BL-003b` Ollama fallback tests (enabled + exhausted -> succeeds via Ollama; disabled -> raises `KeyPoolExhaustedError`; enabled + unreachable -> raises `KeyPoolExhaustedError`).
+- `backend/tests/test_key_pool.py` — Added 3 `CG-003b` Ollama fallback tests (enabled + exhausted -> succeeds via Ollama; disabled -> raises `KeyPoolExhaustedError`; enabled + unreachable -> raises `KeyPoolExhaustedError`).
 
 ### Created
 - `backend/app/rag/__init__.py`
@@ -56,7 +56,7 @@
 
 Executed inside the Python 3.11 backend Docker image:
 ```bash
-docker run --rm --user root -v /Users/lucashsouza7/Documents/CareerGraph/backend:/app -w /app career-graph-backend-test sh -c "uv pip install --system --no-cache -q 'pytest>=8.3.0,<9.0.0' 'pytest-asyncio>=0.24.0,<1.0.0' 'ruff>=0.8.0,<1.0.0' && ruff check app tests && pytest -v"
+docker run --rm --user root -v <REPO_ROOT>/backend:/app -w /app career-graph-backend-test sh -c "uv pip install --system --no-cache -q 'pytest>=8.3.0,<9.0.0' 'pytest-asyncio>=0.24.0,<1.0.0' 'ruff>=0.8.0,<1.0.0' && ruff check app tests && pytest -v"
 ```
 - **Ruff:** `All checks passed!`
 - **Pytest:** `32 passed in 0.79s` (all existing Sprint 01/02 tests + 11 new Sprint 03 tests).

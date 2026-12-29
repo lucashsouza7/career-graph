@@ -1,6 +1,6 @@
 # Sprint 01 — Scope & Acceptance Criteria (Stage 01)
 
-- **Backlog IDs:** `BL-001`
+- **Backlog IDs:** `CG-001`
 - **Sprint Goal:** Deliver a cross-platform, one-command Docker Compose stack (`frontend`, `backend`, `db` with `pgvector:pg16`, `phoenix`) with zero `.env` setup, live healthchecks, Alembic baseline, and redacted structured JSON logging with `correlation_id` propagation.
 - **Conflicts Checked Against Existing System:** None (first delivery; aligns with `PRODUCT.md`, `ARCHITECTURE.md`, and `SECURITY.md` v1.2.0).
 
@@ -20,11 +20,11 @@
 - Automated unit & integration tests (`pytest` + frontend lint/typecheck) and verification that `.github/workflows/ci.yml` passes cleanly.
 
 ## Explicitly Out of Scope
-- Encrypted Local Vault / AES-256-GCM API key storage and Multi-LLM Provider Factory (`BL-002`).
-- Onboarding Wizard, Base CV upload, local embeddings, and Agent 0 (`BL-003`).
-- Job URL scraping / ATS detection (`BL-004`).
-- LangGraph agents 1–4 and CV export (`BL-005`).
-- Full EN/PT-BR i18n switcher (`BL-009` — Sprint 01 UI copy is English only).
+- Encrypted Local Vault / AES-256-GCM API key storage and Multi-LLM Provider Factory (`CG-002`).
+- Onboarding Wizard, Base CV upload, local embeddings, and Agent 0 (`CG-003`).
+- Job URL scraping / ATS detection (`CG-004`).
+- LangGraph agents 1–4 and CV export (`CG-005`).
+- Full EN/PT-BR i18n switcher (`CG-009` — Sprint 01 UI copy is English only).
 
 ## Plain-Language Acceptance Criteria (Used in Stage 05 HITL)
 1. Running `docker compose up --build` from a clean clone (without creating any `.env` file) starts `db`, `backend`, `frontend`, and `phoenix` with all containers reporting healthy.

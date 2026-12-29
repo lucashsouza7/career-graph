@@ -1,4 +1,4 @@
-# Sprint 08 Frontend Handoff (Stage 3.3) — BL-008
+# Sprint 08 Frontend Handoff (Stage 3.3) — CG-008
 
 ## 1. Files Created / Modified
 - **Modified:**

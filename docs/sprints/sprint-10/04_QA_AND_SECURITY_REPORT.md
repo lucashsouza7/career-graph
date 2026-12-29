@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-29
 - **Branch:** `feat/sprint-10-visual-redesign-deps-docs`
-- **Scope:** `BL-011a` (Full `v5 Split Workbench` Web UI Redesign + `i5` Brand Logo + Browser Extension `v0.2.3.1`), `BL-011b` (Python Dependency & Base Tooling Upgrade), `BL-011c` (Bilingual Public Architecture Docs under `docs/architecture/`), `BL-011d` (Version & GitHub Release Update Checker + `/VERSION` + `release.yml` + `scripts/update.{sh,ps1}`), `BL-011e` (Runtime Humanizer Engine for newly generated outreach).
+- **Scope:** `CG-011a` (Full `v5 Split Workbench` Web UI Redesign + `i5` Brand Logo + Browser Extension `v0.2.3.1`), `CG-011b` (Python Dependency & Base Tooling Upgrade), `CG-011c` (Bilingual Public Architecture Docs under `docs/architecture/`), `CG-011d` (Version & GitHub Release Update Checker + `/VERSION` + `release.yml` + `scripts/update.{sh,ps1}`), `CG-011e` (Runtime Humanizer Engine for newly generated outreach).
 
 ---
 
@@ -23,7 +23,7 @@
    - Structured JSON logging and `X-Correlation-ID` propagation preserved across all new endpoints (`GET /api/v1/health/version`, `POST /api/v1/rag/facts/{id}/translate`, `POST /api/v1/tailor/runs/export-zip`, `POST /api/v1/batches/{id}/items/{item_id}/cancel`).
    - No raw stack traces, API keys, or PII leaked in responses or logs.
 4. **Dependencies & Vulnerability Audit:**
-   - `BL-011b` upgraded `langchain-core`, `langchain-google-genai`, `langchain-openai`, `langchain-anthropic`, `langchain-ollama`, `langgraph`, `langgraph-checkpoint-postgres`, `cryptography`, `pip`, `setuptools`, and `pytest>=9.0.3` (clearing `PYSEC-2026-1845` on `pytest 8.4.2`).
+   - `CG-011b` upgraded `langchain-core`, `langchain-google-genai`, `langchain-openai`, `langchain-anthropic`, `langchain-ollama`, `langgraph`, `langgraph-checkpoint-postgres`, `cryptography`, `pip`, `setuptools`, and `pytest>=9.0.3` (clearing `PYSEC-2026-1845` on `pytest 8.4.2`).
    - Remaining `pip-audit` note: transitive dependency `pillow 13.0.0` (`CVE-2026-137940`, pulled by `weasyprint`) has no upstream fix release yet; CareerGraph never feeds untrusted user images into Pillow (only trusted local Jinja2 HTML templates with `_blocked_url_fetcher`).
    - Backend automated verification:
      - `ruff check .` -> `All checks passed!`
@@ -47,7 +47,7 @@
 **Verdict:** **PASS**
 
 ### Evidence
-1. **Runtime Humanizer Engine (`BL-011e`):**
+1. **Runtime Humanizer Engine (`CG-011e`):**
    - `backend/app/agents/humanizer.py` strips em-dashes (`—`), en-dashes used as pauses, and AI clichés deterministically on newly generated Cover Letters and Recruiter Messages (`backend/tests/test_outreach_humanizer.py`: PASS).
 2. **UI & Markdown Humanizer Gate:**
    - Removed em-dashes (`—`) across EN and PT-BR UI catalogs, extension manifest/popup, and public documentation.

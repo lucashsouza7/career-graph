@@ -1,6 +1,6 @@
 # Sprint 05 — QA, Integration & Security Report
 
-**Sprint:** 05 (`BL-005` LangGraph Pipeline Agents 1–4 & ATS-Safe Export + `BL-005b` 1-Click Local Browser Extension)
+**Sprint:** 05 (`CG-005` LangGraph Pipeline Agents 1–4 & ATS-Safe Export + `CG-005b` 1-Click Local Browser Extension)
 **Branch:** `feat/sprint-05-langgraph-export-extension`
 **Date:** 2026-12-16
 **Overall QA Verdict:** **PASS** (85/85 backend tests green, Ruff lint + format clean, Frontend build/lint/typecheck clean, Live 4-container Docker stack + WeasyPrint/pdfplumber/LangGraph runtime + API smoke tests verified)
@@ -61,11 +61,11 @@ Executed inside live `careergraph-backend-1` as non-root `appuser`:
 
 ### 2.2 Regression Check Against `DELIVERIES.md`
 All previously delivered features remain 100% green:
-- **Sprint 01 (`BL-001` Docker Stack & Structured Logging):** `test_health.py` (5/5 passed) + live 4-container stack healthy + Phoenix OTLP active.
-- **Sprint 02 (`BL-002` Vault & Multi-LLM Key Pool):** `test_vault.py`, `test_llm_key_pool.py` passed; `KeyPoolManager` health status/timestamp updates verified under Agents 1–4.
-- **Sprint 03 (`BL-003`/`BL-003b` Onboarding, Base CV, RAG & Agent 0):** `test_cv_parser.py`, `test_onboarding_rag.py` passed.
-- **Sprint 04 (`BL-004` Job Ingestion & ATS Detection):** `test_jobs_ingestion.py` passed.
-- **Sprint 05 (`BL-005` + `BL-005b`):** `test_export_renderer.py` (8/8), `test_tailor_pipeline.py` (4/4), `test_jobs_extension_ingest.py` (8/8), `test_extension_manifest.py` (2/2) all passed.
+- **Sprint 01 (`CG-001` Docker Stack & Structured Logging):** `test_health.py` (5/5 passed) + live 4-container stack healthy + Phoenix OTLP active.
+- **Sprint 02 (`CG-002` Vault & Multi-LLM Key Pool):** `test_vault.py`, `test_llm_key_pool.py` passed; `KeyPoolManager` health status/timestamp updates verified under Agents 1–4.
+- **Sprint 03 (`CG-003`/`CG-003b` Onboarding, Base CV, RAG & Agent 0):** `test_cv_parser.py`, `test_onboarding_rag.py` passed.
+- **Sprint 04 (`CG-004` Job Ingestion & ATS Detection):** `test_jobs_ingestion.py` passed.
+- **Sprint 05 (`CG-005` + `CG-005b`):** `test_export_renderer.py` (8/8), `test_tailor_pipeline.py` (4/4), `test_jobs_extension_ingest.py` (8/8), `test_extension_manifest.py` (2/2) all passed.
 
 ### 2.3 Locale & Timestamp Consistency Check
 - Web UI (`TailorPanel`, `JobIngestion`) and Browser Extension (`extension/popup.html`, `extension/popup.js`) use strictly English copy with zero mixed-language strings.

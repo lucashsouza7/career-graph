@@ -26,7 +26,7 @@
     mobileMenuOpen: false,
     profileOpen: false,
 
-    // Profile Defaults & BL-011d Update State
+    // Profile Defaults & CG-011d Update State
     defaultTailoring: "balanced", // conservative | balanced | aggressive
     defaultCvLang: "auto", // auto | en | pt-BR
     autoCheckUpdates: true,

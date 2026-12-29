@@ -1,4 +1,4 @@
-# Sprint 06 — Guided HITL Validation Script (`BL-006`)
+# Sprint 06 — Guided HITL Validation Script (`CG-006`)
 
 ## 1. One-Command Start
 The local stack is already built and running. If you need to start or rebuild it at any time:

@@ -1,4 +1,4 @@
-# Sprint 06 — Automated QA, Security Gate & Humanizer Report (`BL-006`)
+# Sprint 06 — Automated QA, Security Gate & Humanizer Report (`CG-006`)
 
 - **Branch:** `feat/sprint-06-batch-queue-sse-hitl`
 - **Date:** 2026-12-17
@@ -55,7 +55,7 @@
 ## 3. Stage 4.2 — Humanizer & Locale/Timezone Gate Verdict: **PASS**
 
 ### Checklist Verification
-- [x] **Humanizer Copy Quality:** Reviewed all user-facing strings in `frontend/src/components/batch-queue.tsx`, `frontend/src/components/hitl-card.tsx`, `frontend/src/components/top-nav.tsx`, `frontend/src/app/batches/page.tsx`, `backend/app/api/batches.py`, `backend/app/batches/orchestrator.py`, and `docs/ai-context/BACKLOG.md` (`BL-006`). Copy is concise, concrete, action-oriented English with zero AI clichés.
+- [x] **Humanizer Copy Quality:** Reviewed all user-facing strings in `frontend/src/components/batch-queue.tsx`, `frontend/src/components/hitl-card.tsx`, `frontend/src/components/top-nav.tsx`, `frontend/src/app/batches/page.tsx`, `backend/app/api/batches.py`, `backend/app/batches/orchestrator.py`, and `docs/ai-context/BACKLOG.md` (`CG-006`). Copy is concise, concrete, action-oriented English with zero AI clichés.
 - [x] **Language Consistency:** 100% English across all UI headings, buttons, badges, empty states, HITL cards, and API error messages (zero mixed-language text).
 - [x] **Timestamps & Locale Locks:**
   - Backend/SSE emits UTC ISO-8601 (`...Z`) via `_iso_utc`.

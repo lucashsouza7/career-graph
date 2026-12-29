@@ -1,8 +1,8 @@
-# Sprint 07 — QA, Integration & Quality Gates Report (`BL-007` + `BL-007b`)
+# Sprint 07 — QA, Integration & Quality Gates Report (`CG-007` + `CG-007b`)
 
 > **Branch:** `feat/sprint-07-delivery-panel-diff-outreach`  
 > **Date:** 2026-12-17  
-> **Scope:** Delivery Panel (`/delivery/[runId]`), Explainable Diff, Human vs. Machine Side-by-Side ATS PDF Preview, On-Demand Cover Letter & Recruiter Message, and Batch ZIP Export (`BL-007b`).
+> **Scope:** Delivery Panel (`/delivery/[runId]`), Explainable Diff, Human vs. Machine Side-by-Side ATS PDF Preview, On-Demand Cover Letter & Recruiter Message, and Batch ZIP Export (`CG-007b`).
 
 ---
 
@@ -59,9 +59,9 @@ Cross-checked `backend/app/api/tailor.py`, `backend/app/api/batches.py`, `backen
 
 | Layer | Exact Command Executed | Result |
 | :--- | :--- | :--- |
-| **Backend Lint & Format** | `docker run --rm --user root -v /Users/lucashsouza7/Documents/CareerGraph:/repo:ro -w /repo/backend careergraph-backend:latest sh -c "uv pip install --system --quiet ruff pytest pytest-asyncio && RUFF_CACHE_DIR=/tmp/ruff_cache ruff check . && RUFF_CACHE_DIR=/tmp/ruff_cache ruff format --check ."` | **PASS** — `All checks passed!`, `77 files already formatted` |
+| **Backend Lint & Format** | `docker run --rm --user root -v <REPO_ROOT>:/repo:ro -w /repo/backend careergraph-backend:latest sh -c "uv pip install --system --quiet ruff pytest pytest-asyncio && RUFF_CACHE_DIR=/tmp/ruff_cache ruff check . && RUFF_CACHE_DIR=/tmp/ruff_cache ruff format --check ."` | **PASS** — `All checks passed!`, `77 files already formatted` |
 | **Backend Unit & API Tests** | `PYTHONPATH=/repo/backend pytest -o cache_dir=/tmp/pytest_cache -q` (inside same ephemeral `careergraph-backend:latest` container) | **PASS** — **98 passed** in `2.38s` (6 new Sprint 07 tests in `tests/test_delivery_and_zip.py` + 92 existing tests) |
-| **Frontend Lint** | `docker run --rm -v /Users/lucashsouza7/Documents/CareerGraph/frontend/src:/app/src:ro careergraph-frontend-builder:latest sh -c "pnpm lint && pnpm exec tsc --noEmit && pnpm build"` | **PASS** — `✔ No ESLint warnings or errors` |
+| **Frontend Lint** | `docker run --rm -v <REPO_ROOT>/frontend/src:/app/src:ro careergraph-frontend-builder:latest sh -c "pnpm lint && pnpm exec tsc --noEmit && pnpm build"` | **PASS** — `✔ No ESLint warnings or errors` |
 | **Frontend Typecheck** | `pnpm exec tsc --noEmit` (inside same builder container) | **PASS** — `0` type errors |
 | **Frontend Production Build** | `pnpm build` (`next build` inside same builder container) | **PASS** — Compiled in `3.0s`; all 8 routes built cleanly (`/delivery/[runId]` `7.86 kB`, `114 kB` First Load JS) |
 
@@ -69,12 +69,12 @@ Cross-checked `backend/app/api/tailor.py`, `backend/app/api/batches.py`, `backen
 
 ### 1.4 Regression Check Against `DELIVERIES.md`
 All previously shipped sprints remain green with zero regressions:
-- **Sprint 01 (`BL-001`):** Docker stack health, `/api/v1/health/ready`, `/api/health`, structured JSON logging + `correlation_id`, Phoenix OTel `200 OK` — **PASS**
-- **Sprint 02 (`BL-002`):** AES-256-GCM vault lock/unlock (`423` guard reused in outreach), Multi-LLM provider & `KeyPoolManager` tests — **PASS**
-- **Sprint 03 (`BL-003`, `BL-003b`):** Onboarding, Base CV parser, `pgvector` RAG & Agent 0 tests — **PASS**
-- **Sprint 04 (`BL-004`):** Ethical 3-layer job ingestion, SSRF guard, ATS & language detection tests — **PASS**
-- **Sprint 05 (`BL-005`, `BL-005b`):** LangGraph Agents 1–4 tailoring pipeline, WeasyPrint PDF / DOCX / Markdown export, `pdfplumber` audit, and Manifest V3 browser extension tests — **PASS**
-- **Sprint 06 (`BL-006`):** Linear batch queue, W3C SSE stream, inline HITL pause/resume, and `/batches` UI — **PASS**
+- **Sprint 01 (`CG-001`):** Docker stack health, `/api/v1/health/ready`, `/api/health`, structured JSON logging + `correlation_id`, Phoenix OTel `200 OK` — **PASS**
+- **Sprint 02 (`CG-002`):** AES-256-GCM vault lock/unlock (`423` guard reused in outreach), Multi-LLM provider & `KeyPoolManager` tests — **PASS**
+- **Sprint 03 (`CG-003`, `CG-003b`):** Onboarding, Base CV parser, `pgvector` RAG & Agent 0 tests — **PASS**
+- **Sprint 04 (`CG-004`):** Ethical 3-layer job ingestion, SSRF guard, ATS & language detection tests — **PASS**
+- **Sprint 05 (`CG-005`, `CG-005b`):** LangGraph Agents 1–4 tailoring pipeline, WeasyPrint PDF / DOCX / Markdown export, `pdfplumber` audit, and Manifest V3 browser extension tests — **PASS**
+- **Sprint 06 (`CG-006`):** Linear batch queue, W3C SSE stream, inline HITL pause/resume, and `/batches` UI — **PASS**
 
 ---
 
