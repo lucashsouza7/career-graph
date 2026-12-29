@@ -165,7 +165,6 @@ async def _seed_environment(
     ciphertext, nonce = vault.encrypt("test-gemini-placeholder-001")
     api_key = LlmApiKey(
         provider="gemini",
-        label="Primary Gemini Key",
         masked_key="test...0001",
         ciphertext=ciphertext,
         nonce=nonce,

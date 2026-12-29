@@ -19,11 +19,12 @@ from app.observability.logging import log_event
 logger = logging.getLogger("career_graph.tracker")
 router = APIRouter(prefix="/api/v1/tracker", tags=["tracker"])
 
-ApplicationStatus = Literal["generated", "applied", "interview", "rejected"]
+ApplicationStatus = Literal["generated", "applied", "interview", "approved", "rejected"]
 APPLICATION_STATUSES: tuple[ApplicationStatus, ...] = (
     "generated",
     "applied",
     "interview",
+    "approved",
     "rejected",
 )
 MAX_TRACKER_NOTES_LEN = 2000
@@ -35,6 +36,7 @@ class TrackerCountsResponse(BaseModel):
     generated: int = 0
     applied: int = 0
     interview: int = 0
+    approved: int = 0
     rejected: int = 0
 
 
@@ -118,7 +120,8 @@ class TrackerUpdateRequest(BaseModel):
             )
         if has_status and self.application_status is None:
             raise ValueError(
-                "application_status must be one of generated, applied, interview, or rejected."
+                "application_status must be one of generated, applied, interview, approved, "
+                "or rejected."
             )
         return self
 
@@ -276,6 +279,7 @@ async def list_tracked_applications(
             generated=counts_map["generated"],
             applied=counts_map["applied"],
             interview=counts_map["interview"],
+            approved=counts_map["approved"],
             rejected=counts_map["rejected"],
         ),
         available_ats_platforms=available_ats_platforms,

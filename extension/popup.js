@@ -2,6 +2,99 @@ const CAREERGRAPH_ORIGIN = "http://localhost:3000";
 const INGEST_ENDPOINT = `${CAREERGRAPH_ORIGIN}/api/backend/api/v1/jobs/ingest`;
 const MIN_TEXT_CHARS = 40;
 const MAX_TEXT_CHARS = 100_000;
+const STORAGE_LANG_KEY = "careergraph_ext_lang";
+const STORAGE_THEME_KEY = "careergraph_ext_theme";
+
+const I18N = {
+  en: {
+    pageTitle: "CareerGraph: 1-Click Job Capture",
+    localBadge: "Local Only",
+    themeToLight: "Light",
+    themeToDark: "Dark",
+    themeToggleAria: "Toggle color theme",
+    metaAria: "Captured Job Details",
+    labelTitle: "Job Title",
+    placeholderTitle: "Detected job title",
+    labelCompany: "Company",
+    placeholderCompany: "Company",
+    labelLocation: "Location",
+    placeholderLocation: "Location",
+    labelUrl: "URL",
+    labelCaptured: "Captured",
+    readingTab: "Reading active tab...",
+    unavailable: "Unavailable",
+    characters: (n) => `${n.toLocaleString("en-US")} characters`,
+    embeddedAtsShort: "Embedded ATS board (API import)",
+    saveBtn: "Save to CareerGraph",
+    savingBtn: "Saving to CareerGraph...",
+    savedBtn: "Saved to CareerGraph",
+    openBtn: "Open in CareerGraph",
+    footerPrefix: "Sends visible job details only to ",
+    footerSuffix: ". No cookies or credentials are read.",
+    errNoActiveTab: "Could not detect an active browser tab.",
+    errUnsupportedUrl:
+      "Browser internal pages cannot be captured. Open a public or logged-in job posting tab first.",
+    errUnreadablePage:
+      "Could not read visible text from this page. Try reloading the tab and opening the extension again.",
+    infoEmbeddedAts:
+      "Embedded ATS iframe detected. Click Save to CareerGraph to fetch the full job posting directly via its public ATS API.",
+    errTooShort: (n) =>
+      `Found only ${n} characters. Scroll until the job description is visible and reopen the popup.`,
+    errInspectTab:
+      "Could not inspect this tab. Make sure you are on a standard web page and try again.",
+    infoSending: "Sending captured job posting to http://localhost:3000...",
+    errHttpStatus: (status) => `CareerGraph returned HTTP ${status}.`,
+    successSaved: () => "Saved to CareerGraph.\nReady to tailor your CV.",
+    infoDuplicate:
+      "This job is already in your CareerGraph queue.\nClick Open in CareerGraph to view it.",
+    errUnreachable:
+      "Could not reach CareerGraph at http://localhost:3000. Start it with docker compose up and try again.",
+  },
+  "pt-BR": {
+    pageTitle: "CareerGraph: Captura de Vagas em 1 Clique",
+    localBadge: "Somente Local",
+    themeToLight: "Claro",
+    themeToDark: "Escuro",
+    themeToggleAria: "Alternar tema de cores",
+    metaAria: "Detalhes da Vaga Capturada",
+    labelTitle: "Cargo",
+    placeholderTitle: "Título da vaga detectado",
+    labelCompany: "Empresa",
+    placeholderCompany: "Empresa",
+    labelLocation: "Local",
+    placeholderLocation: "Localização",
+    labelUrl: "URL",
+    labelCaptured: "Capturado",
+    readingTab: "Lendo aba ativa...",
+    unavailable: "Indisponível",
+    characters: (n) => `${n.toLocaleString("pt-BR")} caracteres`,
+    embeddedAtsShort: "Painel ATS incorporado (importação via API)",
+    saveBtn: "Salvar no CareerGraph",
+    savingBtn: "Salvando no CareerGraph...",
+    savedBtn: "Salvo no CareerGraph",
+    openBtn: "Abrir no CareerGraph",
+    footerPrefix: "Envia apenas os detalhes visíveis da vaga para ",
+    footerSuffix: ". Nenhum cookie ou credencial é lido.",
+    errNoActiveTab: "Não foi possível detectar uma aba ativa no navegador.",
+    errUnsupportedUrl:
+      "Páginas internas do navegador não podem ser capturadas. Abra primeiro uma vaga pública ou autenticada.",
+    errUnreadablePage:
+      "Não foi possível ler o texto visível desta página. Recarregue a aba e abra a extensão novamente.",
+    infoEmbeddedAts:
+      "Iframe ATS incorporado detectado. Clique em Salvar no CareerGraph para importar a vaga pela API pública do ATS.",
+    errTooShort: (n) =>
+      `Apenas ${n} caracteres encontrados. Role até a descrição da vaga ficar visível e reabra a extensão.`,
+    errInspectTab:
+      "Não foi possível inspecionar esta aba. Verifique se está em uma página web comum e tente novamente.",
+    infoSending: "Enviando vaga capturada para http://localhost:3000...",
+    errHttpStatus: (status) => `CareerGraph retornou HTTP ${status}.`,
+    successSaved: () => "Salvo no CareerGraph.\nPronto para adaptar seu currículo.",
+    infoDuplicate:
+      "Esta vaga já está no seu fluxo do CareerGraph.\nClique em Abrir no CareerGraph para visualizar.",
+    errUnreachable:
+      "Não foi possível conectar ao CareerGraph em http://localhost:3000. Inicie com docker compose up e tente novamente.",
+  },
+};
 
 const jobTitleInput = document.getElementById("job-title");
 const jobCompanyInput = document.getElementById("job-company");
@@ -11,19 +104,180 @@ const charCountEl = document.getElementById("char-count");
 const statusBannerEl = document.getElementById("status-banner");
 const saveBtn = document.getElementById("save-btn");
 const openBtn = document.getElementById("open-btn");
+const versionPillEl = document.getElementById("version-pill");
+const localBadgeEl = document.getElementById("local-badge");
+const langEnBtn = document.getElementById("lang-en-btn");
+const langPtBtn = document.getElementById("lang-pt-btn");
+const themeToggleBtn = document.getElementById("theme-toggle-btn");
+const themeToggleLabel = document.getElementById("theme-toggle-label");
+const metaSectionEl = document.getElementById("meta-section");
+const labelTitleEl = document.getElementById("label-title");
+const labelCompanyEl = document.getElementById("label-company");
+const labelLocationEl = document.getElementById("label-location");
+const labelUrlEl = document.getElementById("label-url");
+const labelCapturedEl = document.getElementById("label-captured");
+const footerPrefixEl = document.getElementById("footer-prefix");
+const footerSuffixEl = document.getElementById("footer-suffix");
 
+let currentLang = "en";
+let currentTheme = "light";
 let capturedPayload = null;
 let savedJobUrl = null;
+let saveBtnState = "default";
+let bannerState = null;
+let charCountState = { type: "reading", count: 0 };
+let hasUrlValue = false;
 
-function setBanner(kind, message) {
+function t() {
+  return I18N[currentLang] || I18N.en;
+}
+
+function readStoredValue(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredValue(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage failures in restricted contexts.
+  }
+}
+
+function detectInitialTheme() {
+  const stored = readStoredValue(STORAGE_THEME_KEY);
+  if (stored === "light" || stored === "dark") {
+    return stored;
+  }
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+}
+
+function detectInitialLang() {
+  const stored = readStoredValue(STORAGE_LANG_KEY);
+  if (stored === "en" || stored === "pt-BR") {
+    return stored;
+  }
+  return "en";
+}
+
+function applyTheme(theme) {
+  currentTheme = theme === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = currentTheme;
+  writeStoredValue(STORAGE_THEME_KEY, currentTheme);
+  const strings = t();
+  themeToggleLabel.textContent =
+    currentTheme === "dark" ? strings.themeToLight : strings.themeToDark;
+}
+
+function renderCharCount() {
+  const strings = t();
+  if (charCountState.type === "reading") {
+    charCountEl.textContent = strings.readingTab;
+  } else if (charCountState.type === "embedded") {
+    charCountEl.textContent = strings.embeddedAtsShort;
+  } else {
+    charCountEl.textContent = strings.characters(charCountState.count || 0);
+  }
+}
+
+function renderBanner() {
+  if (!bannerState) {
+    statusBannerEl.textContent = "";
+    statusBannerEl.className = "banner hidden";
+    return;
+  }
+  const strings = t();
+  let message = "";
+  if (bannerState.rawMessage) {
+    message = bannerState.rawMessage;
+  } else {
+    const entry = strings[bannerState.key];
+    message = typeof entry === "function" ? entry(bannerState.arg) : entry || "";
+  }
   statusBannerEl.textContent = message;
-  statusBannerEl.className = `banner ${kind}`;
-  statusBannerEl.setAttribute("role", kind === "error" ? "alert" : "status");
+  statusBannerEl.className = `banner ${bannerState.kind}`;
+  statusBannerEl.setAttribute("role", bannerState.kind === "error" ? "alert" : "status");
+}
+
+function renderSaveButton() {
+  const strings = t();
+  if (saveBtnState === "saving") {
+    saveBtn.textContent = strings.savingBtn;
+  } else if (saveBtnState === "saved") {
+    saveBtn.textContent = strings.savedBtn;
+  } else {
+    saveBtn.textContent = strings.saveBtn;
+  }
+}
+
+function applyLanguage(lang) {
+  currentLang = lang === "pt-BR" ? "pt-BR" : "en";
+  document.documentElement.lang = currentLang;
+  writeStoredValue(STORAGE_LANG_KEY, currentLang);
+
+  const strings = t();
+  document.title = strings.pageTitle;
+  localBadgeEl.textContent = strings.localBadge;
+  themeToggleBtn.setAttribute("aria-label", strings.themeToggleAria);
+  themeToggleBtn.setAttribute("title", strings.themeToggleAria);
+  themeToggleLabel.textContent =
+    currentTheme === "dark" ? strings.themeToLight : strings.themeToDark;
+  metaSectionEl.setAttribute("aria-label", strings.metaAria);
+  labelTitleEl.textContent = strings.labelTitle;
+  jobTitleInput.placeholder = strings.placeholderTitle;
+  labelCompanyEl.textContent = strings.labelCompany;
+  jobCompanyInput.placeholder = strings.placeholderCompany;
+  labelLocationEl.textContent = strings.labelLocation;
+  jobLocationInput.placeholder = strings.placeholderLocation;
+  labelUrlEl.textContent = strings.labelUrl;
+  labelCapturedEl.textContent = strings.labelCaptured;
+  openBtn.textContent = strings.openBtn;
+  footerPrefixEl.textContent = strings.footerPrefix;
+  footerSuffixEl.textContent = strings.footerSuffix;
+
+  if (!hasUrlValue) {
+    pageUrlEl.textContent = "—";
+  }
+
+  langEnBtn.classList.toggle("active", currentLang === "en");
+  langEnBtn.setAttribute("aria-pressed", String(currentLang === "en"));
+  langPtBtn.classList.toggle("active", currentLang === "pt-BR");
+  langPtBtn.setAttribute("aria-pressed", String(currentLang === "pt-BR"));
+
+  renderCharCount();
+  renderSaveButton();
+  renderBanner();
+}
+
+function setBannerKey(kind, key, arg) {
+  bannerState = { kind, key, arg };
+  renderBanner();
+}
+
+function setBannerRaw(kind, message) {
+  bannerState = { kind, rawMessage: message };
+  renderBanner();
 }
 
 function clearBanner() {
-  statusBannerEl.textContent = "";
-  statusBannerEl.className = "banner hidden";
+  bannerState = null;
+  renderBanner();
+}
+
+function setCharCount(type, count = 0) {
+  charCountState = { type, count };
+  renderCharCount();
+}
+
+function setSaveBtnState(state) {
+  saveBtnState = state;
+  renderSaveButton();
 }
 
 function isSupportedWebUrl(rawUrl) {
@@ -848,6 +1102,8 @@ function extractActivePageJob() {
 async function inspectActiveTab() {
   clearBanner();
   saveBtn.disabled = true;
+  setSaveBtnState("default");
+  setCharCount("reading");
 
   try {
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -855,20 +1111,18 @@ async function inspectActiveTab() {
 
     if (!activeTab || typeof activeTab.id !== "number") {
       jobTitleInput.value = "";
-      charCountEl.textContent = "0 characters";
-      setBanner("error", "Could not detect an active browser tab.");
+      setCharCount("chars", 0);
+      setBannerKey("error", "errNoActiveTab");
       return;
     }
 
     const tabUrl = activeTab.url || "";
-    pageUrlEl.textContent = tabUrl || "Unavailable";
+    hasUrlValue = Boolean(tabUrl);
+    pageUrlEl.textContent = tabUrl || t().unavailable;
 
     if (!isSupportedWebUrl(tabUrl)) {
-      charCountEl.textContent = "0 characters";
-      setBanner(
-        "error",
-        "Browser internal pages cannot be captured. Open a public or logged-in job posting tab first.",
-      );
+      setCharCount("chars", 0);
+      setBannerKey("error", "errUnsupportedUrl");
       return;
     }
 
@@ -899,11 +1153,8 @@ async function inspectActiveTab() {
 
     const extracted = selectedFrame ? selectedFrame.result : null;
     if (!extracted || typeof extracted.text !== "string") {
-      charCountEl.textContent = "0 characters";
-      setBanner(
-        "error",
-        "Could not read visible text from this page. Try reloading the tab and opening the extension again.",
-      );
+      setCharCount("chars", 0);
+      setBannerKey("error", "errUnreadablePage");
       return;
     }
 
@@ -915,12 +1166,10 @@ async function inspectActiveTab() {
       jobTitleInput.value = "";
       jobCompanyInput.value = "";
       jobLocationInput.value = "";
+      hasUrlValue = true;
       pageUrlEl.textContent = embeddedAtsUrl;
-      charCountEl.textContent = "Embedded ATS board (API import)";
-      setBanner(
-        "info",
-        "Embedded ATS iframe detected. Click Save to CareerGraph to fetch the full job posting directly via its public ATS API.",
-      );
+      setCharCount("embedded");
+      setBannerKey("info", "infoEmbeddedAts");
       capturedPayload = {
         url: embeddedAtsUrl,
         ingestion_source: "browser_extension",
@@ -933,14 +1182,12 @@ async function inspectActiveTab() {
     jobTitleInput.value = extracted.title || "";
     jobCompanyInput.value = extracted.company || "";
     jobLocationInput.value = extracted.location || "";
+    hasUrlValue = Boolean(resolvedUrl);
     pageUrlEl.textContent = resolvedUrl;
-    charCountEl.textContent = `${cleanText.length.toLocaleString("en-US")} characters`;
+    setCharCount("chars", cleanText.length);
 
     if (cleanText.length < MIN_TEXT_CHARS) {
-      setBanner(
-        "error",
-        `Found only ${cleanText.length} characters. Scroll until the job description is visible and reopen the popup.`,
-      );
+      setBannerKey("error", "errTooShort", cleanText.length);
       return;
     }
 
@@ -951,10 +1198,7 @@ async function inspectActiveTab() {
     };
     saveBtn.disabled = false;
   } catch {
-    setBanner(
-      "error",
-      "Could not inspect this tab. Make sure you are on a standard web page and try again.",
-    );
+    setBannerKey("error", "errInspectTab");
   }
 }
 
@@ -964,8 +1208,8 @@ async function handleSave() {
   }
 
   saveBtn.disabled = true;
-  saveBtn.textContent = "Saving to CareerGraph...";
-  setBanner("info", "Sending captured job posting to http://localhost:3000...");
+  setSaveBtnState("saving");
+  setBannerKey("info", "infoSending");
 
   const payloadToSend = {
     ...capturedPayload,
@@ -986,13 +1230,26 @@ async function handleSave() {
 
     const payload = await response.json().catch(() => null);
 
+    if (response.status === 409 && payload && payload.error === "duplicate_job") {
+      const existingId = payload.existing_job_id || (payload.job && payload.job.id);
+      savedJobUrl = existingId
+        ? `${CAREERGRAPH_ORIGIN}/jobs?jobId=${encodeURIComponent(existingId)}`
+        : `${CAREERGRAPH_ORIGIN}/jobs`;
+      setBannerKey("warning", "infoDuplicate");
+      setSaveBtnState("saved");
+      openBtn.classList.remove("hidden");
+      return;
+    }
+
     if (!response.ok || !payload || typeof payload !== "object") {
-      const detail =
-        (payload && (payload.message || payload.detail)) ||
-        `CareerGraph returned HTTP ${response.status}.`;
-      setBanner("error", String(detail));
+      const detail = payload && (payload.message || payload.detail);
+      if (detail) {
+        setBannerRaw("error", String(detail));
+      } else {
+        setBannerKey("error", "errHttpStatus", response.status);
+      }
       saveBtn.disabled = false;
-      saveBtn.textContent = "Save to CareerGraph";
+      setSaveBtnState("default");
       return;
     }
 
@@ -1001,21 +1258,27 @@ async function handleSave() {
       ? `${CAREERGRAPH_ORIGIN}/jobs?jobId=${encodeURIComponent(jobId)}`
       : `${CAREERGRAPH_ORIGIN}/jobs`;
 
-    const atsLabel = payload.ats_platform ? ` (${payload.ats_platform})` : "";
-    setBanner("success", `Saved to CareerGraph${atsLabel}. Ready to tailor your CV.`);
-    saveBtn.textContent = "Saved to CareerGraph";
+    setBannerKey("success", "successSaved");
+    setSaveBtnState("saved");
     openBtn.classList.remove("hidden");
-
-    await chrome.tabs.create({ url: savedJobUrl, active: false });
   } catch {
-    setBanner(
-      "error",
-      "Could not reach CareerGraph at http://localhost:3000. Start it with docker compose up and try again.",
-    );
+    setBannerKey("error", "errUnreachable");
     saveBtn.disabled = false;
-    saveBtn.textContent = "Save to CareerGraph";
+    setSaveBtnState("default");
   }
 }
+
+langEnBtn.addEventListener("click", () => {
+  applyLanguage("en");
+});
+
+langPtBtn.addEventListener("click", () => {
+  applyLanguage("pt-BR");
+});
+
+themeToggleBtn.addEventListener("click", () => {
+  applyTheme(currentTheme === "dark" ? "light" : "dark");
+});
 
 openBtn.addEventListener("click", async () => {
   const targetUrl = savedJobUrl || `${CAREERGRAPH_ORIGIN}/jobs`;
@@ -1027,5 +1290,15 @@ saveBtn.addEventListener("click", () => {
 });
 
 document.addEventListener("DOMContentLoaded", () => {
+  try {
+    const manifestVersion = chrome.runtime.getManifest().version;
+    if (manifestVersion) {
+      versionPillEl.textContent = `v${manifestVersion}`;
+    }
+  } catch {
+    // Keep fallback version pill text.
+  }
+  applyTheme(detectInitialTheme());
+  applyLanguage(detectInitialLang());
   void inspectActiveTab();
 });

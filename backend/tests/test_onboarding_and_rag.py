@@ -9,7 +9,13 @@ from typing import Any
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from app.agents.agent0_curator import ConflictVerdict, ExtractedFact, GapQuestion
+from app.agents.agent0_curator import (
+    ConflictVerdict,
+    ExtractedFact,
+    GapQuestion,
+    _clean_extracted_facts,
+    _clean_gap_questions,
+)
 from app.db.models import EMBEDDING_DIMENSIONS, LlmApiKey, LlmRoutingConfig
 from app.db.session import get_db_session
 from app.llm.key_pool import LlmExecutionMeta
@@ -64,7 +70,6 @@ async def test_full_onboarding_conflict_resolution_and_cross_lingual_rag(
     session.add(
         LlmApiKey(
             provider="gemini",
-            label="Primary Gemini",
             masked_key=mask_api_key("AIzaFakeOnboardingKey1234567890"),
             ciphertext=ct,
             nonce=nonce,
@@ -98,10 +103,12 @@ async def test_full_onboarding_conflict_resolution_and_cross_lingual_rag(
                 ExtractedFact(
                     category="experience",
                     content="5 years of Python backend engineering experience.",
+                    content_pt="5 anos de experiência em engenharia backend com Python.",
                 ),
                 ExtractedFact(
                     category="skill",
                     content="Liderança técnica de equipe backend com Python e FastAPI.",
+                    content_pt="Liderança técnica de equipe backend com Python e FastAPI.",
                 ),
             ],
             [
@@ -109,13 +116,19 @@ async def test_full_onboarding_conflict_resolution_and_cross_lingual_rag(
                     id="q1",
                     category="metric",
                     question="How many years of Python backend experience do you have in total?",
+                    question_pt="Quantos anos de experiência com backend Python você tem no total?",
                     rationale="Clarify total years across roles.",
+                    rationale_pt="Esclarecer o total de anos entre cargos.",
                 ),
                 GapQuestion(
                     id="q2",
                     category="project",
                     question="Which cloud infrastructure tools do you own in production?",
+                    question_pt=(
+                        "Quais ferramentas de infraestrutura em nuvem você opera em produção?"
+                    ),
                     rationale="Capture cloud ownership.",
+                    rationale_pt="Capturar responsabilidade por nuvem.",
                 ),
             ],
             LlmExecutionMeta(
@@ -139,6 +152,8 @@ async def test_full_onboarding_conflict_resolution_and_cross_lingual_rag(
                     content="8 years of Python backend engineering experience.",
                 )
             ]
+        elif "Na verdade" in answer:
+            facts = []
         else:
             facts = [
                 ExtractedFact(
@@ -168,9 +183,35 @@ async def test_full_onboarding_conflict_resolution_and_cross_lingual_rag(
             )
         return None
 
+    async def fake_translate_answer(
+        _session: Any,
+        _routing: Any,
+        _vault: Any,
+        text: str,
+        *,
+        source_locale: str | None = None,
+    ) -> tuple[str, str, LlmExecutionMeta]:
+        meta = LlmExecutionMeta(
+            provider="gemini",
+            model="gemini-3.5-flash-lite",
+            used_ollama_fallback=False,
+        )
+        if "Na verdade" in text:
+            return (
+                "Actually I have 9 years of Python backend experience.",
+                text,
+                meta,
+            )
+        return (
+            text,
+            "Na verdade tenho 8 anos de experiência em backend Python.",
+            meta,
+        )
+
     monkeypatch.setattr("app.api.onboarding.extract_facts_and_questions", fake_extract_cv)
     monkeypatch.setattr("app.api.onboarding.extract_facts_from_answer", fake_extract_answer)
     monkeypatch.setattr("app.api.onboarding.detect_conflict", fake_detect_conflict)
+    monkeypatch.setattr("app.api.onboarding.translate_fact_bilingual", fake_translate_answer)
 
     app = create_app()
     embedder = _FakeCrossLingualEmbedder()
@@ -208,8 +249,20 @@ async def test_full_onboarding_conflict_resolution_and_cross_lingual_rag(
             assert upload_data["cv"]["filename"] == "jane_cv.txt"
             assert upload_data["cv"]["created_at"].endswith("Z")
             assert len(upload_data["extracted_facts"]) == 2
+            assert (
+                upload_data["extracted_facts"][0]["content_pt"]
+                == "5 anos de experiência em engenharia backend com Python."
+            )
             assert upload_data["session"]["status"] == "interviewing"
             assert len(upload_data["session"]["questions"]) == 2
+            assert (
+                upload_data["session"]["questions"][0]["question_pt"]
+                == "Quantos anos de experiência com backend Python você tem no total?"
+            )
+            assert (
+                upload_data["session"]["questions"][0]["rationale_pt"]
+                == "Esclarecer o total de anos entre cargos."
+            )
             session_id = upload_data["session"]["id"]
 
             # 3. Answer q1 with conflicting years -> triggers conflict
@@ -225,6 +278,33 @@ async def test_full_onboarding_conflict_resolution_and_cross_lingual_rag(
             ans1_data = ans1_res.json()
             assert len(ans1_data["new_conflicts"]) == 1
             conflict_id = ans1_data["new_conflicts"][0]["id"]
+            q1_after_en = ans1_data["session"]["questions"][0]
+            assert (
+                q1_after_en["answer_en"] == "Actually I have 8 years of Python backend experience."
+            )
+            assert (
+                q1_after_en["answer_pt"]
+                == "Na verdade tenho 8 anos de experiência em backend Python."
+            )
+
+            # 3b. Update q1 with a Portuguese answer -> both EN and PT-BR versions update
+            ans1_upd = await client.post(
+                f"/api/v1/onboarding/interview/{session_id}/answer",
+                json={
+                    "question_id": "q1",
+                    "answer": "Na verdade tenho 9 anos de experiência em backend Python.",
+                    "skip": False,
+                },
+            )
+            assert ans1_upd.status_code == 200
+            q1_after_pt = ans1_upd.json()["session"]["questions"][0]
+            assert (
+                q1_after_pt["answer_en"] == "Actually I have 9 years of Python backend experience."
+            )
+            assert (
+                q1_after_pt["answer_pt"]
+                == "Na verdade tenho 9 anos de experiência em backend Python."
+            )
 
             # 4. Skip q2 -> session moves to resolving_conflicts
             ans2_res = await client.post(
@@ -234,6 +314,9 @@ async def test_full_onboarding_conflict_resolution_and_cross_lingual_rag(
             assert ans2_res.status_code == 200
             assert ans2_res.json()["llm_used"] is None
             assert ans2_res.json()["session"]["status"] == "resolving_conflicts"
+            q2_skipped = ans2_res.json()["session"]["questions"][1]
+            assert q2_skipped["answer_en"] == ""
+            assert q2_skipped["answer_pt"] == ""
 
             # 5. Completing while conflict is pending must return 409
             blocked_complete = await client.post(f"/api/v1/onboarding/complete/{session_id}")
@@ -353,3 +436,37 @@ async def test_conflict_resolutions_keep_old_and_keep_both(tmp_path: Path) -> No
         assert r2.status_code == 200
         assert r2.json()["active_facts_count"] == 2
         assert r2.json()["pending_conflicts_count"] == 0
+
+
+def test_agent0_cleaners_preserve_bilingual_fields() -> None:
+    facts = _clean_extracted_facts(
+        [
+            ExtractedFact(
+                category="metric",
+                content="  Reduced   latency by 35%. ",
+                content_pt="  Reduziu a latência   em 35%. ",
+            )
+        ]
+    )
+    assert len(facts) == 1
+    assert facts[0].content == "Reduced latency by 35%."
+    assert facts[0].content_pt == "Reduziu a latência em 35%."
+
+    questions = _clean_gap_questions(
+        [
+            GapQuestion(
+                id="q9",
+                category="experience",
+                question="  How large was the engineering team? ",
+                question_pt="  Qual era o tamanho da equipe de engenharia? ",
+                rationale="  Clarify team leadership scope. ",
+                rationale_pt="  Esclarecer escopo de liderança de equipe. ",
+            )
+        ]
+    )
+    assert len(questions) == 1
+    assert questions[0].id == "q1"
+    assert questions[0].question == "How large was the engineering team?"
+    assert questions[0].question_pt == "Qual era o tamanho da equipe de engenharia?"
+    assert questions[0].rationale == "Clarify team leadership scope."
+    assert questions[0].rationale_pt == "Esclarecer escopo de liderança de equipe."

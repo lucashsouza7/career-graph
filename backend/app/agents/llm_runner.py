@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import LlmRoutingConfig
 from app.llm.key_pool import KeyPoolManager, LlmExecutionMeta
 from app.llm.providers import create_chat_model
+from app.observability.tracing import ai_span, set_span_output
 from app.security.vault import LocalVault
 
 DEFAULT_LLM_TIMEOUT_SECONDS = 60.0
@@ -124,4 +125,22 @@ async def run_structured_agent_call(
             timeout_seconds=timeout_seconds,
         )
 
-    return await pool.execute_for_agent(session, routing, agent_slot, call_fn)
+    with ai_span(
+        f"careergraph.{agent_slot}.{schema.__name__}",
+        kind="AGENT",
+        input_value=user_prompt,
+        metadata={"agent_slot": agent_slot, "schema": schema.__name__},
+    ) as span:
+        result, llm_meta = await pool.execute_for_agent(session, routing, agent_slot, call_fn)
+        set_span_output(
+            span,
+            result.model_dump(mode="json"),
+            model_name=llm_meta.model,
+            provider=llm_meta.provider,
+            metadata={
+                "agent_slot": agent_slot,
+                "schema": schema.__name__,
+                "used_ollama_fallback": llm_meta.used_ollama_fallback,
+            },
+        )
+        return result, llm_meta

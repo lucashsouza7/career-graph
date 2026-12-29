@@ -15,9 +15,13 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.agent0_curator import translate_fact_bilingual
+from app.api.llm import _get_or_create_routing
 from app.db.models import BaseCv, RagFact
 from app.db.session import get_db_session
+from app.llm.key_pool import KeyPoolExhaustedError
 from app.observability.logging import log_event
+from app.observability.tracing import ai_span, set_span_output
 from app.rag.backup import (
     MAX_BACKUP_BYTES,
     MAX_FACT_CONTENT_LEN,
@@ -28,12 +32,14 @@ from app.rag.backup import (
 )
 from app.rag.embeddings import EmbeddingProvider, get_embedding_provider
 from app.rag.store import search_similar_facts
+from app.security.vault import LocalVault, VaultLockedError, get_vault
 
 router = APIRouter(prefix="/api/v1/rag", tags=["rag"])
 logger = logging.getLogger("career_graph.rag_api")
 
 DbSession = Annotated[AsyncSession, Depends(get_db_session)]
 EmbeddingDep = Annotated[EmbeddingProvider, Depends(get_embedding_provider)]
+VaultDep = Annotated[LocalVault, Depends(get_vault)]
 
 
 class RagSearchRequest(BaseModel):
@@ -48,6 +54,7 @@ class CreateRagFactRequest(BaseModel):
 
     category: str = Field(..., min_length=1, max_length=64)
     content: str = Field(..., min_length=1, max_length=MAX_FACT_CONTENT_LEN)
+    content_pt: str | None = Field(default=None, max_length=MAX_FACT_CONTENT_LEN)
     context_note: str | None = Field(default=None, max_length=255)
 
 
@@ -56,7 +63,14 @@ class UpdateRagFactRequest(BaseModel):
 
     category: str | None = Field(default=None, min_length=1, max_length=64)
     content: str | None = Field(default=None, min_length=1, max_length=MAX_FACT_CONTENT_LEN)
+    content_pt: str | None = Field(default=None, max_length=MAX_FACT_CONTENT_LEN)
     context_note: str | None = Field(default=None, max_length=255)
+
+
+class TranslateRagFactRequest(BaseModel):
+    """Optional source-language hint when translating a stored career fact."""
+
+    source_locale: str | None = Field(default=None, max_length=16)
 
 
 def _iso_utc(dt: datetime | None) -> str | None:
@@ -72,6 +86,7 @@ def _serialize_fact(row: RagFact) -> dict[str, Any]:
         "id": str(row.id),
         "category": row.category,
         "content": row.content,
+        "content_pt": row.content_pt,
         "context_note": row.context_note,
         "source": row.source,
         "created_at": _iso_utc(row.created_at),
@@ -120,7 +135,9 @@ async def list_rag_facts(
         filtered = [
             row
             for row in filtered
-            if needle in row.content.lower() or needle in (row.context_note or "").lower()
+            if needle in row.content.lower()
+            or needle in (row.content_pt or "").lower()
+            or needle in (row.context_note or "").lower()
         ]
 
     cv_stmt = (
@@ -160,12 +177,14 @@ async def create_rag_fact(
     if not cleaned_category or not cleaned_content:
         return _bad_request("Category and content are required.")
 
+    cleaned_content_pt = payload.content_pt.strip() if payload.content_pt else None
     cleaned_note = payload.context_note.strip() if payload.context_note else None
     embedding = (await asyncio.to_thread(embedder.embed_texts, [cleaned_content]))[0]
 
     fact = RagFact(
         category=cleaned_category,
         content=cleaned_content,
+        content_pt=cleaned_content_pt or None,
         context_note=cleaned_note or None,
         source="manual",
         embedding=embedding,
@@ -202,7 +221,7 @@ async def update_rag_fact(
         )
 
     fields_set = payload.model_fields_set
-    if not fields_set.intersection({"category", "content", "context_note"}):
+    if not fields_set.intersection({"category", "content", "content_pt", "context_note"}):
         return _bad_request("Provide at least one field to update.")
 
     if "category" in fields_set:
@@ -219,6 +238,10 @@ async def update_rag_fact(
             fact.content = cleaned_content
             fact.embedding = (await asyncio.to_thread(embedder.embed_texts, [cleaned_content]))[0]
             reembedded = True
+
+    if "content_pt" in fields_set:
+        cleaned_content_pt = payload.content_pt.strip() if payload.content_pt else None
+        fact.content_pt = cleaned_content_pt or None
 
     if "context_note" in fields_set:
         cleaned_note = payload.context_note.strip() if payload.context_note else None
@@ -259,6 +282,81 @@ async def delete_rag_fact(fact_id: uuid.UUID, session: DbSession) -> Response:
         fact_id=str(fact_id),
     )
     return Response(status_code=204)
+
+
+@router.post("/facts/{fact_id}/translate")
+async def translate_rag_fact(
+    fact_id: uuid.UUID,
+    session: DbSession,
+    vault: VaultDep,
+    embedder: EmbeddingDep,
+    payload: TranslateRagFactRequest | None = None,
+) -> Any:
+    """Translate a career fact so both canonical EN and natural PT-BR versions are persisted."""
+    fact = await session.get(RagFact, fact_id)
+    if fact is None or not fact.is_active:
+        return JSONResponse(
+            status_code=404,
+            content={"error": "fact_not_found", "message": "Career fact not found."},
+        )
+
+    await vault.ensure_initialized(session)
+    routing = await _get_or_create_routing(session)
+
+    source_locale = payload.source_locale if payload is not None else None
+    source_text = (
+        fact.content_pt
+        if source_locale == "pt-BR" and fact.content_pt and fact.content_pt.strip()
+        else fact.content
+    )
+
+    try:
+        content_en, content_pt, llm_meta = await translate_fact_bilingual(
+            session,
+            routing,
+            vault,
+            source_text,
+            source_locale=source_locale,
+        )
+    except VaultLockedError:
+        return JSONResponse(
+            status_code=423,
+            content={
+                "error": "vault_locked",
+                "message": "Vault is locked. Unlock it in Settings first.",
+            },
+        )
+    except KeyPoolExhaustedError:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "error": "llm_unavailable",
+                "message": "No configured LLM could translate this career fact.",
+            },
+        )
+
+    reembedded = False
+    if content_en and content_en != fact.content:
+        fact.content = content_en
+        fact.embedding = (await asyncio.to_thread(embedder.embed_texts, [content_en]))[0]
+        reembedded = True
+    if content_pt:
+        fact.content_pt = content_pt
+    fact.updated_at = datetime.now(UTC)
+
+    await session.commit()
+    await session.refresh(fact)
+
+    log_event(
+        logger,
+        logging.INFO,
+        "rag.fact.translated",
+        fact_id=str(fact.id),
+        reembedded=reembedded,
+        provider=llm_meta.provider,
+        model=llm_meta.model,
+    )
+    return _serialize_fact(fact)
 
 
 @router.get("/backup/export")
@@ -344,8 +442,20 @@ async def search_rag_facts(
             content={"error": "blank_query", "message": "Search query cannot be empty."},
         )
 
-    query_embedding = await asyncio.to_thread(embedder.embed_query, cleaned_query)
-    matches = await search_similar_facts(session, query_embedding, limit=payload.limit)
+    with ai_span(
+        "rag.semantic_search",
+        kind="RETRIEVER",
+        input_value={"query": cleaned_query, "limit": payload.limit},
+    ) as span:
+        query_embedding = await asyncio.to_thread(embedder.embed_query, cleaned_query)
+        matches = await search_similar_facts(session, query_embedding, limit=payload.limit)
+        set_span_output(
+            span,
+            {
+                "results_count": len(matches),
+                "top_scores": [round(float(score), 4) for _, score in matches[:5]],
+            },
+        )
 
     log_event(
         logger,
@@ -361,6 +471,7 @@ async def search_rag_facts(
                 "id": str(fact.id),
                 "category": fact.category,
                 "content": fact.content,
+                "content_pt": fact.content_pt,
                 "context_note": fact.context_note,
                 "source": fact.source,
                 "similarity_score": round(float(score), 4),

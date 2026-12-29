@@ -1,9 +1,34 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { TopNav } from "@/components/top-nav";
+import {
+  type ChangeEvent,
+  type DragEvent,
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Archive,
+  Database,
+  Download,
+  FileText,
+  Languages,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Square,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { formatFileSize, formatLocalTimestamp } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { type TranslationKey, useI18n } from "@/lib/i18n";
+import { useToast } from "@/lib/toast";
 
 interface ActiveProfile {
   id: string;
@@ -17,6 +42,7 @@ interface RagFact {
   id: string;
   category: string;
   content: string;
+  content_pt?: string | null;
   context_note: string | null;
   source: string;
   created_at: string | null;
@@ -35,6 +61,7 @@ interface SemanticSearchResult {
   id: string;
   category: string;
   content: string;
+  content_pt?: string | null;
   context_note: string | null;
   source: string;
   similarity_score: number;
@@ -54,54 +81,57 @@ interface BackupImportResponse {
   total_active_facts: number;
 }
 
-interface FeedbackMessage {
-  kind: "success" | "error";
-  text: string;
+interface TranslationModalState {
+  open: boolean;
+  running: boolean;
+  stopped: boolean;
+  current: number;
+  total: number;
+  translatedCount: number;
+  failedCount: number;
+  latestPreview: string | null;
 }
 
 const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
-const CATEGORY_SUGGESTIONS = [
-  "skill",
-  "experience",
-  "project",
-  "metric",
-  "education",
-  "certification",
-  "language",
-  "preference",
-] as const;
+const PAGE_SIZE = 50;
 
-function extractErrorMessage(payload: unknown, fallback: string): string {
-  if (!payload || typeof payload !== "object") {
-    return fallback;
-  }
-  const record = payload as Record<string, unknown>;
-  if (typeof record.message === "string" && record.message.trim()) {
-    return record.message;
-  }
-  if (typeof record.detail === "string" && record.detail.trim()) {
-    return record.detail;
-  }
-  if (record.detail && typeof record.detail === "object") {
-    if (Array.isArray(record.detail) && record.detail.length > 0) {
-      const first = record.detail[0] as Record<string, unknown>;
-      if (typeof first?.msg === "string") {
-        return first.msg;
-      }
-    } else {
-      const detailRecord = record.detail as Record<string, unknown>;
-      if (typeof detailRecord.message === "string" && detailRecord.message.trim()) {
-        return detailRecord.message;
-      }
-    }
-  }
-  return fallback;
-}
+const CANONICAL_CATEGORIES: ReadonlyArray<{
+  id: string;
+  labelKey: TranslationKey;
+}> = [
+  { id: "experience", labelKey: "memory.cat.experience" },
+  { id: "skill", labelKey: "memory.cat.skill" },
+  { id: "metric", labelKey: "memory.cat.metric" },
+  { id: "project", labelKey: "memory.cat.project" },
+  { id: "education", labelKey: "memory.cat.education" },
+  { id: "certification", labelKey: "memory.cat.certification" },
+  { id: "language", labelKey: "memory.cat.language" },
+  { id: "other", labelKey: "memory.cat.other" },
+];
+
+const CANONICAL_CATEGORY_MAP: Record<string, TranslationKey> = {
+  experience: "memory.cat.experience",
+  skill: "memory.cat.skill",
+  metric: "memory.cat.metric",
+  project: "memory.cat.project",
+  education: "memory.cat.education",
+  certification: "memory.cat.certification",
+  language: "memory.cat.language",
+  other: "memory.cat.other",
+};
+
+const CANONICAL_SOURCE_MAP: Record<string, TranslationKey> = {
+  base_cv: "memory.source.base_cv",
+  interview: "memory.source.interview",
+  manual: "memory.source.manual",
+  batch_hitl: "memory.source.batch_hitl",
+  hitl: "memory.source.hitl",
+};
 
 async function apiRequest<T>(
   path: string,
   options?: RequestInit,
-): Promise<{ ok: boolean; status: number; data: T | null; error: string | null }> {
+): Promise<{ ok: boolean; status: number; data: T | null }> {
   try {
     const response = await fetch(`/api/backend/${path}`, {
       ...options,
@@ -113,120 +143,171 @@ async function apiRequest<T>(
     });
 
     if (response.status === 204) {
-      return { ok: true, status: 204, data: null, error: null };
+      return { ok: true, status: 204, data: null };
     }
 
     const payload = (await response.json().catch(() => null)) as unknown;
     if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status,
-        data: null,
-        error: extractErrorMessage(
-          payload,
-          `Request failed with status ${response.status}.`,
-        ),
-      };
+      return { ok: false, status: response.status, data: null };
     }
 
-    return { ok: true, status: response.status, data: payload as T, error: null };
+    return { ok: true, status: response.status, data: payload as T };
   } catch {
-    return {
-      ok: false,
-      status: 0,
-      data: null,
-      error: null,
-    };
+    return { ok: false, status: 0, data: null };
   }
 }
 
 function parseFilenameFromHeader(header: string | null): string | null {
-  if (!header) {
-    return null;
-  }
+  if (!header) return null;
   const match = header.match(/filename="?([^";]+)"?/i);
   return match?.[1] ?? null;
 }
 
-function FeedbackBanner({ feedback }: { feedback: FeedbackMessage | null }) {
-  if (!feedback) {
-    return null;
-  }
-  const classes =
-    feedback.kind === "success"
-      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-      : "border-rose-500/30 bg-rose-500/10 text-rose-200";
-
-  return (
-    <div role="status" className={`rounded-lg border px-3.5 py-2.5 text-sm ${classes}`}>
-      {feedback.text}
-    </div>
-  );
+function formatCustomCategory(cat: string): string {
+  return cat
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
 export function RagMemoryManager() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const { notify } = useToast();
+
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<FeedbackMessage | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Facts & Profile data
-  const [facts, setFacts] = useState<RagFact[]>([]);
+  const [allFacts, setAllFacts] = useState<RagFact[]>([]);
   const [totalFacts, setTotalFacts] = useState(0);
-  const [categories, setCategories] = useState<string[]>([]);
   const [sources, setSources] = useState<string[]>([]);
-  const [activeProfile, setActiveProfile] = useState<ActiveProfile | null>(null);
-
-  // Search & Filter state
-  const [searchMode, setSearchMode] = useState<"keyword" | "semantic">("keyword");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [selectedSource, setSelectedSource] = useState("");
-  const [semanticResults, setSemanticResults] = useState<SemanticSearchResult[] | null>(
+  const [activeProfile, setActiveProfile] = useState<ActiveProfile | null>(
     null,
   );
-  const [searching, setSearching] = useState(false);
 
-  // Add Fact state
-  const [showAddForm, setShowAddForm] = useState(false);
+  // Search & Filter state
+  const [searchMode, setSearchMode] = useState<"keyword" | "semantic">(
+    "keyword",
+  );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedKeyword, setDebouncedKeyword] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedSource, setSelectedSource] = useState("");
+  const [semanticResults, setSemanticResults] = useState<
+    SemanticSearchResult[] | null
+  >(null);
+  const [searching, setSearching] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
+
+  // Add Fact Modal state
+  const [addModalOpen, setAddModalOpen] = useState(false);
   const [newCategory, setNewCategory] = useState("skill");
   const [newContent, setNewContent] = useState("");
   const [newContextNote, setNewContextNote] = useState("");
   const [savingNew, setSavingNew] = useState(false);
 
-  // Inline Edit & Delete state
-  const [editingId, setEditingId] = useState<string | null>(null);
+  // Edit Fact Modal state
+  const [editingFact, setEditingFact] = useState<RagFact | null>(null);
   const [editCategory, setEditCategory] = useState("");
   const [editContent, setEditContent] = useState("");
   const [editContextNote, setEditContextNote] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Delete Confirmation state
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // Backup Export / Import state
+  // Backup & Restore Modal state
+  const [backupModalOpen, setBackupModalOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [showImportPanel, setShowImportPanel] = useState(false);
   const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
   const [restoreProfile, setRestoreProfile] = useState(true);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [selectedFileSize, setSelectedFileSize] = useState<number>(0);
-  const [parsedBackup, setParsedBackup] = useState<Record<string, unknown> | null>(null);
-  const [importFileError, setImportFileError] = useState<string | null>(null);
+  const [parsedBackup, setParsedBackup] = useState<Record<
+    string,
+    unknown
+  > | null>(null);
+  const [importFileErrorKey, setImportFileErrorKey] = useState<{
+    key: TranslationKey;
+    params?: Record<string, string | number>;
+  } | null>(null);
   const [importing, setImporting] = useState(false);
-  const [importSummary, setImportSummary] = useState<BackupImportResponse | null>(null);
+  const [isDraggingBackup, setIsDraggingBackup] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Automatic Bilingual Translation Progress Modal state
+  const [translationModal, setTranslationModal] =
+    useState<TranslationModalState>({
+      open: false,
+      running: false,
+      stopped: false,
+      current: 0,
+      total: 0,
+      translatedCount: 0,
+      failedCount: 0,
+      latestPreview: null,
+    });
+  const translationAbortRef = useRef(false);
+  const autoBackfillAttemptedRef = useRef(false);
+
+  const getCategoryLabel = useCallback(
+    (category: string): string => {
+      const normalized = category.trim().toLowerCase();
+      const key = CANONICAL_CATEGORY_MAP[normalized];
+      return key ? t(key) : formatCustomCategory(category);
+    },
+    [t],
+  );
+
+  const getSourceLabel = useCallback(
+    (source: string): string => {
+      const normalized = source.trim().toLowerCase();
+      const key = CANONICAL_SOURCE_MAP[normalized];
+      return key ? t(key) : formatCustomCategory(source);
+    },
+    [t],
+  );
+
+  // Debounce keyword search by 150ms
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedKeyword(searchQuery.trim());
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Escape key closes open modals
+  useEffect(() => {
+    if (!addModalOpen && !editingFact && !backupModalOpen) {
+      return;
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        if (!savingNew) setAddModalOpen(false);
+        if (!savingEdit) setEditingFact(null);
+        if (!importing && !exporting) setBackupModalOpen(false);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    addModalOpen,
+    editingFact,
+    backupModalOpen,
+    savingNew,
+    savingEdit,
+    importing,
+    exporting,
+  ]);
+
   const loadFacts = useCallback(
-    async (opts?: { category?: string; source?: string; q?: string }) => {
+    async (opts?: { q?: string; source?: string }): Promise<RagFact[] | null> => {
       setLoading(true);
-      setLoadError(null);
+      setLoadFailed(false);
 
       const params = new URLSearchParams();
-      const cat = opts?.category ?? selectedCategory;
       const src = opts?.source ?? selectedSource;
-      const query = opts?.q ?? (searchMode === "keyword" ? searchQuery : "");
-
-      if (cat) params.set("category", cat);
+      const query = opts?.q ?? (searchMode === "keyword" ? debouncedKeyword : "");
       if (src) params.set("source", src);
       if (query.trim()) params.set("q", query.trim());
 
@@ -234,101 +315,301 @@ export function RagMemoryManager() {
       const res = await apiRequest<FactsListResponse>(
         `api/v1/rag/facts${qs ? `?${qs}` : ""}`,
       );
-
       setLoading(false);
 
       if (!res.ok || !res.data) {
-        setLoadError(
-          res.error ??
-            (res.status === 0
-              ? t("common.backendUnreachable")
-              : t("memory.errLoadFacts")),
-        );
-        return;
+        setLoadFailed(true);
+        notify({
+          variant: "error",
+          titleKey:
+            res.status === 0
+              ? "common.backendUnreachable"
+              : "memory.errLoadFacts",
+        });
+        return null;
       }
 
-      setFacts(res.data.facts);
+      setAllFacts(res.data.facts);
       setTotalFacts(res.data.total);
-      setCategories(res.data.categories ?? []);
       setSources(res.data.sources ?? []);
       setActiveProfile(res.data.active_profile ?? null);
+      return res.data.facts;
     },
-    [selectedCategory, selectedSource, searchMode, searchQuery, t],
+    [selectedSource, searchMode, debouncedKeyword, notify],
+  );
+
+  const translateFactsBatch = useCallback(
+    async (
+      factsToTranslate: RagFact[],
+      sourceLocale?: "en" | "pt-BR",
+    ): Promise<void> => {
+      if (factsToTranslate.length === 0) return;
+
+      translationAbortRef.current = false;
+      const total = factsToTranslate.length;
+      setTranslationModal({
+        open: true,
+        running: true,
+        stopped: false,
+        current: 0,
+        total,
+        translatedCount: 0,
+        failedCount: 0,
+        latestPreview: null,
+      });
+
+      let translatedCount = 0;
+      let failedCount = 0;
+      let llmUnavailable = false;
+
+      for (let idx = 0; idx < total; idx += 1) {
+        if (translationAbortRef.current) {
+          break;
+        }
+        const fact = factsToTranslate[idx];
+        setTranslationModal((prev) => ({
+          ...prev,
+          current: idx + 1,
+        }));
+
+        const res = await apiRequest<RagFact>(
+          `api/v1/rag/facts/${fact.id}/translate`,
+          {
+            method: "POST",
+            body: JSON.stringify(
+              sourceLocale ? { source_locale: sourceLocale } : {},
+            ),
+          },
+        );
+
+        if (res.ok && res.data) {
+          translatedCount += 1;
+          const previewText =
+            locale === "pt-BR"
+              ? res.data.content_pt || res.data.content
+              : res.data.content;
+          setAllFacts((prev) =>
+            prev.map((item) => (item.id === res.data!.id ? res.data! : item)),
+          );
+          setTranslationModal((prev) => ({
+            ...prev,
+            translatedCount,
+            latestPreview: previewText,
+          }));
+        } else {
+          failedCount += 1;
+          setTranslationModal((prev) => ({
+            ...prev,
+            failedCount,
+          }));
+          if (res.status === 423 || res.status === 503 || res.status === 0) {
+            llmUnavailable = true;
+            break;
+          }
+        }
+      }
+
+      setTranslationModal((prev) => ({
+        ...prev,
+        open: false,
+        running: false,
+        stopped: translationAbortRef.current,
+      }));
+
+      if (llmUnavailable && translatedCount === 0) {
+        notify({
+          variant: "warning",
+          titleKey: "memory.translatingUnavailable",
+        });
+      } else if (translatedCount > 0 && failedCount === 0) {
+        notify({
+          variant: "success",
+          titleKey: "memory.translatingDone",
+          params: { count: translatedCount },
+        });
+      } else if (translatedCount > 0) {
+        notify({
+          variant: "info",
+          titleKey: "memory.translatingPartial",
+          params: { done: translatedCount, total, failed: failedCount },
+        });
+      }
+    },
+    [locale, notify],
   );
 
   useEffect(() => {
     if (searchMode === "keyword") {
       setSemanticResults(null);
-      void loadFacts({
-        category: selectedCategory,
-        source: selectedSource,
-        q: searchQuery,
+      setVisibleLimit(PAGE_SIZE);
+      void loadFacts({ source: selectedSource, q: debouncedKeyword }).then(
+        (facts) => {
+          if (
+            facts &&
+            !autoBackfillAttemptedRef.current &&
+            !selectedSource &&
+            !debouncedKeyword
+          ) {
+            autoBackfillAttemptedRef.current = true;
+            const untranslated = facts.filter(
+              (f) => !f.content_pt || !f.content_pt.trim(),
+            );
+            if (untranslated.length > 0) {
+              void translateFactsBatch(untranslated);
+            }
+          }
+        },
+      );
+    }
+  }, [
+    searchMode,
+    selectedSource,
+    debouncedKeyword,
+    loadFacts,
+    translateFactsBatch,
+  ]);
+
+  // Compute category pill counts across active facts (or semantic results)
+  const categoryPills = useMemo(() => {
+    const baseList = semanticResults
+      ? semanticResults.filter((item) =>
+          selectedSource ? item.source === selectedSource : true,
+        )
+      : allFacts;
+
+    const counts = new Map<string, number>();
+    for (const item of baseList) {
+      const normalized = item.category.trim().toLowerCase() || "other";
+      counts.set(normalized, (counts.get(normalized) ?? 0) + 1);
+    }
+
+    const pills: Array<{ id: string; label: string; count: number }> = [
+      { id: "", label: t("memory.allCategories"), count: baseList.length },
+    ];
+
+    const seen = new Set<string>();
+    for (const canonical of CANONICAL_CATEGORIES) {
+      seen.add(canonical.id);
+      pills.push({
+        id: canonical.id,
+        label: t(canonical.labelKey),
+        count: counts.get(canonical.id) ?? 0,
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCategory, selectedSource, searchMode]);
+
+    // Include any custom categories returned by the backend
+    for (const [cat, count] of counts.entries()) {
+      if (!seen.has(cat)) {
+        pills.push({
+          id: cat,
+          label: formatCustomCategory(cat),
+          count,
+        });
+      }
+    }
+
+    return pills;
+  }, [allFacts, semanticResults, selectedSource, t]);
+
+  const displayedItems = useMemo<
+    Array<RagFact & { similarity_score?: number }>
+  >(() => {
+    const list: Array<RagFact & { similarity_score?: number }> = semanticResults
+      ? semanticResults
+          .filter((item) =>
+            selectedSource ? item.source === selectedSource : true,
+          )
+          .map((item) => {
+            const match = allFacts.find((f) => f.id === item.id);
+            return {
+              id: item.id,
+              category: item.category,
+              content: item.content,
+              content_pt: item.content_pt ?? match?.content_pt ?? null,
+              context_note: item.context_note,
+              source: item.source,
+              created_at: match?.created_at ?? null,
+              updated_at: match?.updated_at ?? null,
+              similarity_score: item.similarity_score,
+            };
+          })
+      : allFacts;
+
+    if (!selectedCategory) {
+      return list;
+    }
+    return list.filter(
+      (item) =>
+        (item.category.trim().toLowerCase() || "other") === selectedCategory,
+    );
+  }, [allFacts, semanticResults, selectedCategory, selectedSource]);
+
+  const visibleItems = useMemo(
+    () => displayedItems.slice(0, visibleLimit),
+    [displayedItems, visibleLimit],
+  );
 
   async function handleSearchSubmit(event: FormEvent) {
     event.preventDefault();
-    setFeedback(null);
 
     if (searchMode === "keyword") {
       setSemanticResults(null);
-      await loadFacts({
-        category: selectedCategory,
-        source: selectedSource,
-        q: searchQuery,
-      });
+      await loadFacts({ source: selectedSource, q: searchQuery });
       return;
     }
 
     const trimmed = searchQuery.trim();
     if (!trimmed) {
       setSemanticResults(null);
-      setFeedback({ kind: "error", text: t("memory.errSemanticEmpty") });
+      notify({ variant: "warning", titleKey: "memory.errSemanticEmpty" });
       return;
     }
 
     setSearching(true);
     const res = await apiRequest<SemanticSearchResponse>("api/v1/rag/search", {
       method: "POST",
-      body: JSON.stringify({ query: trimmed, limit: 20 }),
+      body: JSON.stringify({ query: trimmed, limit: 25 }),
     });
     setSearching(false);
 
     if (!res.ok || !res.data) {
-      setFeedback({
-        kind: "error",
-        text:
-          res.error ??
-          (res.status === 0
-            ? t("common.backendUnreachable")
-            : t("memory.errSemanticFailed")),
+      notify({
+        variant: "error",
+        titleKey:
+          res.status === 0
+            ? "common.backendUnreachable"
+            : "memory.errSemanticFailed",
       });
       return;
     }
 
+    setVisibleLimit(PAGE_SIZE);
     setSemanticResults(res.data.results);
   }
 
-  function handleClearSearch() {
+  function handleClearFilters() {
     setSearchQuery("");
+    setDebouncedKeyword("");
+    setSelectedCategory("");
+    setSelectedSource("");
     setSemanticResults(null);
+    setVisibleLimit(PAGE_SIZE);
     if (searchMode === "keyword") {
-      void loadFacts({ category: selectedCategory, source: selectedSource, q: "" });
+      void loadFacts({ source: "", q: "" });
     }
   }
 
   async function handleAddFact(event: FormEvent) {
     event.preventDefault();
-    setFeedback(null);
-
     const category = newCategory.trim();
     const content = newContent.trim();
     const contextNote = newContextNote.trim();
 
     if (!category || !content) {
-      setFeedback({ kind: "error", text: t("memory.errCategoryContentRequired") });
+      notify({
+        variant: "error",
+        titleKey: "memory.errCategoryContentRequired",
+      });
       return;
     }
 
@@ -338,87 +619,90 @@ export function RagMemoryManager() {
       body: JSON.stringify({
         category,
         content,
+        content_pt: locale === "pt-BR" ? content : null,
         context_note: contextNote || null,
       }),
     });
     setSavingNew(false);
 
-    if (!res.ok) {
-      setFeedback({
-        kind: "error",
-        text:
-          res.error ??
-          (res.status === 0 ? t("common.backendUnreachable") : t("memory.errSaveFact")),
+    if (!res.ok || !res.data) {
+      notify({
+        variant: "error",
+        titleKey:
+          res.status === 0 ? "common.backendUnreachable" : "memory.errSaveFact",
       });
       return;
     }
 
     setNewContent("");
     setNewContextNote("");
-    setShowAddForm(false);
+    setAddModalOpen(false);
     setSemanticResults(null);
     await loadFacts();
-    setFeedback({ kind: "success", text: t("memory.factSaved") });
+    await translateFactsBatch([res.data], locale);
   }
 
-  function startEdit(fact: RagFact) {
-    setFeedback(null);
+  function openEditModal(fact: RagFact) {
     setConfirmDeleteId(null);
-    setEditingId(fact.id);
+    setEditingFact(fact);
     setEditCategory(fact.category);
-    setEditContent(fact.content);
+    setEditContent(
+      locale === "pt-BR" ? fact.content_pt || fact.content : fact.content,
+    );
     setEditContextNote(fact.context_note ?? "");
   }
 
-  function cancelEdit() {
-    setEditingId(null);
-    setEditCategory("");
-    setEditContent("");
-    setEditContextNote("");
-  }
+  async function handleSaveEdit(event: FormEvent) {
+    event.preventDefault();
+    if (!editingFact) return;
 
-  async function handleSaveEdit(factId: string) {
-    setFeedback(null);
     const category = editCategory.trim();
     const content = editContent.trim();
     const contextNote = editContextNote.trim();
 
     if (!category || !content) {
-      setFeedback({ kind: "error", text: t("memory.errEditEmpty") });
+      notify({ variant: "error", titleKey: "memory.errEditEmpty" });
       return;
     }
 
     setSavingEdit(true);
-    const res = await apiRequest<RagFact>(`api/v1/rag/facts/${factId}`, {
+    const patchBody =
+      locale === "pt-BR"
+        ? {
+            category,
+            content: editingFact.content,
+            content_pt: content,
+            context_note: contextNote || null,
+          }
+        : {
+            category,
+            content,
+            context_note: contextNote || null,
+          };
+    const res = await apiRequest<RagFact>(`api/v1/rag/facts/${editingFact.id}`, {
       method: "PATCH",
-      body: JSON.stringify({
-        category,
-        content,
-        context_note: contextNote || null,
-      }),
+      body: JSON.stringify(patchBody),
     });
     setSavingEdit(false);
 
-    if (!res.ok) {
-      setFeedback({
-        kind: "error",
-        text:
-          res.error ??
-          (res.status === 0
-            ? t("common.backendUnreachable")
-            : t("memory.errUpdateFact")),
+    if (!res.ok || !res.data) {
+      notify({
+        variant: "error",
+        titleKey:
+          res.status === 0
+            ? "common.backendUnreachable"
+            : "memory.errUpdateFact",
       });
       return;
     }
 
-    cancelEdit();
+    setEditingFact(null);
     setSemanticResults(null);
     await loadFacts();
-    setFeedback({ kind: "success", text: t("memory.factUpdated") });
+    await translateFactsBatch([res.data], locale);
   }
 
   async function handleDeleteFact(factId: string) {
-    setFeedback(null);
     setDeletingId(factId);
     const res = await apiRequest<null>(`api/v1/rag/facts/${factId}`, {
       method: "DELETE",
@@ -426,40 +710,37 @@ export function RagMemoryManager() {
     setDeletingId(null);
 
     if (!res.ok) {
-      setFeedback({
-        kind: "error",
-        text:
-          res.error ??
-          (res.status === 0
-            ? t("common.backendUnreachable")
-            : t("memory.errDeleteFact")),
+      notify({
+        variant: "error",
+        titleKey:
+          res.status === 0
+            ? "common.backendUnreachable"
+            : "memory.errDeleteFact",
       });
       return;
     }
 
     setConfirmDeleteId(null);
     if (semanticResults) {
-      setSemanticResults((prev) => (prev ? prev.filter((item) => item.id !== factId) : null));
+      setSemanticResults((prev) =>
+        prev ? prev.filter((item) => item.id !== factId) : null,
+      );
     }
     await loadFacts();
-    setFeedback({ kind: "success", text: t("memory.factDeleted") });
+    notify({ variant: "success", titleKey: "memory.factDeleted" });
   }
 
   async function handleExportJson() {
-    setFeedback(null);
     setExporting(true);
     try {
       const response = await fetch("/api/backend/api/v1/rag/backup/export", {
         cache: "no-store",
       });
       if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as unknown;
-        setFeedback({
-          kind: "error",
-          text: extractErrorMessage(
-            payload,
-            t("memory.exportFailed", { status: response.status }),
-          ),
+        notify({
+          variant: "error",
+          titleKey: "memory.exportFailed",
+          params: { status: response.status },
         });
         return;
       }
@@ -479,38 +760,36 @@ export function RagMemoryManager() {
       link.remove();
       URL.revokeObjectURL(url);
 
-      setFeedback({
-        kind: "success",
-        text: t("memory.exportSuccess", { filename }),
+      notify({
+        variant: "success",
+        titleKey: "memory.exportSuccess",
+        params: { filename },
       });
     } catch {
-      setFeedback({ kind: "error", text: t("memory.exportUnreachable") });
+      notify({ variant: "error", titleKey: "memory.exportUnreachable" });
     } finally {
       setExporting(false);
     }
   }
 
-  async function handleBackupFileChange(event: ChangeEvent<HTMLInputElement>) {
-    setImportFileError(null);
-    setImportSummary(null);
+  async function processBackupFile(file: File | null | undefined) {
+    setImportFileErrorKey(null);
     setParsedBackup(null);
     setSelectedFileName(null);
     setSelectedFileSize(0);
 
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
+    if (!file) return;
 
     if (!file.name.toLowerCase().endsWith(".json")) {
-      setImportFileError(t("memory.errInvalidJsonExt"));
+      setImportFileErrorKey({ key: "memory.errInvalidJsonExt" });
       return;
     }
 
     if (file.size > MAX_BACKUP_BYTES) {
-      setImportFileError(
-        t("memory.errBackupTooLarge", { size: formatFileSize(file.size) }),
-      );
+      setImportFileErrorKey({
+        key: "memory.errBackupTooLarge",
+        params: { size: formatFileSize(file.size) },
+      });
       return;
     }
 
@@ -518,50 +797,61 @@ export function RagMemoryManager() {
       const text = await file.text();
       const parsed = JSON.parse(text) as unknown;
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        setImportFileError(t("memory.errBackupNotObject"));
+        setImportFileErrorKey({ key: "memory.errBackupNotObject" });
         return;
       }
       setSelectedFileName(file.name);
       setSelectedFileSize(file.size);
       setParsedBackup(parsed as Record<string, unknown>);
     } catch {
-      setImportFileError(t("memory.errBackupParse"));
+      setImportFileErrorKey({ key: "memory.errBackupParse" });
     }
+  }
+
+  async function handleBackupFileChange(event: ChangeEvent<HTMLInputElement>) {
+    await processBackupFile(event.target.files?.[0]);
+  }
+
+  function handleBackupDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDraggingBackup(false);
+    void processBackupFile(event.dataTransfer.files?.[0]);
   }
 
   async function handleRunImport(event: FormEvent) {
     event.preventDefault();
-    setImportFileError(null);
-    setImportSummary(null);
-    setFeedback(null);
+    setImportFileErrorKey(null);
 
     if (!parsedBackup) {
-      setImportFileError(t("memory.errChooseBackup"));
+      setImportFileErrorKey({ key: "memory.errChooseBackup" });
       return;
     }
 
     setImporting(true);
-    const res = await apiRequest<BackupImportResponse>("api/v1/rag/backup/import", {
-      method: "POST",
-      body: JSON.stringify({
-        mode: importMode,
-        restore_profile: restoreProfile,
-        backup: parsedBackup,
-      }),
-    });
+    const res = await apiRequest<BackupImportResponse>(
+      "api/v1/rag/backup/import",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          mode: importMode,
+          restore_profile: restoreProfile,
+          backup: parsedBackup,
+        }),
+      },
+    );
     setImporting(false);
 
     if (!res.ok || !res.data) {
-      setImportFileError(
-        res.error ??
-          (res.status === 0
-            ? t("common.backendUnreachable")
-            : t("memory.errImportFailed")),
-      );
+      notify({
+        variant: "error",
+        titleKey:
+          res.status === 0
+            ? "common.backendUnreachable"
+            : "memory.errImportFailed",
+      });
       return;
     }
 
-    setImportSummary(res.data);
     setParsedBackup(null);
     setSelectedFileName(null);
     setSelectedFileSize(0);
@@ -569,403 +859,572 @@ export function RagMemoryManager() {
       fileInputRef.current.value = "";
     }
     setSemanticResults(null);
-    await loadFacts();
+    setBackupModalOpen(false);
+    const refreshedFacts = await loadFacts();
+
+    notify({
+      variant: "success",
+      titleKey: "memory.importComplete",
+      params: {
+        mode: res.data.mode,
+        added: res.data.facts_added,
+        skipped: res.data.facts_skipped,
+        replaced: res.data.facts_replaced,
+        profileMsg: res.data.profile_restored
+          ? t("memory.profileRestored")
+          : t("memory.profileUnchanged"),
+        total: res.data.total_active_facts,
+      },
+    });
+
+    if (refreshedFacts) {
+      const untranslated = refreshedFacts.filter(
+        (f) => !f.content_pt || !f.content_pt.trim(),
+      );
+      if (untranslated.length > 0) {
+        await translateFactsBatch(untranslated);
+      }
+    }
   }
 
-  const displayedItems: Array<RagFact & { similarity_score?: number }> = semanticResults
-    ? semanticResults
-        .filter((item) => (!selectedCategory ? true : item.category === selectedCategory))
-        .filter((item) => (!selectedSource ? true : item.source === selectedSource))
-        .map((item) => {
-          const match = facts.find((f) => f.id === item.id);
-          return {
-            id: item.id,
-            category: item.category,
-            content: item.content,
-            context_note: item.context_note,
-            source: item.source,
-            created_at: match?.created_at ?? null,
-            updated_at: match?.updated_at ?? null,
-            similarity_score: item.similarity_score,
-          };
-        })
-    : facts;
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() || selectedCategory || selectedSource || semanticResults,
+  );
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col justify-between px-6 py-12">
-      <div className="space-y-6">
-        <TopNav />
+    <main className="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6 lg:py-8">
+      {/* Clean Header + 2 Action Buttons */}
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-[28px]">
+            {t("memory.title")}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
+            {t("memory.subtitle")}
+          </p>
+        </div>
 
-        {/* Header & Active Base CV Summary */}
-        <section
-          aria-label={t("memory.summaryAria")}
-          className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 shadow-sm"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-semibold text-white">{t("memory.title")}</h2>
-              <p className="mt-1 text-sm text-slate-400">{t("memory.subtitle")}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => void handleExportJson()}
-                disabled={exporting}
-                className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-sm font-medium text-sky-100 transition hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {exporting ? t("memory.exporting") : t("memory.exportJson")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowImportPanel((prev) => !prev);
-                  setImportFileError(null);
-                }}
-                className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-700"
-              >
-                {showImportPanel ? t("memory.closeImport") : t("memory.importJson")}
-              </button>
-            </div>
-          </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setImportFileErrorKey(null);
+              setBackupModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+          >
+            <Archive className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span>{t("memory.backupBtn")}</span>
+          </button>
 
-          <div className="mt-4 rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm">
-            {activeProfile ? (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 text-slate-200">
-                  <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                    {t("memory.activeBaseCv")}
-                  </span>
-                  <span className="font-medium text-white">{activeProfile.filename}</span>
-                  <span className="rounded-full border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-medium uppercase text-slate-300">
-                    {activeProfile.detected_language || "en"}
-                  </span>
-                  <span className="text-xs text-slate-400">
-                    {formatFileSize(activeProfile.file_size_bytes)}
-                  </span>
-                  {activeProfile.created_at && (
-                    <span className="text-xs text-slate-400">
-                      {t("memory.uploadedAt", {
-                        ts: formatLocalTimestamp(activeProfile.created_at) ?? "—",
-                      })}
-                    </span>
-                  )}
-                </div>
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-                  {t("memory.storedFactsCount", { count: totalFacts })}
-                </span>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2 text-slate-300">
-                <span>{t("memory.noActiveCv")}</span>
-                <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-200">
-                  {t("memory.storedFactsCount", { count: totalFacts })}
-                </span>
-              </div>
+          <button
+            type="button"
+            onClick={() => setAddModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <span>{t("memory.addFactBtn")}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Compact Active Base CV & Count Strip */}
+      <section
+        aria-label={t("memory.summaryAria")}
+        className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-xs"
+      >
+        {activeProfile ? (
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-[var(--text-primary)]">
+            <FileText
+              className="h-4 w-4 shrink-0 text-[var(--accent-primary)]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span className="font-semibold text-[var(--text-muted)]">
+              {t("memory.activeBaseCv")}
+            </span>
+            <span className="truncate font-semibold">
+              {activeProfile.filename}
+            </span>
+            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-[var(--text-muted)]">
+              {activeProfile.detected_language || "en"}
+            </span>
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+              {formatFileSize(activeProfile.file_size_bytes)}
+            </span>
+            {activeProfile.created_at && (
+              <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                {t("memory.uploadedAt", {
+                  ts: formatLocalTimestamp(activeProfile.created_at) ?? "",
+                })}
+              </span>
             )}
           </div>
-
-          {/* JSON Backup Import Panel */}
-          {showImportPanel && (
-            <form
-              onSubmit={handleRunImport}
-              className="mt-4 space-y-4 rounded-lg border border-slate-700 bg-slate-950/80 p-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-medium text-white">
-                    {t("memory.importTitle")}
-                  </h3>
-                  <p className="text-xs text-slate-400">{t("memory.importDesc")}</p>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="rag-backup-file"
-                  className="block text-xs font-medium text-slate-300"
-                >
-                  {t("memory.backupFileLabel")}
-                </label>
-                <input
-                  ref={fileInputRef}
-                  id="rag-backup-file"
-                  type="file"
-                  accept=".json,application/json"
-                  onChange={(e) => void handleBackupFileChange(e)}
-                  className="mt-1 block w-full text-sm text-slate-300 file:mr-3 file:rounded-lg file:border file:border-slate-700 file:bg-slate-800 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-slate-100 hover:file:bg-slate-700"
-                />
-                {selectedFileName && (
-                  <p className="mt-1 text-xs text-emerald-300">
-                    {t("memory.fileReady", {
-                      name: selectedFileName,
-                      size: formatFileSize(selectedFileSize),
-                    })}
-                  </p>
-                )}
-              </div>
-
-              <fieldset className="space-y-2">
-                <legend className="text-xs font-medium text-slate-300">
-                  {t("memory.importMode")}
-                </legend>
-                <div className="flex flex-wrap gap-3">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-200">
-                    <input
-                      type="radio"
-                      name="import-mode"
-                      value="merge"
-                      checked={importMode === "merge"}
-                      onChange={() => setImportMode("merge")}
-                      className="accent-sky-500"
-                    />
-                    <span>{t("memory.modeMerge")}</span>
-                  </label>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-200">
-                    <input
-                      type="radio"
-                      name="import-mode"
-                      value="replace"
-                      checked={importMode === "replace"}
-                      onChange={() => setImportMode("replace")}
-                      className="accent-amber-500"
-                    />
-                    <span>{t("memory.modeReplace")}</span>
-                  </label>
-                </div>
-              </fieldset>
-
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-200">
-                <input
-                  type="checkbox"
-                  checked={restoreProfile}
-                  onChange={(e) => setRestoreProfile(e.target.checked)}
-                  className="accent-sky-500"
-                />
-                <span>{t("memory.restoreProfile")}</span>
-              </label>
-
-              {importFileError && (
-                <div
-                  role="alert"
-                  className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
-                >
-                  {importFileError}
-                </div>
-              )}
-
-              {importSummary && (
-                <div
-                  role="status"
-                  className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
-                >
-                  {t("memory.importComplete", {
-                    mode: importSummary.mode,
-                    added: importSummary.facts_added,
-                    skipped: importSummary.facts_skipped,
-                    replaced: importSummary.facts_replaced,
-                    profileMsg: importSummary.profile_restored
-                      ? t("memory.profileRestored")
-                      : t("memory.profileUnchanged"),
-                    total: importSummary.total_active_facts,
-                  })}
-                </div>
-              )}
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="submit"
-                  disabled={importing || !parsedBackup}
-                  className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-3.5 py-2 text-xs font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {importing ? t("memory.importing") : t("memory.runImport")}
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
-
-        <FeedbackBanner feedback={feedback} />
-
-        {loadError && (
-          <div
-            role="alert"
-            className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200"
-          >
-            {loadError}
+        ) : (
+          <div className="flex items-center gap-2 text-[var(--text-muted)]">
+            <Database className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span>{t("memory.noActiveCv")}</span>
           </div>
         )}
 
-        {/* Search, Filter & Add Fact Bar */}
-        <section
-          aria-label={t("memory.searchSectionAria")}
-          className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/70 p-5 shadow-sm"
+        <span
+          className="shrink-0 rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums"
+          style={{
+            backgroundColor: "var(--status-success-soft)",
+            color: "var(--status-success)",
+          }}
         >
-          <form onSubmit={handleSearchSubmit} className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={
-                  searchMode === "keyword"
-                    ? t("memory.keywordPlaceholder")
-                    : t("memory.semanticPlaceholder")
-                }
-                aria-label={t("memory.searchAria")}
-                className="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
-              />
-              <div
-                role="group"
-                aria-label={t("memory.searchModeAria")}
-                className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5"
-              >
-                <button
-                  type="button"
-                  onClick={() => setSearchMode("keyword")}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                    searchMode === "keyword"
-                      ? "bg-slate-800 text-white"
-                      : "text-slate-400 hover:text-slate-200"
-                  }`}
-                >
-                  {t("memory.modeKeyword")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSearchMode("semantic")}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                    searchMode === "semantic"
-                      ? "bg-sky-500/20 text-sky-200"
-                      : "text-slate-400 hover:text-slate-200"
-                  }`}
-                >
-                  {t("memory.modeSemantic")}
-                </button>
-              </div>
+          {t("memory.storedFactsCount", { count: totalFacts })}
+        </span>
+      </section>
+
+      {/* Search & Filter Toolbar (CLS = 0) */}
+      <section
+        aria-label={t("memory.searchSectionAria")}
+        className="mb-5 space-y-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+      >
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex flex-wrap items-center gap-2.5"
+        >
+          <div className="relative min-w-[220px] flex-1">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                searchMode === "keyword"
+                  ? t("memory.keywordPlaceholder")
+                  : t("memory.semanticPlaceholder")
+              }
+              aria-label={t("memory.searchAria")}
+              className="w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2 pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            />
+          </div>
+
+          {/* Keyword vs Semantic Toggle */}
+          <div
+            role="group"
+            aria-label={t("memory.searchModeAria")}
+            className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-0.5"
+          >
+            <button
+              type="button"
+              aria-pressed={searchMode === "keyword"}
+              onClick={() => setSearchMode("keyword")}
+              className={`rounded-[5px] px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${
+                searchMode === "keyword"
+                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {t("memory.modeKeyword")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={searchMode === "semantic"}
+              onClick={() => setSearchMode("semantic")}
+              className={`inline-flex items-center gap-1 rounded-[5px] px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${
+                searchMode === "semantic"
+                  ? "bg-[var(--accent-soft)] text-[var(--accent-soft-text)] shadow-sm"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+              <span>{t("memory.modeSemantic")}</span>
+            </button>
+          </div>
+
+          {searchMode === "semantic" && (
+            <button
+              type="submit"
+              disabled={searching}
+              className="rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+            >
+              {searching ? t("common.searching") : t("common.search")}
+            </button>
+          )}
+
+          <select
+            aria-label={t("memory.filterSourceAria")}
+            value={selectedSource}
+            onChange={(e) => setSelectedSource(e.target.value)}
+            className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+          >
+            <option value="">{t("memory.allSources")}</option>
+            {sources.map((src) => (
+              <option key={src} value={src}>
+                {getSourceLabel(src)}
+              </option>
+            ))}
+          </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              {t("common.clear")}
+            </button>
+          )}
+        </form>
+
+        {/* Horizontal Category Filter Pills with Counts */}
+        <div
+          role="group"
+          aria-label={t("memory.filterCategoryAria")}
+          className="flex flex-wrap items-center gap-1.5 pt-1"
+        >
+          {categoryPills.map((pill) => {
+            const active = selectedCategory === pill.id;
+            return (
               <button
-                type="submit"
-                disabled={searching || loading}
-                className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-700 disabled:opacity-50"
+                key={pill.id || "all"}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setSelectedCategory(pill.id);
+                  setVisibleLimit(PAGE_SIZE);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                  active
+                    ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] font-semibold text-[var(--accent-soft-text)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                }`}
               >
-                {searching ? t("common.searching") : t("common.search")}
+                <span>{pill.label}</span>
+                <span className="font-mono text-[11px] tabular-nums opacity-80">
+                  {pill.count}
+                </span>
               </button>
-              {(searchQuery || semanticResults) && (
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Facts List */}
+      <section aria-label={t("memory.storedFactsAria")} className="space-y-3">
+        {semanticResults && (
+          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+            <span>
+              {t("memory.semanticMatches", {
+                count: displayedItems.length,
+                query: searchQuery.trim(),
+              })}
+            </span>
+          </div>
+        )}
+
+        {loading && allFacts.length === 0 ? (
+          <div className="space-y-3" aria-hidden="true">
+            {[1, 2, 3, 4].map((slot) => (
+              <div
+                key={slot}
+                className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex gap-2">
+                    <div className="h-5 w-20 rounded-full bg-[var(--bg-surface-subtle)]" />
+                    <div className="h-5 w-16 rounded-full bg-[var(--bg-surface-subtle)]" />
+                  </div>
+                  <div className="h-4 w-36 rounded bg-[var(--bg-surface-subtle)]" />
+                </div>
+                <div className="mt-3 h-4 w-11/12 rounded bg-[var(--bg-surface-subtle)]" />
+                <div className="mt-2 h-4 w-2/3 rounded bg-[var(--bg-surface-subtle)]" />
+              </div>
+            ))}
+          </div>
+        ) : loadFailed && allFacts.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
+            <p className="text-sm text-[var(--text-muted)]">
+              {t("memory.errLoadFacts")}
+            </p>
+            <button
+              type="button"
+              onClick={() => void loadFacts()}
+              className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+            >
+              {t("common.retry")}
+            </button>
+          </div>
+        ) : displayedItems.length === 0 ? (
+          <div className="flex flex-col items-center gap-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-10 text-center">
+            <p className="max-w-md text-sm text-[var(--text-muted)]">
+              {totalFacts === 0
+                ? t("memory.emptyAll")
+                : t("memory.emptyFiltered")}
+            </p>
+            {totalFacts === 0 ? (
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
-                  onClick={handleClearSearch}
-                  className="rounded-lg border border-slate-800 px-3 py-2 text-sm text-slate-400 transition hover:text-slate-200"
+                  onClick={() => setAddModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-primary-hover)]"
                 >
-                  {t("common.clear")}
+                  <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+                  <span>{t("memory.addFactBtn")}</span>
                 </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  aria-label={t("memory.filterCategoryAria")}
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-sky-500 focus:outline-none"
+                <button
+                  type="button"
+                  onClick={() => setBackupModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                 >
-                  <option value="">{t("memory.allCategories")}</option>
-                  {categories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  aria-label={t("memory.filterSourceAria")}
-                  value={selectedSource}
-                  onChange={(e) => setSelectedSource(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 focus:border-sky-500 focus:outline-none"
-                >
-                  <option value="">{t("memory.allSources")}</option>
-                  {sources.map((src) => (
-                    <option key={src} value={src}>
-                      {src}
-                    </option>
-                  ))}
-                </select>
+                  <Archive className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>{t("memory.backupBtn")}</span>
+                </button>
               </div>
-
+            ) : (
               <button
                 type="button"
-                onClick={() => setShowAddForm((prev) => !prev)}
-                className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-200 transition hover:bg-emerald-500/25"
+                onClick={handleClearFilters}
+                className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
               >
-                {showAddForm ? t("common.cancel") : t("memory.addFactBtn")}
+                {t("memory.clearFilters")}
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-3">
+              {visibleItems.map((fact) => {
+                const isConfirmingDelete = confirmDeleteId === fact.id;
+                const displayTs = formatLocalTimestamp(
+                  fact.updated_at ?? fact.created_at,
+                );
+
+                return (
+                  <article
+                    key={fact.id}
+                    className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 transition-colors duration-150 hover:border-[var(--border-strong)]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--accent-soft-text)]">
+                          {getCategoryLabel(fact.category)}
+                        </span>
+                        <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
+                          {getSourceLabel(fact.source)}
+                        </span>
+                        {typeof fact.similarity_score === "number" && (
+                          <span
+                            className="rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums"
+                            style={{
+                              backgroundColor: "var(--status-success-soft)",
+                              color: "var(--status-success)",
+                            }}
+                          >
+                            {t("onboarding.matchBadge", {
+                              pct: `${Math.round(fact.similarity_score * 100)}%`,
+                            })}
+                          </span>
+                        )}
+                      </div>
+
+                      {displayTs && (
+                        <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                          {displayTs}
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="mt-2.5 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-primary)]">
+                      {locale === "pt-BR"
+                        ? fact.content_pt || fact.content
+                        : fact.content}
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2.5">
+                      <div className="min-w-0 flex-1 text-xs text-[var(--text-muted)]">
+                        {fact.context_note
+                          ? t("memory.contextPrefix", {
+                              note: fact.context_note,
+                            })
+                          : null}
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {isConfirmingDelete ? (
+                          <>
+                            <span
+                              className="text-xs font-semibold"
+                              style={{ color: "var(--status-danger)" }}
+                            >
+                              {t("memory.deleteConfirm")}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteFact(fact.id)}
+                              disabled={deletingId === fact.id}
+                              className="rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-semibold disabled:opacity-50"
+                              style={{
+                                backgroundColor: "var(--status-danger-soft)",
+                                borderColor: "var(--status-danger)",
+                                color: "var(--status-danger)",
+                              }}
+                            >
+                              {deletingId === fact.id
+                                ? t("common.deleting")
+                                : t("common.confirm")}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              disabled={deletingId === fact.id}
+                              className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]"
+                            >
+                              {t("common.cancel")}
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(fact)}
+                              className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)]"
+                            >
+                              <Pencil
+                                className="h-3 w-3"
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                              <span>{t("common.edit")}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(fact.id)}
+                              className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs font-semibold transition-opacity hover:opacity-90"
+                              style={{
+                                backgroundColor: "var(--status-danger-soft)",
+                                borderColor: "var(--status-danger)",
+                                color: "var(--status-danger)",
+                              }}
+                            >
+                              <Trash2
+                                className="h-3 w-3"
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                              <span>{t("common.delete")}</span>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Pagination / Load More (>50 facts) */}
+            {displayedItems.length > visibleLimit && (
+              <div className="flex flex-col items-center gap-2 pt-3">
+                <p className="text-xs text-[var(--text-muted)]">
+                  {t("memory.showingCount", {
+                    shown: visibleItems.length,
+                    total: displayedItems.length,
+                  })}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit((prev) => prev + PAGE_SIZE)}
+                  className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-subtle)]"
+                >
+                  {t("memory.loadMore", {
+                    remaining: displayedItems.length - visibleLimit,
+                  })}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      {/* ADD FACT MODAL */}
+      {addModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          role="presentation"
+          onClick={(event) => {
+            if (!savingNew && event.target === event.currentTarget) {
+              setAddModalOpen(false);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-fact-modal-title"
+            className="w-full max-w-lg rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
+            style={{ boxShadow: "var(--shadow-md)" }}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h2
+                id="add-fact-modal-title"
+                className="font-display text-lg font-semibold text-[var(--text-primary)]"
+              >
+                {t("memory.addFactTitle")}
+              </h2>
+              <button
+                type="button"
+                disabled={savingNew}
+                onClick={() => setAddModalOpen(false)}
+                aria-label={t("common.close")}
+                className="rounded-[var(--radius-sm)] p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
-          </form>
 
-          {/* Add Fact Form */}
-          {showAddForm && (
-            <form
-              onSubmit={handleAddFact}
-              className="space-y-3 border-t border-slate-800 pt-4"
-            >
-              <h3 className="text-sm font-medium text-white">
-                {t("memory.addFactTitle")}
-              </h3>
+            <form onSubmit={handleAddFact} className="mt-4 space-y-4">
               <div>
                 <label
                   htmlFor="new-fact-category"
-                  className="block text-xs font-medium text-slate-300"
+                  className="block text-xs font-semibold text-[var(--text-primary)]"
                 >
                   {t("memory.categoryLabel")}
                 </label>
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  {CATEGORY_SUGGESTIONS.map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setNewCategory(preset)}
-                      className={`rounded-full border px-2.5 py-0.5 text-xs transition ${
-                        newCategory === preset
-                          ? "border-sky-500/50 bg-sky-500/20 text-sky-200"
-                          : "border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200"
-                      }`}
-                    >
-                      {preset}
-                    </button>
-                  ))}
-                </div>
-                <input
+                <select
                   id="new-fact-category"
-                  type="text"
-                  maxLength={64}
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value)}
-                  placeholder={t("memory.categoryPlaceholder")}
-                  className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none sm:max-w-xs"
-                />
+                  className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                >
+                  {CANONICAL_CATEGORIES.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {t(preset.labelKey)}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>
                 <label
                   htmlFor="new-fact-content"
-                  className="block text-xs font-medium text-slate-300"
+                  className="block text-xs font-semibold text-[var(--text-primary)]"
                 >
                   {t("memory.factContentLabel", { count: newContent.length })}
                 </label>
                 <textarea
                   id="new-fact-content"
-                  rows={3}
+                  rows={4}
                   maxLength={4000}
                   value={newContent}
                   onChange={(e) => setNewContent(e.target.value)}
                   placeholder={t("memory.factContentPlaceholder")}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                  className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="new-fact-context"
-                  className="block text-xs font-medium text-slate-300"
+                  className="block text-xs font-semibold text-[var(--text-primary)]"
                 >
                   {t("memory.contextNoteLabel")}
                 </label>
@@ -976,208 +1435,470 @@ export function RagMemoryManager() {
                   value={newContextNote}
                   onChange={(e) => setNewContextNote(e.target.value)}
                   placeholder={t("memory.contextNotePlaceholder")}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                  className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 />
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] pt-4">
+                <button
+                  type="button"
+                  disabled={savingNew}
+                  onClick={() => setAddModalOpen(false)}
+                  className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)]"
+                >
+                  {t("common.cancel")}
+                </button>
                 <button
                   type="submit"
                   disabled={savingNew}
-                  className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-4 py-2 text-xs font-medium text-emerald-100 transition hover:bg-emerald-500/30 disabled:opacity-50"
+                  className="rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
                 >
-                  {savingNew ? t("memory.savingEmbedding") : t("memory.saveFact")}
+                  {savingNew
+                    ? t("memory.savingEmbedding")
+                    : t("memory.saveFact")}
                 </button>
               </div>
             </form>
-          )}
-        </section>
+          </div>
+        </div>
+      )}
 
-        {/* Facts List */}
-        <section aria-label={t("memory.storedFactsAria")} className="space-y-3">
-          {semanticResults && (
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>
-                {t("memory.semanticMatches", {
-                  count: displayedItems.length,
-                  query: searchQuery.trim(),
-                })}
-              </span>
-            </div>
-          )}
-
-          {loading ? (
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6 text-center text-sm text-slate-400">
-              {t("memory.loadingFacts")}
-            </div>
-          ) : displayedItems.length === 0 ? (
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-8 text-center text-sm text-slate-400">
-              {totalFacts === 0 ? t("memory.emptyAll") : t("memory.emptyFiltered")}
-            </div>
-          ) : (
-            displayedItems.map((fact) => {
-              const isEditing = editingId === fact.id;
-              const isConfirmingDelete = confirmDeleteId === fact.id;
-              const displayTs = formatLocalTimestamp(fact.updated_at ?? fact.created_at);
-
-              return (
-                <article
-                  key={fact.id}
-                  className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm"
+      {/* EDIT FACT MODAL */}
+      {editingFact && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          role="presentation"
+          onClick={(event) => {
+            if (!savingEdit && event.target === event.currentTarget) {
+              setEditingFact(null);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-fact-modal-title"
+            className="w-full max-w-lg rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
+            style={{ boxShadow: "var(--shadow-md)" }}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="edit-fact-modal-title"
+                  className="font-display text-lg font-semibold text-[var(--text-primary)]"
                 >
-                  {isEditing ? (
-                    <div className="space-y-3">
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div>
-                          <label className="block text-xs font-medium text-slate-300">
-                            {t("memory.categoryLabel")}
-                          </label>
-                          <input
-                            type="text"
-                            maxLength={64}
-                            value={editCategory}
-                            onChange={(e) => setEditCategory(e.target.value)}
-                            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-sky-500 focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-slate-300">
-                            {t("memory.contextNoteLabel")}
-                          </label>
-                          <input
-                            type="text"
-                            maxLength={255}
-                            value={editContextNote}
-                            onChange={(e) => setEditContextNote(e.target.value)}
-                            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-sky-500 focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-slate-300">
-                          {t("memory.contentCounter", { count: editContent.length })}
-                        </label>
-                        <textarea
-                          rows={3}
-                          maxLength={4000}
-                          value={editContent}
-                          onChange={(e) => setEditContent(e.target.value)}
-                          className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-sky-500 focus:outline-none"
-                        />
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void handleSaveEdit(fact.id)}
-                          disabled={savingEdit}
-                          className="rounded-lg border border-sky-500/40 bg-sky-500/20 px-3 py-1.5 text-xs font-medium text-sky-100 transition hover:bg-sky-500/30 disabled:opacity-50"
-                        >
-                          {savingEdit ? t("common.saving") : t("memory.saveChanges")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={cancelEdit}
-                          disabled={savingEdit}
-                          className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
-                        >
-                          {t("common.cancel")}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-full border border-sky-500/30 bg-sky-500/15 px-2.5 py-0.5 text-xs font-medium text-sky-200">
-                            {fact.category}
-                          </span>
-                          <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs text-slate-300">
-                            {fact.source}
-                          </span>
-                          {typeof fact.similarity_score === "number" && (
-                            <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-                              {t("onboarding.matchBadge", {
-                                pct: `${Math.round(fact.similarity_score * 100)}%`,
-                              })}
-                            </span>
-                          )}
-                        </div>
-                        {displayTs && (
-                          <span className="text-xs text-slate-400">
-                            {t("memory.updatedAt", { ts: displayTs })}
-                          </span>
-                        )}
-                      </div>
+                  {t("memory.editFactTitle")}
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                  {t("memory.editFactSubtitle")}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={() => setEditingFact(null)}
+                aria-label={t("common.close")}
+                className="rounded-[var(--radius-sm)] p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
 
-                      <p className="whitespace-pre-wrap text-sm text-slate-100">
-                        {fact.content}
-                      </p>
+            <form onSubmit={handleSaveEdit} className="mt-4 space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="edit-fact-category"
+                    className="block text-xs font-semibold text-[var(--text-primary)]"
+                  >
+                    {t("memory.categoryLabel")}
+                  </label>
+                  <select
+                    id="edit-fact-category"
+                    value={editCategory}
+                    onChange={(e) => setEditCategory(e.target.value)}
+                    className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  >
+                    {CANONICAL_CATEGORIES.map((preset) => (
+                      <option key={preset.id} value={preset.id}>
+                        {t(preset.labelKey)}
+                      </option>
+                    ))}
+                    {editCategory &&
+                      !CANONICAL_CATEGORY_MAP[editCategory.trim().toLowerCase()] && (
+                        <option value={editCategory}>
+                          {formatCustomCategory(editCategory)}
+                        </option>
+                      )}
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-fact-context"
+                    className="block text-xs font-semibold text-[var(--text-primary)]"
+                  >
+                    {t("memory.contextNoteLabel")}
+                  </label>
+                  <input
+                    id="edit-fact-context"
+                    type="text"
+                    maxLength={255}
+                    value={editContextNote}
+                    onChange={(e) => setEditContextNote(e.target.value)}
+                    className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                  />
+                </div>
+              </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <div className="text-xs text-slate-400">
-                          {fact.context_note ? (
-                            <span>
-                              {t("memory.contextPrefix", { note: fact.context_note })}
-                            </span>
-                          ) : null}
-                        </div>
+              <div>
+                <label
+                  htmlFor="edit-fact-content"
+                  className="block text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  {t("memory.contentCounter", { count: editContent.length })}
+                </label>
+                <textarea
+                  id="edit-fact-content"
+                  rows={4}
+                  maxLength={4000}
+                  value={editContent}
+                  onChange={(e) => setEditContent(e.target.value)}
+                  className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                />
+              </div>
 
-                        <div className="flex items-center gap-2">
-                          {isConfirmingDelete ? (
-                            <>
-                              <span className="text-xs text-rose-300">
-                                {t("memory.deleteConfirm")}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => void handleDeleteFact(fact.id)}
-                                disabled={deletingId === fact.id}
-                                className="rounded-lg border border-rose-500/40 bg-rose-500/20 px-2.5 py-1 text-xs font-medium text-rose-200 transition hover:bg-rose-500/30 disabled:opacity-50"
-                              >
-                                {deletingId === fact.id
-                                  ? t("common.deleting")
-                                  : t("common.confirm")}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(null)}
-                                disabled={deletingId === fact.id}
-                                className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-700"
-                              >
-                                {t("common.cancel")}
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => startEdit(fact)}
-                                className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
-                              >
-                                {t("common.edit")}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingId(null);
-                                  setConfirmDeleteId(fact.id);
-                                }}
-                                className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20"
-                              >
-                                {t("common.delete")}
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+              <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] pt-4">
+                <button
+                  type="button"
+                  disabled={savingEdit}
+                  onClick={() => setEditingFact(null)}
+                  className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)]"
+                >
+                  {t("common.cancel")}
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+                >
+                  {savingEdit ? t("common.saving") : t("memory.saveChanges")}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* BACKUP & RESTORE MODAL */}
+      {backupModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          role="presentation"
+          onClick={(event) => {
+            if (
+              !importing &&
+              !exporting &&
+              event.target === event.currentTarget
+            ) {
+              setBackupModalOpen(false);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="backup-modal-title"
+            className="w-full max-w-lg rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
+            style={{ boxShadow: "var(--shadow-md)" }}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="backup-modal-title"
+                  className="font-display text-lg font-semibold text-[var(--text-primary)]"
+                >
+                  {t("memory.backupModalTitle")}
+                </h2>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  {t("memory.backupModalDesc")}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={importing || exporting}
+                onClick={() => setBackupModalOpen(false)}
+                aria-label={t("common.close")}
+                className="rounded-[var(--radius-sm)] p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              {/* Zero-Secret Export Card */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-4">
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-xs font-semibold text-[var(--text-primary)]">
+                    {t("memory.exportSectionTitle")}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                    {t("memory.exportSectionDesc")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={exporting}
+                  onClick={() => void handleExportJson()}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>
+                    {exporting ? t("memory.exporting") : t("memory.exportJson")}
+                  </span>
+                </button>
+              </div>
+
+              {/* Restore / Import Form */}
+              <form
+                onSubmit={handleRunImport}
+                className="space-y-4 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-4"
+              >
+                <div>
+                  <h3 className="text-xs font-semibold text-[var(--text-primary)]">
+                    {t("memory.importTitle")}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                    {t("memory.importDesc")}
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="rag-backup-file"
+                    className="block text-xs font-semibold text-[var(--text-primary)]"
+                  >
+                    {t("memory.backupFileLabel")}
+                  </label>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => fileInputRef.current?.click()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDraggingBackup(true);
+                    }}
+                    onDragLeave={() => setIsDraggingBackup(false)}
+                    onDrop={handleBackupDrop}
+                    className={`mt-1.5 flex cursor-pointer flex-col items-center justify-center rounded-[var(--radius-sm)] border-2 border-dashed px-4 py-5 text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                      isDraggingBackup
+                        ? "border-[var(--accent-primary)] bg-[var(--accent-soft)]"
+                        : "border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)]"
+                    }`}
+                  >
+                    <Upload
+                      className="h-5 w-5 text-[var(--accent-primary)]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">
+                      {t("memory.importDropzoneTitle")}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                      {t("memory.importDropzoneHint")}
+                    </p>
+                    <input
+                      ref={fileInputRef}
+                      id="rag-backup-file"
+                      type="file"
+                      accept=".json,application/json"
+                      onChange={(e) => void handleBackupFileChange(e)}
+                      className="sr-only"
+                    />
+                  </div>
+                  {selectedFileName && (
+                    <p
+                      className="mt-2 text-xs font-semibold"
+                      style={{ color: "var(--status-success)" }}
+                    >
+                      {t("memory.fileReady", {
+                        name: selectedFileName,
+                        size: formatFileSize(selectedFileSize),
+                      })}
+                    </p>
                   )}
-                </article>
-              );
-            })
-          )}
-        </section>
-      </div>
+                </div>
+
+                <fieldset className="space-y-2">
+                  <legend className="text-xs font-semibold text-[var(--text-primary)]">
+                    {t("memory.importMode")}
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    <label className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)]">
+                      <input
+                        type="radio"
+                        name="import-mode"
+                        value="merge"
+                        checked={importMode === "merge"}
+                        onChange={() => setImportMode("merge")}
+                        className="accent-[var(--accent-primary)]"
+                      />
+                      <span>{t("memory.modeMerge")}</span>
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)]">
+                      <input
+                        type="radio"
+                        name="import-mode"
+                        value="replace"
+                        checked={importMode === "replace"}
+                        onChange={() => setImportMode("replace")}
+                        className="accent-[var(--accent-primary)]"
+                      />
+                      <span>{t("memory.modeReplace")}</span>
+                    </label>
+                  </div>
+                </fieldset>
+
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-primary)]">
+                  <input
+                    type="checkbox"
+                    checked={restoreProfile}
+                    onChange={(e) => setRestoreProfile(e.target.checked)}
+                    className="accent-[var(--accent-primary)]"
+                  />
+                  <span>{t("memory.restoreProfile")}</span>
+                </label>
+
+                {importFileErrorKey && (
+                  <p
+                    role="alert"
+                    className="rounded-[var(--radius-sm)] border px-3 py-2 text-xs font-medium"
+                    style={{
+                      backgroundColor: "var(--status-danger-soft)",
+                      borderColor: "var(--status-danger)",
+                      color: "var(--status-danger)",
+                    }}
+                  >
+                    {t(importFileErrorKey.key, importFileErrorKey.params)}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={importing || !parsedBackup}
+                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+                  >
+                    <Upload className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>
+                      {importing
+                        ? t("memory.importing")
+                        : t("memory.runImport")}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* BILINGUAL MEMORY TRANSLATION PROGRESS MODAL */}
+      {translationModal.open && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          role="presentation"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="memory-translation-modal-title"
+            className="w-full max-w-md rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
+            style={{ boxShadow: "var(--shadow-md)" }}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+                <Languages className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2
+                  id="memory-translation-modal-title"
+                  className="font-display text-base font-semibold text-[var(--text-primary)]"
+                >
+                  {t("memory.translatingTitle")}
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                  {t("memory.translatingDesc")}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <div className="flex items-center justify-between text-xs font-medium text-[var(--text-primary)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <RefreshCw
+                    className="h-3.5 w-3.5 animate-spin text-[var(--accent-primary)]"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  {t("memory.translatingProgress", {
+                    current: Math.max(1, translationModal.current),
+                    total: translationModal.total,
+                  })}
+                </span>
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  {translationModal.current}/{translationModal.total}
+                </span>
+              </div>
+
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-surface-subtle)]">
+                <div
+                  className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-200"
+                  style={{
+                    width: `${
+                      translationModal.total > 0
+                        ? Math.round(
+                            (translationModal.current / translationModal.total) *
+                              100,
+                          )
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
+
+              {translationModal.latestPreview && (
+                <div className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-3 py-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    {t("memory.translatingLatest")}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-xs text-[var(--text-primary)]">
+                    {translationModal.latestPreview}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex justify-end pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    translationAbortRef.current = true;
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)]"
+                >
+                  <Square className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                  <span>{t("memory.translatingStop")}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

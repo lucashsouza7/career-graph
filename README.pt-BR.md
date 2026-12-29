@@ -2,26 +2,50 @@
 
 # CareerGraph
 
-O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos para cada vaga e valida os arquivos exportados em um parser de PDF real.
+O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos para cada vaga e valida cada arquivo exportado em um parser de PDF real.
 
-> **Status do Projeto:** Sprint 09 concluída (`BL-001` a `BL-010`). A stack Docker Compose, cofre local criptografado AES-256-GCM / Argon2id, Multi-LLM Provider Factory com failover do Key Pool e fallback opcional para Ollama local, wizard `/onboarding` em 4 passos (upload de CV Base, RAG multilíngue local em `pgvector`, entrevista do Agente 0 e resolução de conflitos), tela `/jobs` com Ingestão Ética em 3 Camadas e Detector de ATS, pipeline LangGraph de 4 agentes com exportação ATS-safe (PDF/DOCX/Markdown auditados com `pdfplumber`), a extensão local de navegador de 1 clique (`extension/`), a Fila de Lote Linear `/batches` com timeline SSE ao vivo, cards HITL inline e exportação em ZIP, o Painel de Entrega unificado `/delivery/[runId]`, o Gerenciador de Memória RAG & Backup JSON (`/memory`), o Painel Vivo de Saúde das Chaves & Arize Phoenix (`/settings`), o **Mini Rastreador de Candidaturas (`/tracker`, Tabela e Kanban)**, a **Interface Bilíngue completa (`EN` / `PT-BR`)** e os **Evals Automatizados em 2 Camadas (`pytest -m eval` + LLM-as-a-Judge local opcional)** já estão funcionando. Próximo passo: Redesign Visual da Web UI e Extensão + Logo (`BL-011`).
+> **Versão Atual:** Aplicação `v0.10.0` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
 
-## O que o projeto faz
-- **Captura vagas em 1 clique (caminho recomendado) ou por URL:** Use a extensão local de navegador (`extension/`) para enviar qualquer vaga aberta — inclusive em portais que exigem login como LinkedIn, Indeed ou Glassdoor — direto para o seu CareerGraph local. Você também pode colar qualquer URL pública em `/jobs`; quando um site bloqueia bots ou exige login, o sistema pausa de forma transparente para colagem manual, sem tentar burlar proteções.
-- **Pergunta uma vez e lembra nas próximas vagas:** Salva fatos atômicos da sua carreira em uma base RAG multilíngue local com `pgvector` e embeddings ONNX gratuitos (`fastembed` / `paraphrase-multilingual-MiniLM-L12-v2`). Lacunas inéditas abrem perguntas interativas (*Human-in-the-Loop*) e informações conflitantes pedem confirmação antes de sobrescrever a memória.
-- **Orquestra cinco agentes especializados no LangGraph:**
-  1. **Agente 0 — Curador de Perfil:** Conduz uma entrevista inicial no onboarding e mantém a consistência dos fatos no RAG.
-  2. **Agente 1 — Analista de Vaga:** Extrai requisitos, detecta o idioma alvo do currículo e consulta o RAG multilíngue antes de fazer novas perguntas.
-  3. **Agente 2 — Redator de CV:** Adapta o currículo usando apenas fatos verificados do CV Base e da memória RAG.
-  4. **Agente 3 — Recrutador e Avaliador ATS:** Dá nota por critério, bloqueia qualquer informação inventada e solicita revisões limitadas quando necessário.
-  5. **Agente 4 — Auditor AI-First:** Gera PDF (`WeasyPrint`), DOCX (`python-docx`) e Markdown no padrão ATS-safe e executa leitura real com `pdfplumber` para validar o texto extraído por máquinas.
-- **Funciona com vários provedores de LLM e pool de chaves:** Suporta Google Gemini, OpenAI, Anthropic Claude, GitHub Models / Azure OpenAI e Ollama local. Múltiplas chaves por provedor alternam automaticamente por `(chave, modelo)` em caso de limite de taxa ou cota, atualizam o status de saúde em tempo real a cada chamada dos agentes, podem acionar fallback automático para o Ollama local quando todas as chaves em nuvem esgotarem e resetam a cada novo lote.
-- **Processa de 1 a 25 vagas em fila sequencial ao vivo (`/batches`):** Cole vários links de vagas ou anexe vagas já capturadas pela extensão. O processamento roda estritamente uma vaga por vez com barras de progresso global e por vaga via SSE, resetando automaticamente estados transitórios do Key Pool no início do lote. Se uma vaga pedir login, gerar uma pergunta nova ou conflitar com a memória RAG, um card HITL inline pausa apenas aquela vaga — e cada resposta salva já alimenta o `pgvector` para a vaga seguinte da fila. Lotes finalizados também oferecem download em 1 clique de todos os arquivos em um único `.zip`.
-- **Inspeciona cada currículo no Painel de Entrega unificado (`/delivery/[runId]`):** Abra qualquer execução concluída em `/jobs` ou `/batches` para ver o Recruiter Scorecard, ler o diff estruturado **"What Changed & Why"** em relação ao seu CV Base, comparar lado a lado o PDF renderizado com o texto cru extraído pelo `pdfplumber` (**"Human vs. Machine"**), baixar PDF/DOCX/Markdown e gerar sob demanda uma **Cover Letter** (com download em PDF/TXT/MD e copiar) ou **Recruiter Message** (copiar) no idioma que você escolher.
-- **Dá controle total sobre a memória RAG, backups e saúde das chaves (`/memory` e `/settings`):** Navegue, filtre, busque (por palavra-chave ou busca semântica multilíngue), adicione, edite (com re-embedding local automático) ou exclua fatos RAG; exporte e importe seu perfil de CV Base e fatos RAG em JSON sem nenhum segredo (`Merge` ou `Replace`); acompanhe a saúde ao vivo por `(provedor, chave, modelo)` com ações manuais de **Test** e **Reset**; e abra os traces do Arize Phoenix em 1 clique.
-- **Acompanha cada candidatura em Tabela ou Kanban com interface bilíngue `EN` / `PT-BR` (`/tracker`):** Gerencie cada currículo gerado entre `Gerado`, `Aplicado`, `Entrevista` e `Rejeitado`, filtre por status, plataforma ATS, lote ou texto, salve anotações pessoais, abra `/delivery/[runId]` ou baixe PDF/DOCX/MD direto da lista e alterne toda a interface Web entre inglês e português pelo seletor no topo.
-- **Valida a qualidade do RAG e dos agentes automaticamente (`pytest -m eval`):** Roda evals determinísticos offline no CI (sem chaves de API) verificando recuperação cross-lingual (`Recall@3`/`MRR`), grounding/anti-alucinação, leitura `pdfplumber` em EN/PT-BR e regressão E2E do rastreador — além de um modo opcional com LLM-as-a-Judge local via Ollama ou `DeepEval` (`python -m app.evals.runner --mode llm`, com telemetria desativada).
-- **Roda localmente sem arquivo `.env`:** As chaves de API são configuradas pelo navegador e criptografadas em repouso com AES-256-GCM em um volume local do Docker (com opção de senha mestra via Argon2id). Currículos, memória RAG e chaves permanecem na sua máquina.
+## Últimas Atualizações (`v0.10.0`, Sprint 10)
+- Redesenhamos toda a interface Web e a extensão Manifest V3 (`v0.2.3.1`) sob o sistema visual `v5 Split Workbench`, com a marca própria `i5`, temas Claro e Escuro persistidos, alternância ao vivo entre `EN` e `PT-BR`, gaveta de Perfil e Regras Padrão e sininho global de Notificações ordenado com não lidas no topo.
+- Substituímos o onboarding antigo por um Setup Guiado em 6 etapas (`/setup`) com descoberta dinâmica de modelos por provedor, assistente de instalação do Ollama local, respostas da etapa 4 persistidas e guia de instalação da extensão para múltiplos navegadores.
+- Unificamos captura de vagas, filas em lote (até 100 links com deduplicação canônica), visualização em Kanban e Tabela agrupada por fase estilo Asana em 6 estágios (`Na Fila`, `CV Pronto`, `Inscrito`, `Entrevista`, `Aprovado`, `Recusado`), drag-and-drop entre e dentro das fases, setas de prioridade, download em massa de ZIP e Inspetor de Vaga de 50% de largura em uma única tela de Vagas (`/jobs`).
+- Refizemos a tela de Análise do CV (`/analysis/[runId]`), adicionamos tradução bilíngue sob demanda na Memória RAG (`/memory`), reorganizamos `/settings` em 4 abas com Fluxo de Prioridade de Consulta e criamos `/status` e `/addon` com detecção ao vivo da versão da extensão.
+- Criamos o motor determinístico de Humanizer em tempo de execução para garantir que novas Cartas de Apresentação e Mensagens ao Recrutador saiam sem travessões longos ou clichês de IA.
+- Incluímos verificação somente leitura de atualizações no GitHub Releases (`/VERSION`, `GET /api/v1/health/version`, `scripts/update.sh`, `scripts/update.ps1`), atualizamos as dependências Python do backend (`langchain-*` v1.x, `langgraph` v1.x/v3.x, `cryptography` 51.x) e publicamos a documentação de arquitetura bilíngue em `docs/architecture/`.
+
+## Como o CareerGraph Funciona
+
+```mermaid
+flowchart LR
+    EXT["Extensão do Navegador / URLs"] --> HUB["Central de Vagas (/jobs)"]
+    CV["Currículo Base + RAG Bilíngue (pgvector)"] --> A1["Agente 1: Analista de Vaga"]
+    HUB --> A1
+    A1 --> A2["Agente 2: Redator de CV ATS"]
+    A2 --> A3["Agente 3: Recrutador e Antialucinação"]
+    A3 -->|Ciclo de revisão| A2
+    A3 --> A4["Agente 4: Auditor de Parser (WeasyPrint + pdfplumber)"]
+    A4 --> OUT["Análise do CV (/analysis) + PDF/DOCX/MD/ZIP"]
+```
+
+O CareerGraph executa cinco agentes especializados no LangGraph diretamente na sua máquina:
+
+| Agente | Função |
+| :--- | :--- |
+| Agente 0 (Curador de Perfil) | Conduz a entrevista inicial no Setup Guiado para preencher métricas ausentes e resolve conflitos de fatos antes de sobrescrever a memória. |
+| Agente 1 (Analista de Vaga) | Extrai requisitos, detecta o idioma alvo do currículo e consulta o RAG multilíngue em `pgvector` (`fastembed` ONNX) antes de gerar novas perguntas. |
+| Agente 2 (Redator de CV ATS) | Reescreve o currículo usando apenas fatos verificados do Currículo Base e da memória RAG, sem inventar habilidades ou números. |
+| Agente 3 (Recrutador e Avaliador) | Avalia aderência à vaga, bloqueia afirmações sem lastro e solicita revisões limitadas quando necessário. |
+| Agente 4 (Auditor de Parser) | Gera PDF (`WeasyPrint`), DOCX (`python-docx`) e Markdown no padrão ATS-safe e valida a leitura real com `pdfplumber`. |
+
+## Principais Recursos
+- Capture vagas em 1 clique usando a extensão local Manifest V3 (`extension/`), ou cole até 100 links públicos direto em `/jobs` com bloqueio automático de duplicidades. Quando um portal exige login ou bloqueia robôs, o sistema orienta o uso da extensão sem burlar proteções.
+- Pergunte uma vez e aproveite em todas as vagas com a memória local `pgvector` (`/memory`), tradução automática entre português e inglês, busca semântica e backup JSON sem segredos.
+- Conecte vários provedores de LLM (Google Gemini, OpenAI, Anthropic Claude, GitHub Models, Azure OpenAI e Ollama local) com listagem ao vivo de modelos, failover por `(chave, modelo)`, Fluxo de Prioridade de Consulta e cofre local criptografado com AES-256-GCM (e senha Argon2id opcional).
+- Processe vagas individuais ou lotes sequenciais dentro de `/jobs` com progresso ao vivo via SSE, cards interativos de perguntas (*Human-in-the-Loop*), ações individuais de Pular ou Cancelar tarefa e exportação em massa em ZIP.
+- Revise cada currículo em `/analysis/[runId]` com Scorecard do Recrutador, diff estruturado "O Que Mudou e Por Quê", comparação lado a lado "Humano vs. Máquina" (PDF vs. `pdfplumber`) e geração humanizada de Carta de Apresentação (PDF/TXT/MD + Copiar) e Mensagem ao Recrutador (Copiar).
+- Acompanhe novas versões da aplicação e da extensão direto pelo sininho de Notificações, `/status`, `/addon` e gaveta de Perfil.
+- Valide recuperação RAG, grounding, fidelidade ATS e paridade i18n automaticamente com `pytest -m eval` e `pnpm test`.
 
 ## Execução Rápida (Zero `.env`)
 Exige apenas Docker Desktop (macOS/Windows) ou Docker Engine + Compose (Linux).
@@ -31,69 +55,73 @@ git clone https://github.com/lucashsouza7/career-graph.git
 cd career-graph
 docker compose up --build
 ```
-- Interface Web (System Status): `http://localhost:3000`
-- Onboarding Wizard (CV Base & Agente 0): `http://localhost:3000/onboarding`
-- Ingestão de Vagas, Detector de ATS & Tailor CV: `http://localhost:3000/jobs`
-- Fila de Lote Linear, Timeline SSE & Exportação em ZIP: `http://localhost:3000/batches`
-- Painel de Entrega (aberto a partir de qualquer execução concluída em `/jobs`, `/batches` ou `/tracker`): `http://localhost:3000/delivery/<runId>`
-- Mini Rastreador de Candidaturas (Tabela e Kanban): `http://localhost:3000/tracker`
-- Gerenciador de Memória RAG & Backup JSON: `http://localhost:3000/memory`
-- Saúde das Chaves, Configurações de LLM & Cofre: `http://localhost:3000/settings`
-- API de Prontidão (Readiness): `http://localhost:8000/api/v1/health/ready`
-- Traces no Arize Phoenix: `http://localhost:6006`
-- Logs da aplicação em tempo real: `docker compose logs -f backend frontend`
-- Evals offline de RAG, grounding e ATS: `docker compose exec backend pytest -m eval -v` (ou `python -m app.evals.runner --mode offline`)
+
+Abra `http://localhost:3000`. Na primeira execução, o sistema leva você ao Setup Guiado (`/setup`); após concluir o setup, `/` abre diretamente na tela de Vagas (`/jobs`).
+
+| Tela / Endpoint | Endereço Local |
+| :--- | :--- |
+| Setup Guiado (assistente em 6 etapas) | `http://localhost:3000/setup` |
+| Central de Vagas (Captura, Lotes, Kanban e Tabela) | `http://localhost:3000/jobs` |
+| Análise do CV e Mensagens (por execução) | `http://localhost:3000/analysis/<runId>` |
+| Memória RAG Bilíngue e Backup JSON | `http://localhost:3000/memory` |
+| Configurações de IA, Cofre e Roteamento | `http://localhost:3000/settings` |
+| Status do Sistema e Atualizações | `http://localhost:3000/status` |
+| Extensão do Navegador / Add-on | `http://localhost:3000/addon` |
+| API de Prontidão (Readiness) | `http://localhost:8000/api/v1/health/ready` |
+| Traces no Arize Phoenix | `http://localhost:6006` |
+
+Comandos úteis no dia a dia:
+```bash
+# Acompanhar logs JSON do backend e frontend em tempo real
+docker compose logs -f backend frontend
+
+# Rodar evals offline de RAG, grounding e leitura ATS
+docker compose exec backend pytest -m eval -v
+
+# Atualizar para a última versão (macOS / Linux)
+./scripts/update.sh
+
+# Atualizar para a última versão (Windows PowerShell)
+.\scripts\update.ps1
+```
 
 ## Caminho Recomendado: Extensão Local de 1 Clique
-A forma mais rápida e confiável de usar o CareerGraph no dia a dia é pela extensão local de navegador incluída no repositório (`extension/`). Como muitos portais exigem login, exibem vagas em painéis divididos ou bloqueiam scrapers automáticos, capturar diretamente da aba que você já está lendo traz dados mais limpos e mantém o link original da vaga salvo para a candidatura.
+A forma mais rápida e confiável de coletar vagas é pela extensão local Manifest V3 incluída no repositório (`extension/`, versão `v0.2.3.1`). Como muitos portais exigem login ou usam painéis divididos, capturar direto da aba que você já está lendo traz dados mais limpos e mantém a URL canônica para evitar duplicidades.
 
-### Como Instalar (Chrome, Edge ou Brave — Sem Build)
-1. Suba o CareerGraph localmente (`docker compose up`).
+### Como Instalar (Chrome, Edge, Brave ou Arc, Sem Build)
+1. Suba o CareerGraph localmente com `docker compose up`.
 2. Abra a página de extensões do navegador (`chrome://extensions`, `edge://extensions` ou `brave://extensions`).
-3. Ative o **Modo do desenvolvedor** (chave no canto superior direito).
+3. Ative o **Modo do desenvolvedor** no canto superior direito.
 4. Clique em **Carregar sem compactação** (*Load unpacked*) e selecione a pasta `extension/` deste repositório.
-5. Fixe **CareerGraph — 1-Click Job Capture** na barra de ferramentas.
+5. Fixe **CareerGraph: 1-Click Job Capture** na barra do navegador.
 
-Ao abrir qualquer vaga, clique no ícone da extensão, confira ou ajuste Título, Empresa e Localização se quiser, e clique em **Save to CareerGraph**. A vaga abre automaticamente em `/jobs?jobId=<id>`, pronta para rodar **Tailor CV (Agents 1–4)**. Veja detalhes completos em [extension/README.md](./extension/README.md).
+Clique no ícone da extensão em qualquer vaga aberta, ajuste Título, Empresa ou Localização se quiser e clique em **Salvar no CareerGraph**. A vaga entra na sua fila sem abrir abas extras para não interromper sua navegação. Veja mais detalhes em [extension/README.md](./extension/README.md).
 
-### Regras de Segurança e Privacidade da Extensão
-- **Manifest V3 com menor privilégio:** Usa apenas as permissões `activeTab` e `scripting` — sem `tabs`, sem `cookies` e sem execução em segundo plano.
-- **Rede travada em localhost:** `host_permissions` aceita apenas `http://localhost:3000/*` e `http://127.0.0.1:3000/*`. Zero servidores remotos, analytics ou telemetria.
-- **Ação 100% sob demanda:** Só executa quando você clica no ícone da extensão, lendo apenas o texto visível e a URL da aba atual (limite de 100.000 caracteres).
-- **Validado no CI:** Testes automatizados verificam as permissões do manifesto e garantem que não existe nenhuma URL remota no código da extensão.
+### Segurança da Extensão e Portais Validados
+A extensão solicita apenas `activeTab` e `scripting`, restringe `host_permissions` e `content_scripts` estritamente a `http://localhost:3000/*` e `http://127.0.0.1:3000/*`, nunca acessa cookies ou credenciais, não possui URLs remotas nem uso de `innerHTML`, e é verificada a cada push no CI.
 
-### Portais de Vagas Validados
-Tanto a extensão quanto o motor de ingestão por URL foram testados nos 12 portais e plataformas ATS abaixo:
-- **LinkedIn** (`linkedin.com/jobs/...` — tanto `/jobs/view/` quanto listas em painel dividido `/jobs/search-results/?currentJobId=...`)
-- **Glassdoor** (`glassdoor.com` / `glassdoor.com.br` — vagas individuais e listas em painel dividido)
-- **Indeed** (`indeed.com` / `br.indeed.com` — vagas individuais, listas de busca e páginas de empresas)
-- **Workday** (`*.myworkdayjobs.com` / `*.myworkdaysite.com`)
-- **Gupy** (`*.gupy.io` / `portal.gupy.io`)
-- **iCIMS** (`*.icims.com`)
-- **BambooHR** (`*.bamboohr.com/careers` — páginas diretas e quadros de vagas incorporados)
-- **SmartRecruiters** (`jobs.smartrecruiters.com`)
-- **Ashby** (`jobs.ashbyhq.com` — API JSON pública e páginas incorporadas)
-- **Lever** (`jobs.lever.co` — API JSON pública)
-- **Greenhouse** (`boards.greenhouse.io` / `job-boards.greenhouse.io` — API JSON pública e quadros incorporados)
-- **Google Careers e Portais Próprios de Empresas** (`google.com/about/careers`, `amazon.jobs`, `metacareers.com` e páginas similares)
-
-### Encontrou Erro em Algum Outro Site?
-Portais de vagas mudam o HTML com frequência. Se você encontrar qualquer erro de extração em outro site — ou quiser trocar uma ideia sobre o projeto — pode abrir uma Issue aqui no GitHub ou falar comigo diretamente pelo [LinkedIn (Lucas Souza)](https://www.linkedin.com/in/lucashfsouza/). Vai ser um prazer ajudar e ajustar a solução.
+Validada em 12 portais e plataformas ATS: LinkedIn (vaga direta e busca em painel dividido), Glassdoor, Indeed (Internacional e Brasil), Workday, Gupy, iCIMS, BambooHR, SmartRecruiters, Ashby, Lever, Greenhouse e portais próprios como Google Careers.
 
 ## Stack Técnica (100% Open-Source)
-- **Backend:** FastAPI (Python 3.11+), LangChain, LangGraph (`langgraph-checkpoint-postgres`), SQLAlchemy (async), Alembic
-- **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS, shadcn/ui
-- **Extensão de Navegador:** Vanilla JS/HTML/CSS Manifest V3 (sem dependências de build)
-- **Banco e RAG:** PostgreSQL 16 + `pgvector`, `fastembed` (embeddings multilíngues locais em ONNX Runtime)
-- **Ingestão e Exportação:** `httpx`, `beautifulsoup4`, `trafilatura`, `playwright`, `langdetect`, `WeasyPrint`, `Jinja2`, `python-docx`, `pdfplumber`
-- **Observabilidade:** Logs estruturados em JSON (`stdout`/`stderr` com `correlation_id` e redação de segredos/PII) + Arize Phoenix (traces via OpenTelemetry)
-- **Execução:** Docker Compose multi-arquitetura (`linux/amd64` e `linux/arm64` para macOS, Windows e Linux)
+| Camada | Tecnologias |
+| :--- | :--- |
+| Backend | FastAPI (Python 3.11+), LangChain v1.x, LangGraph v1.x (`langgraph-checkpoint-postgres` v3.x), SQLAlchemy (async), Alembic |
+| Frontend | Next.js (App Router), React, TypeScript, Tailwind CSS, Lucide Icons, `pnpm` |
+| Extensão de Navegador | Vanilla JS/HTML/CSS Manifest V3 (sem dependências de build) |
+| Banco e RAG | PostgreSQL 16 + `pgvector`, `fastembed` (embeddings multilíngues locais via ONNX Runtime) |
+| Ingestão e Exportação | `httpx`, `beautifulsoup4`, `trafilatura`, `playwright`, `langdetect`, `WeasyPrint`, `Jinja2`, `python-docx`, `pdfplumber` |
+| Observabilidade | Logs estruturados em JSON (`stdout`/`stderr` com `correlation_id` e redação de segredos/PII) + Arize Phoenix |
+| Execução | Docker Compose multi-arquitetura (`linux/amd64` e `linux/arm64` para macOS, Windows e Linux) |
+
+## Feedback, Bugs e Sugestões de Melhoria
+Encontrou algum erro, falha de extração em um portal de vagas ou tem uma ideia de melhoria para o CareerGraph? Abra um relato diretamente na [guia de Issues do GitHub](https://github.com/lucashsouza7/career-graph/issues) ou fale comigo pelo [LinkedIn (Lucas Souza)](https://www.linkedin.com/in/lucashfsouza/).
 
 ## Documentação do Projeto
 - [Fonte da Verdade do Produto (EN)](./docs/ai-context/PRODUCT.md)
 - [Mapa de Arquitetura (EN)](./docs/ai-context/ARCHITECTURE.md)
+- [Sistema de Design (EN)](./docs/ai-context/DESIGN.md)
 - [Baseline de Segurança (EN)](./docs/ai-context/SECURITY.md)
-- [Backlog do Produto (EN)](./docs/ai-context/BACKLOG.md)
+- [Roadmap e Backlog do Produto (EN)](./docs/ai-context/BACKLOG.md)
 - [Guia da Extensão de Navegador (EN)](./extension/README.md)
-- [Especificação Fundacional — Visão Geral e Arquitetura](./docs/01-visao-geral-e-arquitetura.md)
-- [Especificação Fundacional — Fluxo de Agentes, Extração e Multi-LLM](./docs/02-fluxo-agentes-e-extracao-vagas.md)
+- [Visão Geral e Arquitetura (PT-BR)](./docs/architecture/overview-and-architecture.pt-BR.md) | [(EN)](./docs/architecture/overview-and-architecture.md)
+- [Fluxo de Agentes, Ingestão e Multi-LLM (PT-BR)](./docs/architecture/agents-and-ingestion-flow.pt-BR.md) | [(EN)](./docs/architecture/agents-and-ingestion-flow.md)

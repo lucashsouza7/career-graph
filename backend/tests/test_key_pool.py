@@ -28,14 +28,12 @@ async def _add_key(
     session: InMemoryAsyncSession,
     vault: LocalVault,
     provider: str,
-    label: str,
     plaintext: str,
     priority: int,
 ) -> LlmApiKey:
     ct, nonce = vault.encrypt(plaintext)
     row = LlmApiKey(
         provider=provider,
-        label=label,
         masked_key=mask_api_key(plaintext),
         ciphertext=ct,
         nonce=nonce,
@@ -55,8 +53,8 @@ async def test_priority_failover_and_per_model_isolation(tmp_path: Path) -> None
 
     secret_1 = _fake_key("K1")
     secret_2 = _fake_key("K2")
-    key_1 = await _add_key(session, vault, "gemini", "Key 1", secret_1, priority=1)
-    key_2 = await _add_key(session, vault, "gemini", "Key 2", secret_2, priority=2)
+    key_1 = await _add_key(session, vault, "gemini", secret_1, priority=1)
+    key_2 = await _add_key(session, vault, "gemini", secret_2, priority=2)
 
     pool = KeyPoolManager(vault=vault)
     attempts: list[str] = []
@@ -86,7 +84,7 @@ async def test_invalid_key_marks_globally_invalid_and_raises_exhausted(tmp_path:
     await vault.initialize(session)
 
     secret_1 = _fake_key("BAD1")
-    key_1 = await _add_key(session, vault, "openai", "Bad Key", secret_1, priority=1)
+    key_1 = await _add_key(session, vault, "openai", secret_1, priority=1)
     pool = KeyPoolManager(vault=vault)
 
     class _UnauthorizedError(Exception):
@@ -110,9 +108,9 @@ async def test_reset_batch_pool_clears_transient_but_keeps_invalid_unless_reques
     vault = LocalVault(secrets_dir=tmp_path)
     await vault.initialize(session)
 
-    key_quota = await _add_key(session, vault, "gemini", "Quota", _fake_key("Q1"), priority=1)
-    key_rate = await _add_key(session, vault, "gemini", "Rate", _fake_key("R1"), priority=2)
-    key_invalid = await _add_key(session, vault, "gemini", "Invalid", _fake_key("I1"), priority=3)
+    key_quota = await _add_key(session, vault, "gemini", _fake_key("Q1"), priority=1)
+    key_rate = await _add_key(session, vault, "gemini", _fake_key("R1"), priority=2)
+    key_invalid = await _add_key(session, vault, "gemini", _fake_key("I1"), priority=3)
 
     pool = KeyPoolManager(vault=vault)
     await pool.record_failure(session, key_quota.id, "gemini-2.5-pro", STATUS_EXHAUSTED, "quota")
@@ -155,7 +153,7 @@ async def test_ollama_fallback_succeeds_when_cloud_pool_exhausted(tmp_path: Path
     vault = LocalVault(secrets_dir=tmp_path)
     await vault.initialize(session)
 
-    await _add_key(session, vault, "gemini", "Cloud Key 1", _fake_key("FB1"), priority=1)
+    await _add_key(session, vault, "gemini", _fake_key("FB1"), priority=1)
     routing = LlmRoutingConfig(
         id=1,
         default_provider="gemini",
@@ -193,7 +191,7 @@ async def test_ollama_fallback_disabled_raises_exhausted(tmp_path: Path) -> None
     vault = LocalVault(secrets_dir=tmp_path)
     await vault.initialize(session)
 
-    await _add_key(session, vault, "gemini", "Cloud Key 1", _fake_key("FB2"), priority=1)
+    await _add_key(session, vault, "gemini", _fake_key("FB2"), priority=1)
     routing = LlmRoutingConfig(
         id=1,
         default_provider="gemini",

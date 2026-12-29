@@ -160,6 +160,7 @@ def test_list_tracker_filters_counts_and_ordering() -> None:
         "generated": 1,
         "applied": 1,
         "interview": 1,
+        "approved": 0,
         "rejected": 0,
     }
     assert body["available_ats_platforms"] == ["greenhouse", "lever"]

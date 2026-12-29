@@ -177,9 +177,11 @@ class BatchOrchestrator:
         self._vault_provider = vault_provider
         self._embedder_provider = embedder_provider
         self._tasks: dict[uuid.UUID, asyncio.Task[None]] = {}
+        self._active_item_tasks: dict[uuid.UUID, asyncio.Task[bool]] = {}
         self._events: dict[uuid.UUID, asyncio.Event] = {}
         self._subscribers: dict[uuid.UUID, set[asyncio.Queue[tuple[str, dict[str, Any]]]]] = {}
         self._cancelled_batches: set[uuid.UUID] = set()
+        self._cancelled_items: set[uuid.UUID] = set()
 
     def _get_session_factory(self) -> SessionFactory:
         if self._session_factory is not None:
@@ -246,6 +248,13 @@ class BatchOrchestrator:
         """Flag a batch as cancelling and wake any HITL waiter."""
         self._cancelled_batches.add(batch_id)
         self.notify_batch(batch_id)
+
+    def cancel_item(self, item_id: uuid.UUID) -> None:
+        """Abort a single in-flight batch item without stopping remaining items."""
+        self._cancelled_items.add(item_id)
+        item_task = self._active_item_tasks.get(item_id)
+        if item_task is not None and not item_task.done():
+            item_task.cancel()
 
     def start_batch(self, batch_id: uuid.UUID) -> asyncio.Task[None]:
         """Launch the linear background worker task for batch_id."""
@@ -392,7 +401,20 @@ class BatchOrchestrator:
                 ordered_item_ids = [item.id for item in items]
 
             for item_id in ordered_item_ids:
-                should_stop = await self._process_single_item(batch_id, item_id)
+                item_task = asyncio.create_task(
+                    self._process_single_item(batch_id, item_id),
+                    name=f"batch-item-{item_id}",
+                )
+                self._active_item_tasks[item_id] = item_task
+                try:
+                    should_stop = await item_task
+                except asyncio.CancelledError:
+                    if batch_id in self._cancelled_batches:
+                        raise
+                    should_stop = False
+                finally:
+                    self._active_item_tasks.pop(item_id, None)
+                    self._cancelled_items.discard(item_id)
                 if should_stop:
                     break
 

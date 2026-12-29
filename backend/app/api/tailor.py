@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import io
 import logging
 import time
 import uuid
+import zipfile
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
@@ -79,6 +81,12 @@ class GenerateOutreachRequest(BaseModel):
 
     kind: OutreachKind
     language: OutreachLanguage | None = None
+
+
+class ExportRunsZipRequest(BaseModel):
+    """Request payload for exporting multiple completed tailored runs as a single ZIP."""
+
+    run_ids: list[uuid.UUID] = Field(..., min_length=1, max_length=50)
 
 
 def _str_list(value: Any) -> list[str]:
@@ -736,6 +744,94 @@ async def download_run_outreach(
         media_type=_OUTREACH_MEDIA_TYPES[fmt],
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.post("/runs/export-zip")
+async def export_selected_runs_zip(
+    payload: ExportRunsZipRequest,
+    session: DbSession,
+) -> Response:
+    """Export multiple selected completed tailoring runs into a single ZIP archive."""
+    unique_ids = list(dict.fromkeys(payload.run_ids))
+    stmt = select(TailorRun).where(TailorRun.id.in_(unique_ids))
+    runs = list((await session.execute(stmt)).scalars().all())
+    runs_by_id = {run.id: run for run in runs}
+
+    buffer = io.BytesIO()
+    used_folders: set[str] = set()
+    exported_runs = 0
+    file_count = 0
+
+    with zipfile.ZipFile(buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for idx, run_id in enumerate(unique_ids, start=1):
+            run = runs_by_id.get(run_id)
+            if run is None or run.status != "completed":
+                continue
+            if not (run.pdf_bytes or run.docx_bytes or run.markdown_text):
+                continue
+
+            safe_stem = sanitize_filename_stem(run.export_filename_stem)
+            base_folder = f"{idx:02d}_{safe_stem}"
+            folder = base_folder
+            suffix = 2
+            while folder in used_folders:
+                folder = f"{base_folder}_{suffix}"
+                suffix += 1
+            used_folders.add(folder)
+
+            if run.pdf_bytes:
+                archive.writestr(f"{folder}/{safe_stem}.pdf", run.pdf_bytes)
+                file_count += 1
+            if run.docx_bytes:
+                archive.writestr(f"{folder}/{safe_stem}.docx", run.docx_bytes)
+                file_count += 1
+            if run.markdown_text:
+                archive.writestr(f"{folder}/{safe_stem}.md", run.markdown_text.encode("utf-8"))
+                file_count += 1
+            if run.cover_letter_text:
+                normalized_cl = normalize_outreach_text(run.cover_letter_text)
+                archive.writestr(
+                    f"{folder}/{safe_stem}_cover_letter.txt",
+                    normalized_cl.encode("utf-8"),
+                )
+                file_count += 1
+            if run.recruiter_message_text:
+                normalized_rm = normalize_outreach_text(run.recruiter_message_text)
+                archive.writestr(
+                    f"{folder}/{safe_stem}_recruiter_message.txt",
+                    normalized_rm.encode("utf-8"),
+                )
+                file_count += 1
+
+            exported_runs += 1
+
+    if exported_runs == 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="No completed tailored resumes are available to export.",
+        )
+
+    zip_bytes = buffer.getvalue()
+    date_slug = datetime.now(UTC).strftime("%Y-%m-%d")
+    zip_filename = f"CareerGraph_CVs_{date_slug}.zip"
+
+    log_event(
+        logger,
+        logging.INFO,
+        "tailor.export_zip.completed",
+        exported_runs=exported_runs,
+        file_count=file_count,
+        zip_bytes=len(zip_bytes),
+    )
+
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{zip_filename}"',
             "X-Content-Type-Options": "nosniff",
         },
     )

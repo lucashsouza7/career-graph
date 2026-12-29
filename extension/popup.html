@@ -3,37 +3,140 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CareerGraph — 1-Click Job Capture</title>
+    <title>CareerGraph: 1-Click Job Capture</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
     <main class="popup">
       <header class="header">
-        <h1 class="title">CareerGraph</h1>
-        <span class="badge">Local Only</span>
+        <div class="brand">
+          <svg
+            class="brand-mark"
+            viewBox="0 0 128 128"
+            width="28"
+            height="28"
+            role="img"
+            aria-label="CareerGraph"
+          >
+            <rect x="6" y="6" width="116" height="116" rx="26" fill="#0E7490" />
+            <rect
+              x="8.5"
+              y="8.5"
+              width="111"
+              height="111"
+              rx="23.5"
+              fill="none"
+              stroke="#22D3EE"
+              stroke-opacity="0.35"
+              stroke-width="3"
+            />
+            <rect x="34" y="22" width="60" height="84" rx="10" fill="#F8FAFC" />
+            <line
+              x1="46"
+              y1="38"
+              x2="76"
+              y2="38"
+              stroke="#94A3B8"
+              stroke-opacity="0.55"
+              stroke-width="7"
+              stroke-linecap="round"
+            />
+            <line
+              x1="46"
+              y1="52"
+              x2="66"
+              y2="52"
+              stroke="#94A3B8"
+              stroke-opacity="0.45"
+              stroke-width="7"
+              stroke-linecap="round"
+            />
+            <path
+              d="M 26 90 Q 66 88 98 38"
+              fill="none"
+              stroke="#0E7490"
+              stroke-width="20"
+              stroke-linecap="round"
+            />
+            <circle cx="26" cy="90" r="13.5" fill="#0E7490" />
+            <circle cx="98" cy="38" r="15.5" fill="#0E7490" />
+            <path
+              d="M 26 90 Q 66 88 98 38"
+              fill="none"
+              stroke="#22D3EE"
+              stroke-width="10.4"
+              stroke-linecap="round"
+            />
+            <circle cx="26" cy="90" r="9.8" fill="#22D3EE" />
+            <circle cx="98" cy="38" r="12" fill="#22D3EE" />
+            <circle cx="98" cy="38" r="4.5" fill="#FFFFFF" />
+          </svg>
+          <div class="brand-text">
+            <div class="brand-row">
+              <h1 class="title">CareerGraph</h1>
+              <span id="version-pill" class="version-pill">v0.2.0</span>
+            </div>
+            <span id="local-badge" class="sub-badge">Local Only</span>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button id="lang-en-btn" type="button" class="lang-btn" data-lang="en">EN</button>
+            <button id="lang-pt-btn" type="button" class="lang-btn" data-lang="pt-BR">PT-BR</button>
+          </div>
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            class="icon-btn"
+            aria-label="Toggle color theme"
+            title="Toggle color theme"
+          >
+            <span id="theme-toggle-label">Dark</span>
+          </button>
+        </div>
       </header>
 
-      <section class="meta" aria-label="Captured Job Details">
+      <section id="meta-section" class="meta" aria-label="Captured Job Details">
         <label class="field">
-          <span class="label">Job Title</span>
-          <input id="job-title" class="input" type="text" placeholder="Detected job title" maxlength="255" />
+          <span id="label-title" class="label">Job Title</span>
+          <input
+            id="job-title"
+            class="input"
+            type="text"
+            placeholder="Detected job title"
+            maxlength="255"
+          />
         </label>
         <div class="field-row">
           <label class="field">
-            <span class="label">Company</span>
-            <input id="job-company" class="input" type="text" placeholder="Company" maxlength="255" />
+            <span id="label-company" class="label">Company</span>
+            <input
+              id="job-company"
+              class="input"
+              type="text"
+              placeholder="Company"
+              maxlength="255"
+            />
           </label>
           <label class="field">
-            <span class="label">Location</span>
-            <input id="job-location" class="input" type="text" placeholder="Location" maxlength="255" />
+            <span id="label-location" class="label">Location</span>
+            <input
+              id="job-location"
+              class="input"
+              type="text"
+              placeholder="Location"
+              maxlength="255"
+            />
           </label>
         </div>
+        <div class="meta-divider"></div>
         <div class="meta-row">
-          <span class="label">URL</span>
+          <span id="label-url" class="meta-key">URL</span>
           <span id="page-url" class="value url">—</span>
         </div>
         <div class="meta-row">
-          <span class="label">Captured</span>
+          <span id="label-captured" class="meta-key">Captured</span>
           <span id="char-count" class="value">Reading active tab...</span>
         </div>
       </section>
@@ -50,8 +153,9 @@
       </div>
 
       <footer class="footer">
-        Sends visible job details only to <code>http://localhost:3000</code>. No
-        cookies or credentials are read.
+        <span id="footer-prefix">Sends visible job details only to </span>
+        <code>http://localhost:3000</code>
+        <span id="footer-suffix">. No cookies or credentials are read.</span>
       </footer>
     </main>
     <script src="popup.js"></script>
