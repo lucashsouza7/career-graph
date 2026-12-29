@@ -22,6 +22,7 @@ from app.agents.agent0_curator import (
     extract_facts_and_questions,
     extract_facts_from_answer,
     is_duplicate_fact,
+    translate_fact_bilingual,
 )
 from app.api.llm import _get_or_create_routing
 from app.config import get_settings
@@ -277,6 +278,30 @@ async def get_onboarding_status(
     sessions = list((await session.execute(sess_stmt)).scalars().all())
     latest_session = sessions[0] if sessions else None
 
+    if latest_session is not None and llm_ready and latest_session.questions:
+        updated_questions = [dict(q) for q in latest_session.questions]
+        backfilled = False
+        for q in updated_questions:
+            raw_ans = str(q.get("answer") or "").strip()
+            if q.get("answered") and raw_ans and (not q.get("answer_en") or not q.get("answer_pt")):
+                try:
+                    ans_en, ans_pt, _ = await translate_fact_bilingual(
+                        session,
+                        routing,
+                        vault,
+                        raw_ans,
+                    )
+                    q["answer_en"] = ans_en
+                    q["answer_pt"] = ans_pt
+                    backfilled = True
+                except Exception:
+                    logger.warning("onboarding.status.answer_backfill_failed")
+                    break
+        if backfilled:
+            latest_session.questions = updated_questions
+            latest_session.updated_at = datetime.now(UTC)
+            await session.commit()
+
     active_facts_count = await _count_active_facts(session)
     pending_conflicts_count = await _count_pending_conflicts(session)
 
@@ -482,6 +507,8 @@ async def answer_interview_question(
         questions[target_idx]["skipped"] = True
         questions[target_idx]["answered"] = False
         questions[target_idx]["answer"] = ""
+        questions[target_idx]["answer_en"] = ""
+        questions[target_idx]["answer_pt"] = ""
         onboarding_session.questions = questions
         pending_conflicts_count = await _count_pending_conflicts(session)
         if _all_questions_done(questions):
@@ -555,9 +582,23 @@ async def answer_interview_question(
         await session.rollback()
         return _llm_unavailable_response()
 
+    answer_en = cleaned_answer
+    answer_pt = cleaned_answer
+    try:
+        answer_en, answer_pt, _ = await translate_fact_bilingual(
+            session,
+            routing,
+            vault,
+            cleaned_answer,
+        )
+    except Exception:
+        logger.warning("agent0.interview.answer_translate_fallback")
+
     questions[target_idx]["answered"] = True
     questions[target_idx]["skipped"] = False
     questions[target_idx]["answer"] = cleaned_answer
+    questions[target_idx]["answer_en"] = answer_en
+    questions[target_idx]["answer_pt"] = answer_pt
     onboarding_session.questions = questions
 
     pending_conflicts_count = await _count_pending_conflicts(session)

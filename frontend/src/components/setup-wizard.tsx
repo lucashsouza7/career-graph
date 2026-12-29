@@ -200,6 +200,21 @@ interface InterviewQuestion {
   answered: boolean;
   skipped: boolean;
   answer?: string | null;
+  answer_en?: string | null;
+  answer_pt?: string | null;
+}
+
+function getLocalizedAnswer(
+  question: InterviewQuestion | undefined,
+  currentLocale: string,
+): string {
+  if (!question) {
+    return "";
+  }
+  if (currentLocale === "pt-BR") {
+    return question.answer_pt || question.answer || question.answer_en || "";
+  }
+  return question.answer_en || question.answer || question.answer_pt || "";
 }
 
 interface OnboardingSession {
@@ -1586,6 +1601,25 @@ export function SetupWizard() {
     void Promise.all([loadHealth(), loadSetupState()]);
   }, [loadHealth, loadSetupState]);
 
+  useEffect(() => {
+    const currentQ = status?.session?.questions?.[activeQuestionIndex];
+    if (!currentQ) {
+      return;
+    }
+    setAnswerText((prev) => {
+      const savedVariants = [
+        "",
+        currentQ.answer ?? "",
+        currentQ.answer_en ?? "",
+        currentQ.answer_pt ?? "",
+      ];
+      if (savedVariants.includes(prev)) {
+        return getLocalizedAnswer(currentQ, locale);
+      }
+      return prev;
+    });
+  }, [locale, activeQuestionIndex, status?.session?.questions]);
+
   // Derived readiness gates
   const backendOk = Boolean(health && health.status !== "unavailable");
   const postgresOk = health?.checks.database.status === "ok";
@@ -2627,8 +2661,10 @@ export function SetupWizard() {
     );
     setActiveQuestionIndex(firstOpenIndex >= 0 ? firstOpenIndex : 0);
     setAnswerText(
-      data.session.questions[firstOpenIndex >= 0 ? firstOpenIndex : 0]
-        ?.answer ?? "",
+      getLocalizedAnswer(
+        data.session.questions[firstOpenIndex >= 0 ? firstOpenIndex : 0],
+        locale,
+      ),
     );
     setStep4ExplicitlyDone(false);
     setStep5Handled(false);
@@ -2731,7 +2767,9 @@ export function SetupWizard() {
         : data.session.questions.findIndex((q) => !q.answered && !q.skipped);
     const targetIndex = anyOpen >= 0 ? anyOpen : activeQuestionIndex;
     setActiveQuestionIndex(targetIndex);
-    setAnswerText(data.session.questions[targetIndex]?.answer ?? "");
+    setAnswerText(
+      getLocalizedAnswer(data.session.questions[targetIndex], locale),
+    );
 
     await Promise.all([loadFacts(), loadConflicts()]);
   }
@@ -4738,7 +4776,7 @@ export function SetupWizard() {
                             type="button"
                             onClick={() => {
                               setActiveQuestionIndex(idx);
-                              setAnswerText(q.answer ?? "");
+                              setAnswerText(getLocalizedAnswer(q, locale));
                             }}
                             className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-150 ${
                               isCurrent

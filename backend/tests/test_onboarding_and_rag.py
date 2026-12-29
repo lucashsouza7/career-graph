@@ -152,6 +152,8 @@ async def test_full_onboarding_conflict_resolution_and_cross_lingual_rag(
                     content="8 years of Python backend engineering experience.",
                 )
             ]
+        elif "Na verdade" in answer:
+            facts = []
         else:
             facts = [
                 ExtractedFact(
@@ -181,9 +183,35 @@ async def test_full_onboarding_conflict_resolution_and_cross_lingual_rag(
             )
         return None
 
+    async def fake_translate_answer(
+        _session: Any,
+        _routing: Any,
+        _vault: Any,
+        text: str,
+        *,
+        source_locale: str | None = None,
+    ) -> tuple[str, str, LlmExecutionMeta]:
+        meta = LlmExecutionMeta(
+            provider="gemini",
+            model="gemini-3.5-flash-lite",
+            used_ollama_fallback=False,
+        )
+        if "Na verdade" in text:
+            return (
+                "Actually I have 9 years of Python backend experience.",
+                text,
+                meta,
+            )
+        return (
+            text,
+            "Na verdade tenho 8 anos de experiência em backend Python.",
+            meta,
+        )
+
     monkeypatch.setattr("app.api.onboarding.extract_facts_and_questions", fake_extract_cv)
     monkeypatch.setattr("app.api.onboarding.extract_facts_from_answer", fake_extract_answer)
     monkeypatch.setattr("app.api.onboarding.detect_conflict", fake_detect_conflict)
+    monkeypatch.setattr("app.api.onboarding.translate_fact_bilingual", fake_translate_answer)
 
     app = create_app()
     embedder = _FakeCrossLingualEmbedder()
@@ -250,6 +278,33 @@ async def test_full_onboarding_conflict_resolution_and_cross_lingual_rag(
             ans1_data = ans1_res.json()
             assert len(ans1_data["new_conflicts"]) == 1
             conflict_id = ans1_data["new_conflicts"][0]["id"]
+            q1_after_en = ans1_data["session"]["questions"][0]
+            assert (
+                q1_after_en["answer_en"] == "Actually I have 8 years of Python backend experience."
+            )
+            assert (
+                q1_after_en["answer_pt"]
+                == "Na verdade tenho 8 anos de experiência em backend Python."
+            )
+
+            # 3b. Update q1 with a Portuguese answer -> both EN and PT-BR versions update
+            ans1_upd = await client.post(
+                f"/api/v1/onboarding/interview/{session_id}/answer",
+                json={
+                    "question_id": "q1",
+                    "answer": "Na verdade tenho 9 anos de experiência em backend Python.",
+                    "skip": False,
+                },
+            )
+            assert ans1_upd.status_code == 200
+            q1_after_pt = ans1_upd.json()["session"]["questions"][0]
+            assert (
+                q1_after_pt["answer_en"] == "Actually I have 9 years of Python backend experience."
+            )
+            assert (
+                q1_after_pt["answer_pt"]
+                == "Na verdade tenho 9 anos de experiência em backend Python."
+            )
 
             # 4. Skip q2 -> session moves to resolving_conflicts
             ans2_res = await client.post(
@@ -259,6 +314,9 @@ async def test_full_onboarding_conflict_resolution_and_cross_lingual_rag(
             assert ans2_res.status_code == 200
             assert ans2_res.json()["llm_used"] is None
             assert ans2_res.json()["session"]["status"] == "resolving_conflicts"
+            q2_skipped = ans2_res.json()["session"]["questions"][1]
+            assert q2_skipped["answer_en"] == ""
+            assert q2_skipped["answer_pt"] == ""
 
             # 5. Completing while conflict is pending must return 409
             blocked_complete = await client.post(f"/api/v1/onboarding/complete/{session_id}")
