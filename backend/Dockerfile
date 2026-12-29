@@ -1,8 +1,13 @@
 FROM python:3.11-slim
 
+ARG APP_VERSION=0.10.0
+ARG APP_GIT_SHA=""
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_SYSTEM_PYTHON=1 \
+    APP_VERSION=${APP_VERSION} \
+    APP_GIT_SHA=${APP_GIT_SHA} \
     HF_HOME=/data/models/hf \
     HF_HUB_CACHE=/data/models/hf/hub \
     HF_XET_CACHE=/data/models/hf/xet \
@@ -25,9 +30,11 @@ RUN apt-get update \
         libffi-dev \
         shared-mime-info \
         fonts-dejavu-core \
+    && python -m pip install --no-cache-dir --upgrade pip setuptools \
     && uv pip install --no-cache . \
     && playwright install --with-deps chromium \
     && chmod -R a+rX /ms-playwright \
+    && printf '%s\n' "${APP_VERSION}" > /app/VERSION \
     && rm -rf /var/lib/apt/lists/*
 
 COPY alembic.ini ./

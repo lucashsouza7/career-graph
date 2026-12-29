@@ -35,6 +35,7 @@ build/
 
 # Node / Frontend (Next.js + pnpm)
 node_modules/
+.pnpm-store/
 .next/
 out/
 .turbo/
