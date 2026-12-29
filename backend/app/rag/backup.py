@@ -44,6 +44,7 @@ class BackupFact(BaseModel):
 
     category: str = Field(..., min_length=1, max_length=64)
     content: str = Field(..., min_length=1, max_length=MAX_FACT_CONTENT_LEN)
+    content_pt: str | None = Field(default=None, max_length=MAX_FACT_CONTENT_LEN)
     context_note: str | None = Field(default=None, max_length=255)
     source: str = Field(default="manual", min_length=1, max_length=32)
     created_at: str | None = Field(default=None, max_length=64)
@@ -132,6 +133,7 @@ async def build_backup_payload(session: AsyncSession) -> dict[str, Any]:
             {
                 "category": fact.category,
                 "content": fact.content,
+                "content_pt": fact.content_pt,
                 "context_note": fact.context_note,
                 "source": fact.source,
                 "created_at": _iso_utc(fact.created_at),
@@ -177,12 +179,16 @@ async def import_backup_payload(
             continue
 
         seen.add(key)
+        cleaned_content_pt = item.content_pt.strip() if item.content_pt else None
         cleaned_note = item.context_note.strip() if item.context_note else None
         cleaned_source = item.source.strip() or "manual"
         to_insert.append(
             {
                 "category": cleaned_category[:64],
                 "content": cleaned_content[:MAX_FACT_CONTENT_LEN],
+                "content_pt": (
+                    cleaned_content_pt[:MAX_FACT_CONTENT_LEN] if cleaned_content_pt else None
+                ),
                 "context_note": cleaned_note[:255] if cleaned_note else None,
                 "source": cleaned_source[:32],
             }
@@ -233,6 +239,7 @@ async def import_backup_payload(
             RagFact(
                 category=item["category"],
                 content=item["content"],
+                content_pt=item["content_pt"],
                 context_note=item["context_note"],
                 source=item["source"],
                 source_cv_id=restored_cv_id if item["source"] == "base_cv" else None,

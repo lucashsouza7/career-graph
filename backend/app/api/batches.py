@@ -889,6 +889,64 @@ async def skip_batch_item(
     return {"item": item_data, "batch": batch_summary}
 
 
+@router.post("/{batch_id}/items/{item_id}/cancel")
+async def cancel_batch_item(
+    batch_id: uuid.UUID,
+    item_id: uuid.UUID,
+    session: DbSession,
+    orchestrator: OrchestratorDep,
+) -> dict[str, Any]:
+    """Cancel a currently processing or waiting batch item while letting other items continue."""
+    batch, item, items = await _load_batch_item(session, batch_id, item_id)
+    active_statuses = {
+        "running",
+        "ingesting",
+        "analyzing",
+        "writing",
+        "evaluating",
+        "auditing",
+        "waiting_hitl",
+    }
+    if item.status not in active_statuses:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only actively processing or waiting items can be cancelled.",
+        )
+
+    was_waiting = item.status == "waiting_hitl"
+    now = datetime.now(UTC)
+    item.status = "cancelled"
+    item.stage_label = "Cancelled"
+    item.hitl_type = None
+    item.hitl_payload = {}
+    item.completed_at = now
+    item.updated_at = now
+
+    if was_waiting and batch.status == "waiting_hitl":
+        batch.status = "running"
+    batch.updated_at = now
+    await session.commit()
+
+    item_data = serialize_batch_item(item)
+    batch_summary = serialize_batch_summary(batch, items)
+    orchestrator.publish(batch_id, "item.updated", item_data)
+    orchestrator.publish(batch_id, "batch.updated", batch_summary)
+    log_event(
+        logger,
+        logging.INFO,
+        "batch.item.cancelled",
+        batch_id=str(batch_id),
+        item_id=str(item_id),
+        position=item.position,
+        status="cancelled",
+    )
+    orchestrator.cancel_item(item_id)
+    if was_waiting:
+        orchestrator.notify_batch(batch_id)
+
+    return {"item": item_data, "batch": batch_summary}
+
+
 @router.post("/{batch_id}/cancel")
 async def cancel_batch(
     batch_id: uuid.UUID,
@@ -1004,3 +1062,21 @@ async def export_batch_zip(
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@router.delete("", status_code=status.HTTP_200_OK)
+async def clear_finished_batches(session: DbSession) -> dict[str, int]:
+    """Delete finished batch history records while keeping jobs, tailored CVs, and active runs."""
+    stmt = select(Batch).where(Batch.status.in_(tuple(TERMINAL_BATCH_STATUSES)))
+    finished = list((await session.execute(stmt)).scalars().all())
+    deleted_count = len(finished)
+    for batch in finished:
+        await session.delete(batch)
+    await session.commit()
+    log_event(
+        logger,
+        logging.INFO,
+        "batch.history.cleared",
+        deleted_count=deleted_count,
+    )
+    return {"deleted_count": deleted_count}

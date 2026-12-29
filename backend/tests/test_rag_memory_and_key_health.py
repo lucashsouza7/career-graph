@@ -143,12 +143,13 @@ async def test_rag_crud_filters_reembedding_and_zero_pii_logs(
             assert by_q.json()["total"] == 1
             assert "P99" in by_q.json()["facts"][0]["content"]
 
-            # 3. Create manual fact -> 201 and embeds locally
+            # 3. Create manual fact -> 201 and embeds locally (canonical EN only)
             create_res = await client.post(
                 "/api/v1/rag/facts",
                 json={
                     "category": "project",
                     "content": secret_fact_text,
+                    "content_pt": "Fato manual traduzido para português.",
                     "context_note": "2026 launch",
                 },
             )
@@ -156,6 +157,7 @@ async def test_rag_crud_filters_reembedding_and_zero_pii_logs(
             created = create_res.json()
             assert created["source"] == "manual"
             assert created["content"] == secret_fact_text
+            assert created["content_pt"] == "Fato manual traduzido para português."
             assert embedder.embed_texts_calls == [[secret_fact_text]]
             fact_id = created["id"]
 
@@ -167,13 +169,17 @@ async def test_rag_crud_filters_reembedding_and_zero_pii_logs(
             assert bad_create.status_code == 400
             assert bad_create.json()["error"] == "invalid_request"
 
-            # 4. Patch category only -> does NOT re-embed
+            # 4. Patch category and content_pt only -> does NOT re-embed
             patch_meta = await client.patch(
                 f"/api/v1/rag/facts/{fact_id}",
-                json={"category": "experience"},
+                json={
+                    "category": "experience",
+                    "content_pt": "Liderou migração para workers em Python.",
+                },
             )
             assert patch_meta.status_code == 200
             assert patch_meta.json()["category"] == "experience"
+            assert patch_meta.json()["content_pt"] == "Liderou migração para workers em Python."
             assert len(embedder.embed_texts_calls) == 1
 
             # 5. Patch content -> DOES re-embed
@@ -222,7 +228,6 @@ async def test_backup_export_excludes_secrets_and_vectors(tmp_path: Path) -> Non
     session.add(
         LlmApiKey(
             provider="gemini",
-            label="Primary Gemini",
             masked_key=mask_api_key(secret_api_key),
             ciphertext=ct,
             nonce=nonce,
@@ -245,6 +250,7 @@ async def test_backup_export_excludes_secrets_and_vectors(tmp_path: Path) -> Non
         RagFact(
             category="skill",
             content="PostgreSQL and pgvector performance tuning.",
+            content_pt="Otimização de desempenho em PostgreSQL e pgvector.",
             context_note=None,
             source="base_cv",
             embedding=embedder.embed_query("postgres"),
@@ -275,10 +281,14 @@ async def test_backup_export_excludes_secrets_and_vectors(tmp_path: Path) -> Non
         assert set(body["facts"][0].keys()) == {
             "category",
             "content",
+            "content_pt",
             "context_note",
             "source",
             "created_at",
         }
+        assert (
+            body["facts"][0]["content_pt"] == "Otimização de desempenho em PostgreSQL e pgvector."
+        )
 
 
 async def test_backup_import_merge_replace_and_security_validations(
@@ -460,7 +470,6 @@ async def test_llm_pool_health_and_reset_entry(
 
     key1 = LlmApiKey(
         provider="gemini",
-        label="Gemini Primary",
         masked_key=mask_api_key(secret_1),
         ciphertext=ct1,
         nonce=n1,
@@ -470,7 +479,6 @@ async def test_llm_pool_health_and_reset_entry(
     )
     key2 = LlmApiKey(
         provider="gemini",
-        label="Gemini Backup",
         masked_key=mask_api_key(secret_2),
         ciphertext=ct2,
         nonce=n2,
@@ -480,7 +488,6 @@ async def test_llm_pool_health_and_reset_entry(
     )
     key3 = LlmApiKey(
         provider="openai",
-        label="OpenAI Untested",
         masked_key=mask_api_key(secret_3),
         ciphertext=ct3,
         nonce=n3,
@@ -538,13 +545,14 @@ async def test_llm_pool_health_and_reset_entry(
             "invalid_entries": 1,
             "untested_entries": 1,
         }
-        entries_by_label = {e["label"]: e for e in data["entries"]}
-        assert entries_by_label["Gemini Primary"]["status"] == STATUS_COOLDOWN
-        assert entries_by_label["Gemini Primary"]["has_health_record"] is True
-        assert entries_by_label["Gemini Backup"]["status"] == STATUS_INVALID
-        assert entries_by_label["OpenAI Untested"]["status"] == "UNTESTED"
-        assert entries_by_label["OpenAI Untested"]["model_name"] == "gpt-6-luna"
-        assert entries_by_label["OpenAI Untested"]["has_health_record"] is False
+        entries_by_id = {e["key_id"]: e for e in data["entries"]}
+        assert "label" not in entries_by_id[str(key1.id)]
+        assert entries_by_id[str(key1.id)]["status"] == STATUS_COOLDOWN
+        assert entries_by_id[str(key1.id)]["has_health_record"] is True
+        assert entries_by_id[str(key2.id)]["status"] == STATUS_INVALID
+        assert entries_by_id[str(key3.id)]["status"] == "UNTESTED"
+        assert entries_by_id[str(key3.id)]["model_name"] == "gpt-6-luna"
+        assert entries_by_id[str(key3.id)]["has_health_record"] is False
 
         # 2. Provider filter
         filtered = await client.get("/api/v1/llm/pool/health?provider=openai")

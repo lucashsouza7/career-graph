@@ -64,7 +64,6 @@ async def test_passphrase_mode_reencrypts_keys_and_enforces_lock_unlock(tmp_path
     orig_ct, orig_nonce = vault.encrypt(secret)
     key_row = LlmApiKey(
         provider="openai",
-        label="Primary",
         masked_key=mask_api_key(secret),
         ciphertext=orig_ct,
         nonce=orig_nonce,

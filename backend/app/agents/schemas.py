@@ -10,8 +10,11 @@ class NovelQuestion(BaseModel):
 
     id: str = Field(default="q1", min_length=1, max_length=32)
     skill: str = Field(..., min_length=1, max_length=120)
+    skill_pt: str = Field(default="", max_length=120)
     question: str = Field(..., min_length=5, max_length=500)
+    question_pt: str = Field(default="", max_length=500)
     rationale: str = Field(default="", max_length=300)
+    rationale_pt: str = Field(default="", max_length=300)
 
 
 class AnalystOutput(BaseModel):

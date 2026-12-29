@@ -61,7 +61,6 @@ class LlmApiKey(Base):
         default=uuid.uuid4,
     )
     provider: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
-    label: Mapped[str] = mapped_column(String(120), nullable=False)
     masked_key: Mapped[str] = mapped_column(String(32), nullable=False)
     ciphertext: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     nonce: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
@@ -195,6 +194,7 @@ class RagFact(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     category: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    content_pt: Mapped[str | None] = mapped_column(Text, nullable=True)
     context_note: Mapped[str | None] = mapped_column(String(255), nullable=True)
     source: Mapped[str] = mapped_column(String(32), nullable=False, default="base_cv")
     source_cv_id: Mapped[uuid.UUID | None] = mapped_column(

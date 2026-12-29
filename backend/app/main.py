@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -25,6 +27,7 @@ from app.observability.logging import configure_logging, log_event
 from app.observability.middleware import CorrelationIdMiddleware
 from app.observability.tracing import configure_tracing
 from app.security.vault import get_vault
+from app.system.version_check import check_for_updates
 
 logger = logging.getLogger("career_graph.app")
 
@@ -52,9 +55,23 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             reason=type(exc).__name__,
         )
     await ensure_langgraph_checkpointer_setup()
+    update_check_task: asyncio.Task[dict[str, object]] | None = None
+    if settings.update_check_enabled:
+        update_check_task = asyncio.create_task(check_for_updates(force=False, emit_log=True))
+    else:
+        log_event(
+            logger,
+            logging.INFO,
+            "system.update_check_skipped",
+            reason="disabled",
+        )
     try:
         yield
     finally:
+        if update_check_task is not None and not update_check_task.done():
+            update_check_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await update_check_task
         await get_batch_orchestrator().shutdown()
         await dispose_engine()
         log_event(logger, logging.INFO, "app.shutdown")

@@ -296,10 +296,9 @@ async def test_batch_creation_validation_and_key_pool_reset() -> None:
     app, orch, vault, _ = _setup_test_app(db, vault_unlocked=True, with_base_cv=True)
 
     # Seed a key in COOLDOWN_RATE_LIMIT to confirm reset_batch_pool resets it
-    nonce, ciphertext = vault.encrypt("AIzaSyFakeBatchKey0000000001")
+    nonce, ciphertext = vault.encrypt("test-batch-placeholder-0001")
     key_row = LlmApiKey(
         provider="gemini",
-        label="Primary Key",
         masked_key="AIza...0001",
         ciphertext=ciphertext,
         nonce=nonce,

@@ -27,6 +27,12 @@ from app.llm.key_pool import (
     STATUS_INVALID,
     KeyPoolManager,
 )
+from app.llm.model_catalog import (
+    clear_model_catalog_cache,
+    detect_host_hardware,
+    list_provider_models,
+    recommend_ollama_models,
+)
 from app.llm.providers import (
     DEFAULT_AZURE_API_VERSION,
     DEFAULT_GITHUB_MODELS_BASE_URL,
@@ -53,7 +59,6 @@ class CreateKeyRequest(BaseModel):
     """Create a single encrypted provider API key."""
 
     provider: str = Field(..., min_length=1, max_length=32)
-    label: str = Field(..., min_length=1, max_length=120)
     api_key: str = Field(..., min_length=1, max_length=4096)
     priority: int = Field(default=100, ge=1, le=10000)
 
@@ -62,7 +67,6 @@ class BulkCreateKeysRequest(BaseModel):
     """Create multiple encrypted provider API keys in one request."""
 
     provider: str = Field(..., min_length=1, max_length=32)
-    label_prefix: str = Field(default="Batch Key", min_length=1, max_length=100)
     api_keys: list[str] = Field(..., min_length=1, max_length=100)
     start_priority: int = Field(default=1, ge=1, le=10000)
 
@@ -70,7 +74,6 @@ class BulkCreateKeysRequest(BaseModel):
 class UpdateKeyRequest(BaseModel):
     """Update metadata or optionally rotate the secret for a stored API key (write-only)."""
 
-    label: str | None = Field(default=None, min_length=1, max_length=120)
     priority: int | None = Field(default=None, ge=1, le=10000)
     enabled: bool | None = None
     api_key: str | None = Field(default=None, min_length=4, max_length=512)
@@ -103,6 +106,13 @@ class OllamaTestRequest(BaseModel):
     base_url: str | None = Field(default=None, min_length=1, max_length=255)
     model_name: str | None = Field(default=None, min_length=1, max_length=128)
     run_completion: bool = True
+
+
+class OllamaPullRequest(BaseModel):
+    """Pull a local model from an Ollama instance."""
+
+    base_url: str | None = Field(default=None, min_length=1, max_length=255)
+    model: str = Field(..., min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9._:/-]{1,120}$")
 
 
 class AgentOverridePayload(BaseModel):
@@ -194,7 +204,6 @@ def _serialize_key(key_row: LlmApiKey) -> dict[str, Any]:
     return {
         "id": str(key_row.id),
         "provider": key_row.provider,
-        "label": key_row.label,
         "masked_key": key_row.masked_key,
         "priority": key_row.priority,
         "enabled": key_row.enabled,
@@ -280,6 +289,20 @@ async def list_keys(
     return {"keys": [_serialize_key(row) for row in rows]}
 
 
+async def _existing_decrypted_keys_for_provider(
+    session: AsyncSession,
+    vault: LocalVault,
+    provider: str,
+) -> set[str]:
+    """Return decrypted plaintext API keys currently stored for a single provider."""
+    stmt = select(LlmApiKey).where(LlmApiKey.provider == provider)
+    rows = list((await session.execute(stmt)).scalars().all())
+    existing: set[str] = set()
+    for row in rows:
+        existing.add(vault.decrypt(row.ciphertext, row.nonce))
+    return existing
+
+
 @router.post("/keys", status_code=201)
 async def create_key(
     payload: CreateKeyRequest,
@@ -296,13 +319,31 @@ async def create_key(
 
     await vault.ensure_initialized(session)
     try:
+        existing_keys = await _existing_decrypted_keys_for_provider(
+            session,
+            vault,
+            payload.provider,
+        )
+        if cleaned_key in existing_keys:
+            log_event(
+                logger,
+                logging.INFO,
+                "llm_key.duplicate_rejected",
+                provider=payload.provider,
+            )
+            return JSONResponse(
+                status_code=409,
+                content={
+                    "error": "duplicate_key",
+                    "message": "This API key is already saved for this provider.",
+                },
+            )
         ciphertext, nonce = vault.encrypt(cleaned_key)
     except VaultLockedError:
         return _vault_locked_response()
 
     key_row = LlmApiKey(
         provider=payload.provider,
-        label=payload.label.strip(),
         masked_key=mask_api_key(cleaned_key),
         ciphertext=ciphertext,
         nonce=nonce,
@@ -340,9 +381,22 @@ async def bulk_create_keys(
         return _bad_request("Provide at least one non-empty API key.")
 
     await vault.ensure_initialized(session)
+    try:
+        seen_keys = await _existing_decrypted_keys_for_provider(
+            session,
+            vault,
+            payload.provider,
+        )
+    except VaultLockedError:
+        return _vault_locked_response()
+
     created_rows: list[LlmApiKey] = []
-    prefix = payload.label_prefix.strip()
-    for idx, raw_key in enumerate(cleaned_keys, start=1):
+    duplicates_skipped = 0
+    for raw_key in cleaned_keys:
+        if raw_key in seen_keys:
+            duplicates_skipped += 1
+            continue
+        seen_keys.add(raw_key)
         try:
             ciphertext, nonce = vault.encrypt(raw_key)
         except VaultLockedError:
@@ -350,20 +404,20 @@ async def bulk_create_keys(
             return _vault_locked_response()
         row = LlmApiKey(
             provider=payload.provider,
-            label=f"{prefix} {idx}"[:120],
             masked_key=mask_api_key(raw_key),
             ciphertext=ciphertext,
             nonce=nonce,
-            priority=payload.start_priority + idx - 1,
+            priority=payload.start_priority + len(created_rows),
             enabled=True,
             is_invalid=False,
         )
         session.add(row)
         created_rows.append(row)
 
-    await session.commit()
-    for row in created_rows:
-        await session.refresh(row, attribute_names=["model_health"])
+    if created_rows:
+        await session.commit()
+        for row in created_rows:
+            await session.refresh(row, attribute_names=["model_health"])
 
     log_event(
         logger,
@@ -371,9 +425,15 @@ async def bulk_create_keys(
         "llm_key.bulk_created",
         provider=payload.provider,
         count=len(created_rows),
+        duplicates_skipped=duplicates_skipped,
     )
+    serialized_keys = [_serialize_key(row) for row in created_rows]
     return {
-        "created": [_serialize_key(row) for row in created_rows],
+        "provider": payload.provider,
+        "created_count": len(created_rows),
+        "duplicates_skipped": duplicates_skipped,
+        "keys": serialized_keys,
+        "created": serialized_keys,
         "count": len(created_rows),
     }
 
@@ -385,7 +445,7 @@ async def update_key(
     session: DbSession,
     vault: VaultDep,
 ) -> Any:
-    """Update label, priority, enabled state, or rotate the encrypted secret (write-only)."""
+    """Update priority, enabled state, or rotate the encrypted secret (write-only)."""
     stmt = (
         select(LlmApiKey)
         .where(LlmApiKey.id == key_id)
@@ -398,11 +458,6 @@ async def update_key(
             content={"error": "key_not_found", "message": "API key not found."},
         )
 
-    if payload.label is not None:
-        cleaned_label = payload.label.strip()
-        if not cleaned_label:
-            return _bad_request("Label cannot be empty.")
-        key_row.label = cleaned_label
     if payload.priority is not None:
         key_row.priority = payload.priority
     if payload.enabled is not None:
@@ -629,7 +684,6 @@ async def get_pool_health(
                     {
                         "key_id": str(key_row.id),
                         "provider": key_row.provider,
-                        "label": key_row.label,
                         "masked_key": key_row.masked_key,
                         "priority": key_row.priority,
                         "enabled": key_row.enabled,
@@ -648,7 +702,6 @@ async def get_pool_health(
                 {
                     "key_id": str(key_row.id),
                     "provider": key_row.provider,
-                    "label": key_row.label,
                     "masked_key": key_row.masked_key,
                     "priority": key_row.priority,
                     "enabled": key_row.enabled,
@@ -845,6 +898,159 @@ async def test_ollama(
         "models": models,
         "tested_model": tested_model,
         "message": message,
+    }
+
+
+@router.get("/models")
+async def get_provider_models(
+    session: DbSession,
+    vault: VaultDep,
+    provider: str = Query(...),
+    refresh: bool = Query(default=False),
+) -> Any:
+    """List live available models for a provider using a 10-minute in-memory cache."""
+    if provider not in SUPPORTED_PROVIDERS:
+        return _bad_request(f"Unsupported provider '{provider}'.")
+
+    routing = await _get_or_create_routing(session)
+    return await list_provider_models(
+        session,
+        vault,
+        routing,
+        provider,
+        refresh=refresh,
+    )
+
+
+@router.get("/ollama/inspect")
+async def inspect_ollama(
+    session: DbSession,
+    base_url: str | None = Query(default=None),
+) -> Any:
+    """Probe local Ollama reachability, installed models, host hardware, and model advisor."""
+    routing = await _get_or_create_routing(session)
+    raw_url = base_url or routing.ollama_base_url or get_settings().ollama_default_base_url
+    try:
+        validated_url = validate_ollama_url(raw_url)
+    except ValueError as exc:
+        return _bad_request(str(exc))
+
+    installed = False
+    installed_models: list[dict[str, Any]] = []
+    try:
+        async with httpx.AsyncClient(timeout=2.5) as client:
+            response = await client.get(f"{validated_url}/api/tags")
+            response.raise_for_status()
+            tags_payload = response.json()
+        installed = True
+        raw_models = tags_payload.get("models", []) if isinstance(tags_payload, dict) else []
+        for item in raw_models:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name", "")).strip()
+            if not name:
+                continue
+            raw_size = item.get("size", 0)
+            size_bytes = float(raw_size) if isinstance(raw_size, int | float) else 0.0
+            installed_models.append(
+                {
+                    "name": name,
+                    "size_gb": round(size_bytes / (1024**3), 2),
+                }
+            )
+    except Exception:
+        installed = False
+        installed_models = []
+
+    ram_gb, cpu_cores = detect_host_hardware()
+    recommended_model, lightweight_model = recommend_ollama_models(ram_gb)
+
+    log_event(
+        logger,
+        logging.INFO,
+        "ollama.inspect.completed",
+        base_url=validated_url,
+        installed=installed,
+        installed_count=len(installed_models),
+        ram_gb=ram_gb,
+        cpu_cores=cpu_cores,
+        recommended_model=recommended_model,
+    )
+    return {
+        "installed": installed,
+        "base_url": validated_url,
+        "installed_models": installed_models,
+        "ram_gb": ram_gb,
+        "cpu_cores": cpu_cores,
+        "recommended_model": recommended_model,
+        "lightweight_model": lightweight_model,
+        "default_port": 11434,
+    }
+
+
+@router.post("/ollama/pull")
+async def pull_ollama_model(
+    payload: OllamaPullRequest,
+    session: DbSession,
+) -> Any:
+    """Pull a local model from Ollama so users can set up local inference from the UI."""
+    routing = await _get_or_create_routing(session)
+    raw_url = (
+        payload.base_url
+        if payload.base_url
+        else routing.ollama_base_url or get_settings().ollama_default_base_url
+    )
+    try:
+        validated_url = validate_ollama_url(raw_url)
+    except ValueError as exc:
+        return _bad_request(str(exc))
+
+    try:
+        async with httpx.AsyncClient(timeout=300.0) as client:
+            response = await client.post(
+                f"{validated_url}/api/pull",
+                json={"name": payload.model, "stream": False},
+            )
+            response.raise_for_status()
+            pull_payload = response.json() if response.content else {}
+    except Exception as exc:
+        log_event(
+            logger,
+            logging.WARNING,
+            "ollama.pull.failed",
+            base_url=validated_url,
+            model=payload.model,
+            reason=type(exc).__name__,
+        )
+        return {
+            "ok": False,
+            "base_url": validated_url,
+            "model": payload.model,
+            "status": "error",
+            "message": (
+                f"Could not pull {payload.model} from Ollama. "
+                "Check that Ollama is running and the model name is valid."
+            ),
+        }
+
+    clear_model_catalog_cache("ollama")
+    pull_status = (
+        str(pull_payload.get("status", "success")) if isinstance(pull_payload, dict) else "success"
+    )
+    log_event(
+        logger,
+        logging.INFO,
+        "ollama.pull.ok",
+        base_url=validated_url,
+        model=payload.model,
+        status=pull_status,
+    )
+    return {
+        "ok": True,
+        "base_url": validated_url,
+        "model": payload.model,
+        "status": pull_status,
+        "message": f"Pulled {payload.model} successfully.",
     }
 
 

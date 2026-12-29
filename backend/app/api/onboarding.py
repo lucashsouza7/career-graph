@@ -90,6 +90,7 @@ def _serialize_fact(fact: RagFact) -> dict[str, Any]:
         "id": str(fact.id),
         "category": fact.category,
         "content": fact.content,
+        "content_pt": fact.content_pt,
         "context_note": fact.context_note,
         "source": fact.source,
     }
@@ -234,6 +235,7 @@ async def _ingest_candidate_facts(
         fact_row = RagFact(
             category=fact.category,
             content=fact.content,
+            content_pt=fact.content_pt or None,
             source=source,
             source_cv_id=source_cv_id,
             embedding=vector,
@@ -381,7 +383,9 @@ async def upload_base_cv(
             "id": q.id,
             "category": q.category,
             "question": q.question,
+            "question_pt": q.question_pt,
             "rationale": q.rationale,
+            "rationale_pt": q.rationale_pt,
             "answered": False,
             "skipped": False,
         }
@@ -477,6 +481,7 @@ async def answer_interview_question(
     if payload.skip:
         questions[target_idx]["skipped"] = True
         questions[target_idx]["answered"] = False
+        questions[target_idx]["answer"] = ""
         onboarding_session.questions = questions
         pending_conflicts_count = await _count_pending_conflicts(session)
         if _all_questions_done(questions):
@@ -552,6 +557,7 @@ async def answer_interview_question(
 
     questions[target_idx]["answered"] = True
     questions[target_idx]["skipped"] = False
+    questions[target_idx]["answer"] = cleaned_answer
     onboarding_session.questions = questions
 
     pending_conflicts_count = await _count_pending_conflicts(session)
