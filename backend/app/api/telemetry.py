@@ -60,9 +60,7 @@ def _build_summary(rows: list[LlmTelemetryEvent]) -> dict[str, Any]:
     total_input_tokens = sum(r.input_tokens or 0 for r in rows)
     total_output_tokens = sum(r.output_tokens or 0 for r in rows)
     total_tokens = sum(r.total_tokens or 0 for r in rows)
-    avg_latency_ms = (
-        round(sum(r.latency_ms for r in rows) / total_calls) if total_calls > 0 else 0
-    )
+    avg_latency_ms = round(sum(r.latency_ms for r in rows) / total_calls) if total_calls > 0 else 0
 
     provider_buckets: dict[str, list[LlmTelemetryEvent]] = {}
     for row in rows:
