@@ -13,14 +13,11 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Cpu,
   Download,
-  Eye,
-  EyeOff,
   Info,
   KeyRound,
   Lock,
@@ -965,10 +962,6 @@ export function LlmSettings() {
   // Keys & Pool state
   const [activeProvider, setActiveProvider] = useState<ProviderId>("gemini");
   const [keys, setKeys] = useState<LlmApiKey[]>([]);
-  const [keyInputMode, setKeyInputMode] = useState<"single" | "bulk">("single");
-  const [singleApiKey, setSingleApiKey] = useState("");
-  const [showSingleKey, setShowSingleKey] = useState(false);
-  const [singlePriority, setSinglePriority] = useState("1");
   const [bulkKeysText, setBulkKeysText] = useState("");
   const [keysBusy, setKeysBusy] = useState(false);
   const [testingKeyId, setTestingKeyId] = useState<string | null>(null);
@@ -1485,64 +1478,6 @@ export function LlmSettings() {
     });
   }
 
-  async function handleAddSingleKey(event: FormEvent) {
-    event.preventDefault();
-    if (activeProvider === "ollama") return;
-
-    const trimmedKey = singleApiKey.trim();
-    if (!trimmedKey) {
-      notify({ variant: "error", titleKey: "settings.errApiKeyRequired" });
-      return;
-    }
-
-    const parsedPriority = Number.parseInt(singlePriority, 10);
-    const priority = Number.isNaN(parsedPriority) ? 1 : parsedPriority;
-
-    setKeysBusy(true);
-    const res = await apiRequest<LlmApiKey>("api/v1/llm/keys", {
-      method: "POST",
-      body: JSON.stringify({
-        provider: activeProvider,
-        api_key: trimmedKey,
-        priority,
-      }),
-    });
-    setKeysBusy(false);
-
-    if (res.status === 409) {
-      notify({
-        variant: "warning",
-        titleKey: "setup.keys.duplicateSingleSkipped",
-        params: { provider: getProviderLabel(activeProvider) },
-      });
-      setSingleApiKey("");
-      return;
-    }
-
-    if (!res.ok || !res.data) {
-      notify({
-        variant: "error",
-        titleKey:
-          res.status === 0
-            ? "common.backendUnreachable"
-            : "settings.errSaveKey",
-      });
-      return;
-    }
-
-    setSingleApiKey("");
-    await refreshKeysAndHealth();
-    notify({
-      variant: "success",
-      titleKey: "settings.keySaved",
-      params: {
-        key: res.data.masked_key,
-        provider: getProviderLabel(activeProvider),
-      },
-    });
-    await runValidationModal([res.data], activeProvider);
-  }
-
   async function handleBulkAddKeys(event: FormEvent) {
     event.preventDefault();
     if (activeProvider === "ollama") return;
@@ -1988,7 +1923,7 @@ export function LlmSettings() {
     });
   }
 
-  async function saveRoutingConfig(notifyPriorityToast = false) {
+  async function saveRoutingConfig() {
     const primaryProvider = orderedProviders[0] ?? routing.default_provider;
     const primaryModel = (
       getSelectedModelForProvider(primaryProvider) || routing.default_model
@@ -2050,23 +1985,23 @@ export function LlmSettings() {
       },
     });
     setHealthRefreshKey((prev) => prev + 1);
-    if (notifyPriorityToast) {
-      notify({
-        variant: "success",
-        titleKey: "setup.prioritySavedSuccess",
-        params: { provider: getProviderLabel(primaryProvider) },
-      });
-    } else {
-      notify({ variant: "success", titleKey: "settings.routingSaved" });
-    }
+    notify({ variant: "success", titleKey: "settings.routingSaved" });
   }
 
   async function handleSaveRouting(event: FormEvent) {
     event.preventDefault();
-    await saveRoutingConfig(false);
+    await saveRoutingConfig();
   }
 
   // Derived data
+  const parsedBulkKeys = useMemo(
+    () =>
+      bulkKeysText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0),
+    [bulkKeysText],
+  );
   const activeProviderKeys = useMemo(
     () => keys.filter((item) => item.provider === activeProvider),
     [keys, activeProvider],
@@ -2181,12 +2116,6 @@ export function LlmSettings() {
     routing.default_provider === "github_models" ||
     Object.values(routing.agent_overrides).some(
       (override) => override?.provider === "github_models",
-    );
-  const usesOllama =
-    routing.default_provider === "ollama" ||
-    routing.fallback_to_ollama_on_exhausted ||
-    Object.values(routing.agent_overrides).some(
-      (override) => override?.provider === "ollama",
     );
 
   const TABS: ReadonlyArray<{
@@ -2671,31 +2600,17 @@ export function LlmSettings() {
           ) : (
             /* Cloud Provider Keys Panel */
             <div className="space-y-5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
-              {/* Add Key Toolbar */}
+              {/* Provider Actions Toolbar */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
-                <div className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setKeyInputMode("single")}
-                    className={`rounded-[5px] px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      keyInputMode === "single"
-                        ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    {t("settings.singleKey")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setKeyInputMode("bulk")}
-                    className={`rounded-[5px] px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      keyInputMode === "bulk"
-                        ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
-                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    {t("settings.bulkPaste")}
-                  </button>
+                <div className="flex items-center gap-2">
+                  <KeyRound
+                    className="h-4 w-4 text-[var(--accent-primary)]"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                    {getProviderLabel(activeProvider)}
+                  </h3>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -2764,110 +2679,55 @@ export function LlmSettings() {
                 </div>
               </div>
 
-              {/* Single / Bulk Form (zero label / label_prefix) */}
-              {keyInputMode === "single" ? (
-                <form
-                  onSubmit={handleAddSingleKey}
-                  className="grid gap-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-4 sm:grid-cols-12"
-                >
-                  <div className="sm:col-span-7">
-                    <label
-                      htmlFor="key-secret"
-                      className="block text-xs font-semibold text-[var(--text-primary)]"
-                    >
-                      {t("settings.apiKey")}
-                    </label>
-                    <div className="relative mt-1.5">
-                      <input
-                        id="key-secret"
-                        type={showSingleKey ? "text" : "password"}
-                        value={singleApiKey}
-                        onChange={(e) => setSingleApiKey(e.target.value)}
-                        placeholder={t("settings.apiKeyPlaceholder", {
-                          provider: getProviderLabel(activeProvider),
-                        })}
-                        disabled={!vault.unlocked || keysBusy}
-                        className="w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2 pl-3 pr-9 font-mono text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowSingleKey((prev) => !prev)}
-                        aria-label={
-                          showSingleKey
-                            ? t("setup.hideApiKey")
-                            : t("setup.showApiKey")
-                        }
-                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                      >
-                        {showSingleKey ? (
-                          <EyeOff className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        ) : (
-                          <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor="key-priority"
-                      className="block text-xs font-semibold text-[var(--text-primary)]"
-                    >
-                      {t("settings.priority")}
-                    </label>
-                    <input
-                      id="key-priority"
-                      type="number"
-                      min={1}
-                      max={10000}
-                      value={singlePriority}
-                      onChange={(e) => setSinglePriority(e.target.value)}
-                      disabled={!vault.unlocked || keysBusy}
-                      className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
-                    />
-                  </div>
-                  <div className="flex items-end sm:col-span-3">
-                    <button
-                      type="submit"
-                      disabled={!vault.unlocked || keysBusy}
-                      className="w-full rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3 py-2 text-xs font-semibold text-[var(--text-on-accent)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
-                    >
-                      {keysBusy ? t("common.saving") : t("settings.addKey")}
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <form
-                  onSubmit={handleBulkAddKeys}
-                  className="space-y-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-4"
-                >
-                  <div>
+              {/* Bulk Paste Keys Form (1 or multiple keys, one per line) */}
+              <form
+                onSubmit={handleBulkAddKeys}
+                className="space-y-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-4"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="bulk-keys"
-                      className="block text-xs font-semibold text-[var(--text-primary)]"
+                      className="text-xs font-semibold text-[var(--text-primary)]"
                     >
                       {t("settings.bulkKeysLabel")}
                     </label>
-                    <textarea
-                      id="bulk-keys"
-                      rows={4}
-                      value={bulkKeysText}
-                      onChange={(e) => setBulkKeysText(e.target.value)}
-                      placeholder={"key-1\nkey-2\nkey-3"}
-                      disabled={!vault.unlocked || keysBusy}
-                      className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
-                    />
+                    <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                      {t("settings.bulkKeysCount", {
+                        count: parsedBulkKeys.length,
+                      })}
+                    </span>
                   </div>
+                  <textarea
+                    id="bulk-keys"
+                    rows={4}
+                    value={bulkKeysText}
+                    onChange={(e) => setBulkKeysText(e.target.value)}
+                    placeholder={t("setup.bulkKeysPlaceholder")}
+                    disabled={!vault.unlocked || keysBusy}
+                    className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 font-mono text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
+                  />
+                </div>
+                <div className="flex justify-end">
                   <button
                     type="submit"
-                    disabled={!vault.unlocked || keysBusy}
-                    className="rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
+                    disabled={
+                      !vault.unlocked ||
+                      keysBusy ||
+                      parsedBulkKeys.length === 0
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--text-on-accent)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {keysBusy
                       ? t("common.saving")
-                      : t("settings.addPastedKeys")}
+                      : parsedBulkKeys.length > 0
+                        ? t("settings.addNKeys", {
+                            count: parsedBulkKeys.length,
+                          })
+                        : t("settings.addKey")}
                   </button>
-                </form>
-              )}
+                </div>
+              </form>
 
               {/* Saved Keys List */}
               {activeProviderKeys.length === 0 ? (
@@ -3100,40 +2960,13 @@ export function LlmSettings() {
               </div>
             ) : (
               <div className="space-y-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-4">
-                <div className="flex flex-wrap items-start justify-between gap-2.5">
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                      {t("setup.priorityTitle")}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                      {t("setup.priorityDesc")}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={routingBusy}
-                    onClick={() => void saveRoutingConfig(true)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
-                  >
-                    {routingBusy ? (
-                      <RefreshCw
-                        className="h-3.5 w-3.5 animate-spin"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Check
-                        className="h-3.5 w-3.5"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span>
-                      {routingBusy
-                        ? t("setup.priorityApplying")
-                        : t("setup.priorityApplyBtn")}
-                    </span>
-                  </button>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                    {t("setup.priorityTitle")}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                    {t("setup.priorityDesc")}
+                  </p>
                 </div>
 
                 <ol className="space-y-2">
@@ -3353,32 +3186,8 @@ export function LlmSettings() {
             )}
 
             {/* Conditional Provider Endpoints */}
-            {(usesOllama || usesAzure || usesGithubModels) && (
+            {(usesAzure || usesGithubModels) && (
               <div className="grid gap-4 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-4 sm:grid-cols-2">
-                {usesOllama && (
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor="routing-ollama-url"
-                      className="block text-xs font-semibold text-[var(--text-primary)]"
-                    >
-                      {t("settings.ollamaBaseUrl")}
-                    </label>
-                    <input
-                      id="routing-ollama-url"
-                      type="url"
-                      value={routing.ollama_base_url}
-                      onChange={(e) =>
-                        setRouting((prev) => ({
-                          ...prev,
-                          ollama_base_url: e.target.value,
-                        }))
-                      }
-                      placeholder="http://host.docker.internal:11434"
-                      className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)]"
-                    />
-                  </div>
-                )}
-
                 {usesAzure && (
                   <>
                     <div>

@@ -6,10 +6,17 @@ export const dynamic = "force-dynamic";
 const DEFAULT_BACKEND_URL = "http://backend:8000";
 const REQUEST_TIMEOUT_MS = 5000;
 
+function resolveAppEnvironment(): "production" | "staging" {
+  return process.env.NEXT_PUBLIC_APP_ENV === "staging"
+    ? "staging"
+    : "production";
+}
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const correlationId = resolveCorrelationId(request.headers.get("x-correlation-id"));
   const backendBaseUrl = (process.env.BACKEND_INTERNAL_URL || DEFAULT_BACKEND_URL).replace(/\/$/, "");
   const targetUrl = `${backendBaseUrl}/api/v1/health/ready`;
+  const fallbackEnv = resolveAppEnvironment();
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -28,7 +35,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const upstreamCorrelationId = resolveCorrelationId(
       upstream.headers.get("x-correlation-id") ?? correlationId,
     );
-    const payload = await upstream.json();
+    const rawPayload = (await upstream.json()) as Record<string, unknown>;
+    const payload = {
+      ...rawPayload,
+      environment:
+        rawPayload?.environment === "staging" ||
+        rawPayload?.environment === "production"
+          ? rawPayload.environment
+          : fallbackEnv,
+    };
 
     logEvent("INFO", "health_proxy.request.ok", upstreamCorrelationId, {
       upstream_status: upstream.status,
@@ -51,6 +66,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         status: "unavailable",
         service: "backend",
         version: "unknown",
+        environment: fallbackEnv,
         timestamp: new Date().toISOString(),
         correlation_id: correlationId,
         checks: {
@@ -62,7 +78,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
             status: "error",
             detail: "Backend API is unreachable",
           },
-          phoenix: {
+          telemetry: {
             status: "offline",
             detail: "Backend API is unreachable",
           },

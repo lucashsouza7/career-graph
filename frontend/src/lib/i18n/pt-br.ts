@@ -59,8 +59,13 @@ export const ptBr: Record<TranslationKey, string> = {
   "nav.tracker": "Candidaturas",
   "nav.memory": "Memória",
   "nav.settings": "LLM e Cofre",
-  "nav.openPhoenix": "Abrir Traces no Phoenix",
   "nav.languageSwitcherAria": "Alternar idioma da interface",
+
+  // Environment Banner / Staging Badge
+  "shell.stagingBadge": "STAGING",
+  "shell.stagingTooltip":
+    "Ambiente Staging isolado (portas 3001/8001). Os dados são totalmente separados da Produção.",
+  "shell.stagingAria": "Ambiente Staging isolado ativo",
 
   // System Status Dashboard (/)
   "status.sectionAria": "Status do Sistema",
@@ -71,16 +76,56 @@ export const ptBr: Record<TranslationKey, string> = {
   "status.badge.error": "Erro",
   "status.badge.offline": "Offline",
   "status.badge.loading": "Verificando...",
-  "status.backendApi": "API do Backend (FastAPI)",
-  "status.version": "Versão {version}",
-  "status.waitingApi": "Aguardando resposta da API",
-  "status.postgres": "PostgreSQL 16",
-  "status.postgresDesc": "Banco relacional, vetores RAG e checkpoints",
-  "status.pgvector": "Extensão pgvector",
-  "status.pgvectorInstalled": "Instalada (v{version})",
-  "status.pgvectorDesc": "Extensão de busca vetorial por similaridade",
-  "status.phoenix": "Observabilidade (Arize Phoenix)",
-  "status.phoenixDesc": "Traces OpenTelemetry na porta 6006",
+  "status.appVersionBadge": "CareerGraph v{version}",
+  "status.backendApi": "Motor do CareerGraph",
+  "status.backendApiDesc": "Serviço local da aplicação operando normalmente",
+  "status.waitingApi": "Aguardando resposta do serviço local",
+  "status.postgres": "Armazenamento Local",
+  "status.postgresDesc":
+    "Salva seus currículos, vagas e preferências no seu computador",
+  "status.pgvector": "Busca Inteligente de Memória",
+  "status.pgvectorDesc": "Pesquisa semântica pronta para suas experiências",
+  "status.telemetry": "Monitor de Atividade de IA",
+  "status.telemetryDesc": "Acompanha modelos, uso de tokens e tempo de resposta",
+  "status.viewTelemetry": "Ver logs",
+
+  // Native AI Execution Telemetry (/status#telemetry & /analysis/[runId])
+  "telemetry.sectionTitle": "Telemetria de Execução de IA",
+  "telemetry.sectionSubtitle":
+    "Registro local no PostgreSQL de chamadas LLM, uso de tokens, latência e fallbacks. Nenhum prompt ou dado pessoal é salvo.",
+  "telemetry.retentionNotice":
+    "Registros com mais de 7 dias são excluídos automaticamente sempre que o Docker inicia e periodicamente em segundo plano.",
+  "telemetry.pagination.perPage": "Por página:",
+  "telemetry.pagination.showing": "Exibindo {start}–{end} de {total}",
+  "telemetry.pagination.pageOf": "Página {page} de {total}",
+  "telemetry.pagination.prev": "Anterior",
+  "telemetry.pagination.next": "Próxima",
+  "telemetry.clearHistory": "Limpar Histórico",
+  "telemetry.clearing": "Limpando...",
+  "telemetry.clearedSuccess": "{count} registros de telemetria removidos.",
+  "telemetry.errLoad": "Não foi possível carregar os eventos de telemetria de IA.",
+  "telemetry.errClear": "Não foi possível limpar o histórico de telemetria.",
+  "telemetry.emptyTitle": "Nenhuma chamada LLM registrada ainda",
+  "telemetry.emptyDesc":
+    "Execute um teste de chave, etapa de onboarding ou adaptação de currículo para acompanhar latência, uso de tokens e roteamento de provedores aqui.",
+  "telemetry.metric.totalCalls": "Total de Chamadas",
+  "telemetry.metric.totalTokens": "Total de Tokens",
+  "telemetry.metric.avgLatency": "Latência Média",
+  "telemetry.metric.successRate": "Taxa de Sucesso",
+  "telemetry.col.time": "Horário",
+  "telemetry.col.agent": "Agente",
+  "telemetry.col.providerModel": "Provedor / Modelo",
+  "telemetry.col.tokens": "Tokens",
+  "telemetry.col.latency": "Latência",
+  "telemetry.col.status": "Status",
+  "telemetry.status.ok": "OK",
+  "telemetry.status.error": "Erro",
+  "telemetry.status.fallback": "Fallback",
+  "telemetry.runTitle": "Telemetria de Execução LLM",
+  "telemetry.runSubtitle":
+    "{calls} chamadas · {tokens} tokens · {latency} ms méd.",
+  "telemetry.tokensInOut": "{input} ent. / {output} saída",
+  "telemetry.ollamaBadge": "Ollama",
   "status.backendDownPrefix":
     "A API do backend não está respondendo. Verifique os logs com",
   "status.backendDownSuffix": "e clique em Atualizar.",
@@ -189,7 +234,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "onboarding.recheckStatus": "Verificar Novamente",
   "onboarding.step2Title": "Etapa 2: Enviar Currículo Base",
   "onboarding.step2Desc":
-    "Envie seu currículo em PDF, DOCX, Markdown ou texto puro (máx. 10 MB). O Agente 0 extrai fatos atômicos de carreira e os indexa localmente no PostgreSQL pgvector.",
+    "Envie seu currículo em PDF, DOCX, Markdown ou texto puro (máx. 10 MB). O Agente 0 extrai fatos verificados de carreira e os indexa localmente na sua Memória de Carreira.",
   "onboarding.unsupportedFormat":
     "Formato não suportado. Escolha um arquivo .pdf, .docx, .md ou .txt.",
   "onboarding.emptyFile":
@@ -695,7 +740,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "memory.summaryAria": "Resumo da Memória",
   "memory.title": "Memória",
   "memory.subtitle":
-    "Memória RAG local armazenada no PostgreSQL pgvector. Consulte, busque, edite e faça backup dos seus fatos de carreira.",
+    "Sua memória local de carreira. Consulte, busque, edite e faça backup dos seus fatos verificados.",
   "memory.backupBtn": "Backup e Importar",
   "memory.backupModalTitle": "Backup e Restauração (JSON)",
   "memory.backupModalDesc":
@@ -759,7 +804,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "memory.addFactTitle": "Adicionar Fato Manual",
   "memory.editFactTitle": "Editar Fato de Carreira",
   "memory.editFactSubtitle":
-    "As alterações são reindexadas automaticamente no pgvector local.",
+    "As alterações são reindexadas automaticamente na sua Memória de Carreira local.",
   "memory.categoryLabel": "Categoria",
   "memory.categoryPlaceholder": "Escolha uma categoria ou digite outra",
   "memory.factContentLabel": "Conteúdo do Fato ({count}/4000)",
@@ -824,8 +869,10 @@ export const ptBr: Record<TranslationKey, string> = {
   "keyHealth.sectionAria": "Saúde das Chaves e Observabilidade",
   "keyHealth.title": "Saúde das Chaves e Observabilidade",
   "keyHealth.subtitle":
-    "Estado de failover por modelo nas chaves configuradas e status do rastreamento local no Arize Phoenix.",
-  "keyHealth.phoenixStatus": "Phoenix: {status}",
+    "Estado de failover por modelo nas chaves configuradas e telemetria local de execução de IA.",
+  "keyHealth.telemetryStatus": "Telemetria IA: {status}",
+  "keyHealth.telemetryCalls": "{count} chamadas",
+  "keyHealth.openTelemetry": "Telemetria IA",
   "keyHealth.online": "Online",
   "keyHealth.unreachable": "Indisponível",
   "keyHealth.totalKeys": "Total de Chaves: {count}",
@@ -944,17 +991,14 @@ export const ptBr: Record<TranslationKey, string> = {
   "settings.selectedOllamaNotice":
     "Ollama ({model}) selecionado no Roteamento. Clique em Salvar Roteamento para aplicar.",
   "settings.errOllamaTest": "O teste de conexão com o Ollama falhou.",
-  "settings.singleKey": "Chave Única",
-  "settings.bulkPaste": "Colar em Lote",
   "settings.label": "Rótulo",
   "settings.labelPlaceholder": "Pessoal 1",
-  "settings.apiKey": "Chave de API",
-  "settings.apiKeyPlaceholder": "Cole a chave de API do {provider}",
   "settings.priority": "Prioridade",
   "settings.addKey": "Adicionar e Validar",
+  "settings.addNKeys": "Adicionar {count} chave(s)",
   "settings.labelPrefix": "Prefixo do Rótulo",
   "settings.bulkKeysLabel": "Chaves de API (uma por linha)",
-  "settings.addPastedKeys": "Adicionar e Validar Chaves",
+  "settings.bulkKeysCount": "{count} chave(s)",
   "settings.noKeysForProvider":
     "Nenhuma chave salva para {provider} ainda. Adicione uma chave acima para usar este provedor.",
   "settings.col.label": "Rótulo",
@@ -972,7 +1016,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "settings.testing": "Testando...",
   "settings.test": "Testar",
   "settings.errResetPool": "Não foi possível resetar o pool de chaves.",
-  "settings.errApiKeyRequired": "Informe uma chave de API.",
   "settings.errLabelKeyRequired": "Informe uma chave de API.",
   "settings.errSaveKey": "Não foi possível salvar a chave de API.",
   "settings.keySaved": "Chave {key} salva para {provider}.",
@@ -1074,9 +1117,8 @@ export const ptBr: Record<TranslationKey, string> = {
   "drawer.shortcutOnboarding": "Currículo Base e Onboarding (Agente 0)",
   "drawer.shortcutSettings": "Chaves LLM, Roteamento e Cofre",
   "drawer.shortcutStatus": "Visão Geral do Sistema",
-  "drawer.shortcutPhoenix": "Traces do Arize Phoenix",
 
-  // Version & Update Status (BL-011d)
+  // Version & Update Status (CG-011d)
   "version.cardTitle": "Versão e Atualizações",
   "version.installed": "Instalada",
   "version.latest": "Mais recente",
@@ -1219,7 +1261,8 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.back": "Voltar",
   "setup.checklistTitle": "Checklist do Setup",
   "setup.checkServices": "Serviços Locais",
-  "setup.checkServicesOk": "Backend, PostgreSQL e pgvector saudáveis",
+  "setup.checkServicesOk":
+    "Motor local, armazenamento e busca de memória prontos",
   "setup.checkServicesPending": "Aguardando serviços locais obrigatórios",
   "setup.checkAi": "Cofre e Provedor de IA",
   "setup.checkAiLocked": "Cofre bloqueado",
@@ -1250,8 +1293,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.healthRequiredErrorDesc":
     "Inicie os containers locais no terminal e clique em Verificar novamente:",
   "setup.healthOpenStatus": "Abrir Status do Sistema",
-  "setup.healthPhoenixWarn":
-    "O rastreamento do Arize Phoenix está offline. O setup funciona normalmente sem ele, e você pode ver traces quando iniciar o container phoenix.",
   "setup.continueToAi": "Continuar para Config. de IA",
   "setup.step2Title": "Conectar Provedor de IA e Cofre Local",
   "setup.step2Desc":
@@ -1271,16 +1312,9 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.freeTierTag": "Plano gratuito",
   "setup.providerLabel": "Provedor de IA",
   "setup.modelLabel": "Modelo Padrão",
-  "setup.apiKeyLabel": "Chave de API",
-  "setup.apiKeyPlaceholder": "Cole a chave de API do provedor",
-  "setup.showApiKey": "Mostrar chave de API",
-  "setup.hideApiKey": "Ocultar chave de API",
   "setup.azureEndpointLabel": "Endpoint Azure OpenAI (HTTPS)",
   "setup.azureApiVersionLabel": "Versão da API Azure",
-  "setup.saveTestBtn": "Salvar, Definir Padrão e Testar Conexão",
-  "setup.savingTesting": "Salvando e testando...",
   "setup.connectedVerified": "Conectado e Verificado ({provider} / {model})",
-  "setup.errApiKeyRequired": "Informe uma chave de API antes de testar.",
   "setup.errModelRequired": "Informe o nome do modelo antes de continuar.",
   "setup.errKeyTestFailed":
     "A chave foi salva, mas o teste de conexão falhou: {message}",
@@ -1317,12 +1351,10 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.validationModal.doneBtn": "Concluir",
   "setup.validationModal.refreshingModels":
     "Atualizando modelos disponíveis para {provider}...",
-  "setup.bulkPasteToggle": "Colar em Lote (1 chave por linha)",
   "setup.keyLabelOptional": "Rótulo da Chave (opcional)",
   "setup.keyLabelPlaceholder": "Pessoal 1",
   "setup.bulkPrefixPlaceholder": "Chave em Lote",
   "setup.bulkKeysPlaceholder": "Cole uma chave de API por linha...",
-  "setup.addKeysToPoolBtn": "Adicionar Chaves ao Pool",
   "setup.addingKeys": "Adicionando chaves...",
   "setup.bulkAddedSuccess":
     "{count} chave(s) adicionada(s) para {provider} no pool.",
@@ -1449,14 +1481,17 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.continueToCv": "Continuar para Currículo Base",
   "setup.step3Title": "Enviar Currículo Base e Indexar RAG Local",
   "setup.step3Desc":
-    "Envie seu currículo em PDF, DOCX, Markdown ou texto puro (máx. 10 MB). O CareerGraph extrai fatos atômicos verificados e indexa localmente com fastembed e pgvector.",
+    "Envie seu currículo em PDF, DOCX, Markdown ou texto puro (máx. 10 MB). O CareerGraph extrai fatos verificados de carreira e os indexa localmente para busca semântica.",
   "setup.dropzoneTitle":
     "Arraste e solte seu currículo base aqui, ou clique para escolher",
   "setup.dropzoneHint":
     "Formatos aceitos: .pdf, .docx, .md, .txt (até 10 MB)",
   "setup.extractingFacts": "Extraindo fatos de carreira...",
   "setup.indexingBanner":
-    "Extraindo fatos de carreira e indexando embeddings no pgvector local...",
+    "Extraindo fatos de carreira e indexando na sua Memória de Carreira local...",
+  "setup.indexingSubhint":
+    "Modelos Ollama locais podem levar de 30 a 120 segundos em um currículo completo. Mantenha esta aba aberta.",
+  "setup.indexingElapsed": "Tempo decorrido: {seconds}s",
   "setup.replaceCvHeading": "Enviar um currículo base mais recente (opcional)",
   "setup.continueToAgent0": "Continuar para Aprofundar Perfil",
   "setup.step4Title": "Aprofundar Perfil e Revisão de Memória",
@@ -1749,6 +1784,14 @@ export const ptBr: Record<TranslationKey, string> = {
   "jobsHub.toastStageError": "Não foi possível atualizar a fase.",
   "jobsHub.toastNotesSaved": "Notas salvas.",
   "jobsHub.toastNotesError": "Não foi possível salvar as notas.",
+  "jobsHub.bulkAnySelected": "{count} selecionada(s)",
+  "jobsHub.bulkDeleteBtn": "Excluir selecionadas ({count})",
+  "jobsHub.bulkDeleting": "Excluindo...",
+  "jobsHub.bulkDeleteConfirm":
+    "Excluir {count} vaga(s) selecionada(s) e seus currículos adaptados? Esta ação não pode ser desfeita.",
+  "jobsHub.toastBulkDeleted": "{count} vaga(s) selecionada(s) excluída(s).",
+  "jobsHub.toastBulkDeleteError":
+    "Não foi possível excluir as vagas selecionadas.",
   "jobsHub.toastJobDeleted": "Vaga removida.",
   "jobsHub.toastDeleteError": "Não foi possível excluir a vaga.",
   "jobsHub.toastManualSaved": "Descrição da vaga salva.",

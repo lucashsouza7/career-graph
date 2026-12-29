@@ -24,8 +24,6 @@ import {
   Database,
   Download,
   ExternalLink,
-  Eye,
-  EyeOff,
   FileText,
   Info,
   KeyRound,
@@ -1285,18 +1283,21 @@ export function SetupWizard() {
   const [deletingKeyId, setDeletingKeyId] = useState<string | null>(null);
   const [deleteFailedBusy, setDeleteFailedBusy] = useState(false);
 
-  // Cloud form (Single Key + Bulk Paste)
+  // Cloud form (Bulk Paste — 1 or multiple keys, one per line)
   const [cloudProvider, setCloudProvider] = useState<CloudProviderId>("gemini");
-  const [cloudInputMode, setCloudInputMode] = useState<"single" | "bulk">(
-    "single",
-  );
   const [cloudModel, setCloudModel] = useState("");
-  const [cloudApiKey, setCloudApiKey] = useState("");
-  const [showApiKey, setShowApiKey] = useState(false);
   const [bulkKeysText, setBulkKeysText] = useState("");
   const [azureEndpoint, setAzureEndpoint] = useState("");
   const [azureApiVersion, setAzureApiVersion] = useState("2024-10-21");
   const [cloudBusy, setCloudBusy] = useState(false);
+  const parsedBulkKeys = useMemo(
+    () =>
+      bulkKeysText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0),
+    [bulkKeysText],
+  );
   const [liveModelsByProvider, setLiveModelsByProvider] = useState<
     Partial<Record<CloudProviderId, ProviderModelCatalog>>
   >({});
@@ -1330,6 +1331,18 @@ export function SetupWizard() {
   const [isDragging, setIsDragging] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadElapsedSec, setUploadElapsedSec] = useState(0);
+
+  useEffect(() => {
+    if (!uploadBusy) {
+      setUploadElapsedSec(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setUploadElapsedSec((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [uploadBusy]);
   const [facts, setFacts] = useState<ExtractedFact[]>([]);
 
   // Step 4: Profile Deep-Dive & Conflicts
@@ -1624,7 +1637,7 @@ export function SetupWizard() {
   const backendOk = Boolean(health && health.status !== "unavailable");
   const postgresOk = health?.checks.database.status === "ok";
   const pgvectorOk = health?.checks.pgvector.status === "ok";
-  const phoenixOk = health?.checks.phoenix?.status === "ok";
+  const telemetryOk = health?.checks.telemetry?.status === "ok";
   const requiredServicesOk = backendOk && postgresOk && pgvectorOk;
 
   const vaultLocked = Boolean(status?.vault_locked || !vault.unlocked);
@@ -2070,71 +2083,6 @@ export function SetupWizard() {
           }
         : prev,
     );
-  }
-
-  async function handleSaveAndTestCloudKey(event: FormEvent) {
-    event.preventDefault();
-
-    const trimmedKey = cloudApiKey.trim();
-    if (!trimmedKey) {
-      notify({ variant: "error", titleKey: "setup.errApiKeyRequired" });
-      return;
-    }
-
-    setCloudBusy(true);
-
-    // 1. Save API key to local AES-256-GCM vault
-    const keyRes = await apiJson<LlmApiKey>("api/v1/llm/keys", {
-      method: "POST",
-      body: JSON.stringify({
-        provider: cloudProvider,
-        api_key: trimmedKey,
-      }),
-    });
-
-    // Always clear the raw key input as soon as the save request completes
-    setCloudApiKey("");
-    setShowApiKey(false);
-
-    if (keyRes.status === 409) {
-      setCloudBusy(false);
-      notify({
-        variant: "warning",
-        titleKey: "setup.keys.duplicateSingleSkipped",
-        params: { provider: getProviderDisplayName(cloudProvider) },
-      });
-      return;
-    }
-
-    if (!keyRes.ok || !keyRes.data) {
-      setCloudBusy(false);
-      notify({
-        variant: "error",
-        titleKey:
-          keyRes.status === 0
-            ? "common.backendUnreachable"
-            : "settings.errSaveKey",
-      });
-      return;
-    }
-
-    // 2. Persist Azure endpoint if needed before testing
-    if (cloudProvider === "azure_openai" && azureEndpoint.trim()) {
-      await apiJson<RoutingConfig>("api/v1/llm/routing", {
-        method: "PUT",
-        body: JSON.stringify({
-          ...routing,
-          azure_endpoint: azureEndpoint.trim() || null,
-          azure_api_version: azureApiVersion.trim() || "2024-10-21",
-        }),
-      });
-    }
-
-    setCloudBusy(false);
-    await loadKeys();
-
-    // 3. Immediately open auto-validation progress modal for the newly added key
-    await runAutoValidationModal([keyRes.data], cloudProvider);
   }
 
   async function handleBulkAddCloudKeys(event: FormEvent) {
@@ -2879,9 +2827,7 @@ export function SetupWizard() {
     {
       id: "backend",
       label: t("status.backendApi"),
-      detail: health?.version
-        ? t("status.version", { version: health.version })
-        : t("status.waitingApi"),
+      detail: backendOk ? t("status.backendApiDesc") : t("status.waitingApi"),
       ok: backendOk,
       required: true,
     },
@@ -2895,19 +2841,15 @@ export function SetupWizard() {
     {
       id: "pgvector",
       label: t("status.pgvector"),
-      detail: health?.checks.pgvector.version
-        ? t("status.pgvectorInstalled", {
-            version: health.checks.pgvector.version,
-          })
-        : t("status.pgvectorDesc"),
+      detail: t("status.pgvectorDesc"),
       ok: pgvectorOk,
       required: true,
     },
     {
-      id: "phoenix",
-      label: t("status.phoenix"),
-      detail: t("status.phoenixDesc"),
-      ok: phoenixOk,
+      id: "telemetry",
+      label: t("status.telemetry"),
+      detail: t("status.telemetryDesc"),
+      ok: telemetryOk,
       required: false,
     },
   ];
@@ -3175,36 +3117,45 @@ export function SetupWizard() {
                       {t("setup.healthTitle")}
                     </h3>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void loadHealth()}
-                    disabled={healthLoading}
-                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-surface-subtle)] disabled:opacity-60"
-                  >
-                    <RefreshCw
-                      className={`h-3.5 w-3.5 ${healthLoading ? "animate-spin" : ""}`}
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    <span>
-                      {healthLoading
-                        ? t("common.checking")
-                        : t("setup.healthRecheck")}
-                    </span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {health?.version && health.version !== "unknown" && (
+                      <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-2.5 py-1 font-mono text-xs font-medium tabular-nums text-[var(--text-muted)]">
+                        {t("status.appVersionBadge", {
+                          version: health.version,
+                        })}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void loadHealth()}
+                      disabled={healthLoading}
+                      className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-surface-subtle)] disabled:opacity-60"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${healthLoading ? "animate-spin" : ""}`}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {healthLoading
+                          ? t("common.checking")
+                          : t("setup.healthRecheck")}
+                      </span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {serviceRows.map((svc) => (
                     <div
                       key={svc.id}
-                      className="flex items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-3.5 py-3"
+                      className="flex items-start justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-3.5 py-3"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+                        <p className="text-sm font-medium text-[var(--text-primary)]">
                           {svc.label}
                         </p>
-                        <p className="truncate text-xs text-[var(--text-muted)]">
+                        <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-muted)]">
                           {svc.detail}
                         </p>
                       </div>
@@ -3269,26 +3220,6 @@ export function SetupWizard() {
                         {t("setup.healthOpenStatus")}
                       </Link>
                     </div>
-                  </div>
-                )}
-
-                {/* Informational Phoenix Warning (Non-Blocking) */}
-                {!healthLoading && requiredServicesOk && !phoenixOk && (
-                  <div
-                    role="status"
-                    className="flex items-start gap-2.5 rounded-[var(--radius-sm)] border p-3.5 text-xs"
-                    style={{
-                      backgroundColor: "var(--status-warning-soft)",
-                      borderColor: "var(--status-warning)",
-                      color: "var(--status-warning)",
-                    }}
-                  >
-                    <AlertTriangle
-                      className="mt-0.5 h-4 w-4 shrink-0"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    <span>{t("setup.healthPhoenixWarn")}</span>
                   </div>
                 )}
               </div>
@@ -3540,249 +3471,110 @@ export function SetupWizard() {
                           </div>
                         </div>
 
-                        {/* Single Key vs Bulk Paste Segmented Toggle */}
-                        <div className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5">
-                          <button
-                            type="button"
-                            onClick={() => setCloudInputMode("single")}
-                            className={`rounded-[calc(var(--radius-sm)-2px)] px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${
-                              cloudInputMode === "single"
-                                ? "bg-[var(--accent-primary)] text-[var(--text-on-accent)]"
-                                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                            }`}
-                          >
-                            {t("settings.singleKey")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCloudInputMode("bulk")}
-                            className={`rounded-[calc(var(--radius-sm)-2px)] px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ${
-                              cloudInputMode === "bulk"
-                                ? "bg-[var(--accent-primary)] text-[var(--text-on-accent)]"
-                                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                            }`}
-                          >
-                            {t("setup.bulkPasteToggle")}
-                          </button>
-                        </div>
+                        {/* Bulk Paste Form (1 or multiple keys, one per line) */}
+                        <form
+                          onSubmit={handleBulkAddCloudKeys}
+                          className="space-y-4"
+                        >
+                          {renderDefaultModelField("setup-bulk-model")}
 
-                        {cloudInputMode === "single" ? (
-                          <form
-                            onSubmit={handleSaveAndTestCloudKey}
-                            className="space-y-4"
-                          >
-                            {renderDefaultModelField("setup-cloud-model")}
-
-                            <div>
-                              <label
-                                htmlFor="setup-cloud-apikey"
-                                className="block text-xs font-semibold text-[var(--text-primary)]"
-                              >
-                                {t("setup.apiKeyLabel")}
-                              </label>
-                              <div className="relative mt-1.5">
-                                <input
-                                  id="setup-cloud-apikey"
-                                  type={showApiKey ? "text" : "password"}
-                                  autoComplete="off"
-                                  value={cloudApiKey}
-                                  onChange={(e) =>
-                                    setCloudApiKey(e.target.value)
-                                  }
-                                  placeholder={t("setup.apiKeyPlaceholder")}
-                                  className="w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2 pl-3 pr-10 font-mono text-sm text-[var(--text-primary)]"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setShowApiKey((prev) => !prev)
-                                  }
-                                  aria-label={
-                                    showApiKey
-                                      ? t("setup.hideApiKey")
-                                      : t("setup.showApiKey")
-                                  }
-                                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                          {cloudProvider === "azure_openai" && (
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                              <div>
+                                <label
+                                  htmlFor="setup-bulk-azure-endpoint"
+                                  className="block text-xs font-semibold text-[var(--text-primary)]"
                                 >
-                                  {showApiKey ? (
-                                    <EyeOff
-                                      className="h-4 w-4"
-                                      strokeWidth={1.75}
-                                      aria-hidden="true"
-                                    />
-                                  ) : (
-                                    <Eye
-                                      className="h-4 w-4"
-                                      strokeWidth={1.75}
-                                      aria-hidden="true"
-                                    />
-                                  )}
-                                </button>
+                                  {t("setup.azureEndpointLabel")}
+                                </label>
+                                <input
+                                  id="setup-bulk-azure-endpoint"
+                                  type="url"
+                                  value={azureEndpoint}
+                                  onChange={(e) =>
+                                    setAzureEndpoint(e.target.value)
+                                  }
+                                  placeholder="https://my-resource.openai.azure.com"
+                                  className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-sm text-[var(--text-primary)]"
+                                />
+                              </div>
+                              <div>
+                                <label
+                                  htmlFor="setup-bulk-azure-version"
+                                  className="block text-xs font-semibold text-[var(--text-primary)]"
+                                >
+                                  {t("setup.azureApiVersionLabel")}
+                                </label>
+                                <input
+                                  id="setup-bulk-azure-version"
+                                  type="text"
+                                  value={azureApiVersion}
+                                  onChange={(e) =>
+                                    setAzureApiVersion(e.target.value)
+                                  }
+                                  className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-sm text-[var(--text-primary)]"
+                                />
                               </div>
                             </div>
+                          )}
 
-                            {/* Azure-specific fields */}
-                            {cloudProvider === "azure_openai" && (
-                              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div>
-                                  <label
-                                    htmlFor="setup-azure-endpoint"
-                                    className="block text-xs font-semibold text-[var(--text-primary)]"
-                                  >
-                                    {t("setup.azureEndpointLabel")}
-                                  </label>
-                                  <input
-                                    id="setup-azure-endpoint"
-                                    type="url"
-                                    value={azureEndpoint}
-                                    onChange={(e) =>
-                                      setAzureEndpoint(e.target.value)
-                                    }
-                                    placeholder="https://my-resource.openai.azure.com"
-                                    className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-sm text-[var(--text-primary)]"
-                                  />
-                                </div>
-                                <div>
-                                  <label
-                                    htmlFor="setup-azure-version"
-                                    className="block text-xs font-semibold text-[var(--text-primary)]"
-                                  >
-                                    {t("setup.azureApiVersionLabel")}
-                                  </label>
-                                  <input
-                                    id="setup-azure-version"
-                                    type="text"
-                                    value={azureApiVersion}
-                                    onChange={(e) =>
-                                      setAzureApiVersion(e.target.value)
-                                    }
-                                    className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-sm text-[var(--text-primary)]"
-                                  />
-                                </div>
-                              </div>
-                            )}
-
-                            <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-                              <button
-                                type="submit"
-                                disabled={cloudBusy}
-                                className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
-                              >
-                                {cloudBusy ? (
-                                  <RefreshCw
-                                    className="h-4 w-4 animate-spin"
-                                    strokeWidth={1.75}
-                                    aria-hidden="true"
-                                  />
-                                ) : (
-                                  <Check
-                                    className="h-4 w-4"
-                                    strokeWidth={1.75}
-                                    aria-hidden="true"
-                                  />
-                                )}
-                                <span>
-                                  {cloudBusy
-                                    ? t("setup.savingTesting")
-                                    : t("setup.saveTestBtn")}
-                                </span>
-                              </button>
-                            </div>
-                          </form>
-                        ) : (
-                          <form
-                            onSubmit={handleBulkAddCloudKeys}
-                            className="space-y-4"
-                          >
-                            {renderDefaultModelField("setup-bulk-model")}
-
-                            {cloudProvider === "azure_openai" && (
-                              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div>
-                                  <label
-                                    htmlFor="setup-bulk-azure-endpoint"
-                                    className="block text-xs font-semibold text-[var(--text-primary)]"
-                                  >
-                                    {t("setup.azureEndpointLabel")}
-                                  </label>
-                                  <input
-                                    id="setup-bulk-azure-endpoint"
-                                    type="url"
-                                    value={azureEndpoint}
-                                    onChange={(e) =>
-                                      setAzureEndpoint(e.target.value)
-                                    }
-                                    placeholder="https://my-resource.openai.azure.com"
-                                    className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-sm text-[var(--text-primary)]"
-                                  />
-                                </div>
-                                <div>
-                                  <label
-                                    htmlFor="setup-bulk-azure-version"
-                                    className="block text-xs font-semibold text-[var(--text-primary)]"
-                                  >
-                                    {t("setup.azureApiVersionLabel")}
-                                  </label>
-                                  <input
-                                    id="setup-bulk-azure-version"
-                                    type="text"
-                                    value={azureApiVersion}
-                                    onChange={(e) =>
-                                      setAzureApiVersion(e.target.value)
-                                    }
-                                    className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-sm text-[var(--text-primary)]"
-                                  />
-                                </div>
-                              </div>
-                            )}
-
-                            <div>
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
                               <label
                                 htmlFor="setup-bulk-keys"
-                                className="block text-xs font-semibold text-[var(--text-primary)]"
+                                className="text-xs font-semibold text-[var(--text-primary)]"
                               >
                                 {t("settings.bulkKeysLabel")}
                               </label>
-                              <textarea
-                                id="setup-bulk-keys"
-                                rows={4}
-                                value={bulkKeysText}
-                                onChange={(e) =>
-                                  setBulkKeysText(e.target.value)
-                                }
-                                placeholder={t("setup.bulkKeysPlaceholder")}
-                                className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs text-[var(--text-primary)]"
-                              />
+                              <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                                {t("settings.bulkKeysCount", {
+                                  count: parsedBulkKeys.length,
+                                })}
+                              </span>
                             </div>
+                            <textarea
+                              id="setup-bulk-keys"
+                              rows={4}
+                              value={bulkKeysText}
+                              onChange={(e) => setBulkKeysText(e.target.value)}
+                              placeholder={t("setup.bulkKeysPlaceholder")}
+                              className="mt-1.5 w-full rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 font-mono text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                            />
+                          </div>
 
-                            <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-                              <button
-                                type="submit"
-                                disabled={cloudBusy}
-                                className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
-                              >
-                                {cloudBusy ? (
-                                  <RefreshCw
-                                    className="h-4 w-4 animate-spin"
-                                    strokeWidth={1.75}
-                                    aria-hidden="true"
-                                  />
-                                ) : (
-                                  <KeyRound
-                                    className="h-4 w-4"
-                                    strokeWidth={1.75}
-                                    aria-hidden="true"
-                                  />
-                                )}
-                                <span>
-                                  {cloudBusy
-                                    ? t("setup.addingKeys")
-                                    : t("setup.addKeysToPoolBtn")}
-                                </span>
-                              </button>
-                            </div>
-                          </form>
-                        )}
+                          <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+                            <button
+                              type="submit"
+                              disabled={
+                                cloudBusy || parsedBulkKeys.length === 0
+                              }
+                              className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {cloudBusy ? (
+                                <RefreshCw
+                                  className="h-4 w-4 animate-spin"
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <KeyRound
+                                  className="h-4 w-4"
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span>
+                                {cloudBusy
+                                  ? t("setup.addingKeys")
+                                  : parsedBulkKeys.length > 0
+                                    ? t("settings.addNKeys", {
+                                        count: parsedBulkKeys.length,
+                                      })
+                                    : t("settings.addKey")}
+                              </span>
+                            </button>
+                          </div>
+                        </form>
                       </div>
                     ) : (
                       /* Local Ollama Tab */
@@ -4651,19 +4443,50 @@ export function SetupWizard() {
                   <div
                     role="status"
                     aria-live="polite"
-                    className="flex items-center gap-2.5 rounded-[var(--radius-sm)] border px-3.5 py-3 text-xs font-medium"
+                    className="space-y-2.5 rounded-[var(--radius-sm)] border px-4 py-3.5 text-xs"
                     style={{
                       backgroundColor: "var(--status-info-soft)",
                       borderColor: "var(--status-info)",
                       color: "var(--status-info)",
                     }}
                   >
-                    <RefreshCw
-                      className="h-4 w-4 shrink-0 animate-spin"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    <span>{t("setup.indexingBanner")}</span>
+                    <div className="flex items-center justify-between gap-2 font-medium">
+                      <span className="inline-flex items-center gap-2">
+                        <RefreshCw
+                          className="h-4 w-4 shrink-0 animate-spin"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <span>{t("setup.indexingBanner")}</span>
+                      </span>
+                      <span className="shrink-0 font-mono text-[11px] opacity-90">
+                        {t("setup.indexingElapsed", { seconds: uploadElapsedSec })}
+                      </span>
+                    </div>
+                    <div
+                      className="h-2 w-full overflow-hidden rounded-full bg-black/15 dark:bg-white/10"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.min(
+                        92,
+                        Math.round(12 + 80 * (1 - Math.exp(-uploadElapsedSec / 35))),
+                      )}
+                    >
+                      <div
+                        className="h-full rounded-full transition-all duration-700 ease-out"
+                        style={{
+                          width: `${Math.min(
+                            92,
+                            Math.round(12 + 80 * (1 - Math.exp(-uploadElapsedSec / 35))),
+                          )}%`,
+                          backgroundColor: "var(--status-info)",
+                        }}
+                      />
+                    </div>
+                    <p className="text-[11px] opacity-85">
+                      {t("setup.indexingSubhint")}
+                    </p>
                   </div>
                 )}
               </form>

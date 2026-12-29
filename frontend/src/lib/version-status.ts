@@ -19,23 +19,27 @@ export interface VersionCheckPayload {
   extension_latest_version?: string;
 }
 
+export type AppEnvironment = "production" | "staging";
+
 export interface CheckStatus {
   status: "ok" | "error" | "offline";
   version?: string;
   detail?: string;
   url?: string;
+  total_events?: number;
 }
 
 export interface HealthPayload {
   status: "ok" | "degraded" | "unavailable";
   service: string;
   version: string;
+  environment?: AppEnvironment;
   timestamp: string;
   correlation_id: string;
   checks: {
     database: CheckStatus;
     pgvector: CheckStatus;
-    phoenix?: CheckStatus;
+    telemetry?: CheckStatus;
   };
 }
 
