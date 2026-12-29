@@ -5,10 +5,10 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DEFAULT_APP_VERSION = "0.10.0"
+DEFAULT_APP_VERSION = "0.11.0"
 
 
 def _read_canonical_version() -> str:
@@ -44,13 +44,18 @@ class Settings(BaseSettings):
     update_check_timeout_seconds: float = 3.0
     database_url: str = "postgresql+asyncpg://career_graph:career_graph_local@db:5432/career_graph"
     log_level: str = "INFO"
-    otel_enabled: bool = True
-    phoenix_collector_endpoint: str = "http://phoenix:6006/v1/traces"
+    app_env: str = "production"
     secrets_dir: str = "/data/secrets"
     embedding_cache_dir: str = "/data/models"
     embedding_model_name: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     max_cv_upload_bytes: int = 10 * 1024 * 1024
     ollama_default_base_url: str = "http://host.docker.internal:11434"
+
+    @field_validator("app_env", mode="before")
+    @classmethod
+    def _normalize_app_env(cls, value: object) -> str:
+        cleaned = str(value or "").strip().lower()
+        return "staging" if cleaned == "staging" else "production"
 
 
 @lru_cache(maxsize=1)

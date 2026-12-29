@@ -12,7 +12,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -590,3 +590,35 @@ async def delete_job(job_id: uuid.UUID, session: DbSession) -> Response:
     await session.commit()
     log_event(logger, logging.INFO, "jobs.delete.completed", job_id=str(job_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class BulkDeleteJobsRequest(BaseModel):
+    """Validated payload for bulk job deletion across any Kanban/Table stage."""
+
+    model_config = ConfigDict(extra="forbid")
+    job_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+
+@router.post("/bulk-delete")
+async def bulk_delete_jobs(
+    payload: BulkDeleteJobsRequest,
+    session: DbSession,
+) -> dict[str, int]:
+    """Delete up to 200 job postings atomically by ID."""
+    unique_ids = list(dict.fromkeys(payload.job_ids))
+    rows = list(
+        (await session.execute(select(JobPosting).where(JobPosting.id.in_(unique_ids))))
+        .scalars()
+        .all()
+    )
+    for row in rows:
+        await session.delete(row)
+    await session.commit()
+    log_event(
+        logger,
+        logging.INFO,
+        "jobs.bulk_delete.completed",
+        requested=len(unique_ids),
+        deleted=len(rows),
+    )
+    return {"deleted": len(rows)}

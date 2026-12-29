@@ -138,3 +138,46 @@ def test_ingest_bulk_routes_unreadable_links_to_failed_use_extension() -> None:
     assert body["duplicates"] == []
     assert len(body["failed"]) == 1
     assert body["failed"][0]["reason"] == "use_extension"
+
+
+def test_bulk_delete_jobs_deletes_selected_and_validates_payload() -> None:
+    session = BatchInMemorySession()
+    client = _make_client(session)
+
+    j1 = client.post(
+        "/api/v1/jobs/ingest",
+        json={
+            "url": "https://boards.greenhouse.io/acme/jobs/1001",
+            "manual_text": "Staff Engineer working on distributed systems and Postgres.",
+            "title": "Staff Engineer",
+            "company": "Acme",
+            "ingestion_source": "browser_extension",
+        },
+    ).json()["id"]
+    j2 = client.post(
+        "/api/v1/jobs/ingest",
+        json={
+            "url": "https://boards.greenhouse.io/acme/jobs/1002",
+            "manual_text": "Principal Engineer working on FastAPI and LangGraph.",
+            "title": "Principal Engineer",
+            "company": "Beta",
+            "ingestion_source": "browser_extension",
+        },
+    ).json()["id"]
+
+    # Empty list rejected with 422
+    bad_empty = client.post("/api/v1/jobs/bulk-delete", json={"job_ids": []})
+    assert bad_empty.status_code == 422
+
+    # Extra unknown field rejected with 422 (extra="forbid")
+    bad_extra = client.post(
+        "/api/v1/jobs/bulk-delete",
+        json={"job_ids": [j1], "unexpected": True},
+    )
+    assert bad_extra.status_code == 422
+
+    # Valid bulk delete deletes requested jobs
+    ok = client.post("/api/v1/jobs/bulk-delete", json={"job_ids": [j1, j2, j1]})
+    assert ok.status_code == 200
+    assert ok.json()["deleted"] == 2
+    assert client.get("/api/v1/jobs").json()["jobs"] == []

@@ -187,11 +187,28 @@ def create_chat_model(
     base_url = validate_ollama_url(raw_ollama_url)
     from langchain_ollama import ChatOllama
 
-    return ChatOllama(
-        model=model_name,
-        base_url=base_url,
-        temperature=0,
-    )
+    ollama_kwargs: dict[str, Any] = {
+        "model": model_name,
+        "base_url": base_url,
+        "temperature": 0,
+    }
+    lowered_model = model_name.strip().lower()
+    if lowered_model.startswith(("qwen3", "deepseek-r1", "qwq")):
+        # Disable hidden chain-of-thought monologue for local thinking models so
+        # structured JSON extraction finishes fast without hitting request timeouts.
+        ollama_kwargs["reasoning"] = False
+
+    return ChatOllama(**ollama_kwargs)
+
+
+OLLAMA_LLM_TIMEOUT_SECONDS = 180.0
+
+
+def effective_llm_timeout(provider: str, base_timeout_seconds: float) -> float:
+    """Use a generous timeout for local Ollama inference while keeping cloud calls crisp."""
+    if provider == "ollama":
+        return max(base_timeout_seconds, OLLAMA_LLM_TIMEOUT_SECONDS)
+    return base_timeout_seconds
 
 
 def _extract_status_code(exc: Exception) -> int | None:

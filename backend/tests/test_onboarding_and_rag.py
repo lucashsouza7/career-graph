@@ -470,3 +470,53 @@ def test_agent0_cleaners_preserve_bilingual_fields() -> None:
     assert questions[0].question_pt == "Qual era o tamanho da equipe de engenharia?"
     assert questions[0].rationale == "Clarify team leadership scope."
     assert questions[0].rationale_pt == "Esclarecer escopo de liderança de equipe."
+
+
+async def test_ollama_thinking_model_disables_reasoning_and_cv_timeout_returns_504(
+    tmp_path: Path,
+) -> None:
+    from unittest.mock import AsyncMock, patch
+
+    from fastapi.testclient import TestClient
+
+    from app.llm.providers import create_chat_model, effective_llm_timeout
+
+    qwen = create_chat_model(provider="ollama", model_name="qwen3:14b")
+    assert getattr(qwen, "reasoning", None) is False
+
+    llama = create_chat_model(provider="ollama", model_name="llama3.2:3b")
+    assert getattr(llama, "reasoning", None) is None
+
+    assert effective_llm_timeout("ollama", 45.0) == 180.0
+    assert effective_llm_timeout("gemini", 45.0) == 45.0
+
+    session = InMemoryAsyncSession()
+    vault = LocalVault(secrets_dir=tmp_path)
+    await vault.initialize(session)
+
+    app = create_app()
+
+    async def override_db():
+        yield session
+
+    app.dependency_overrides[get_db_session] = override_db
+    app.dependency_overrides[get_vault] = lambda: vault
+    app.dependency_overrides[get_embedding_provider] = lambda: _FakeCrossLingualEmbedder()
+
+    with patch(
+        "app.api.onboarding.extract_facts_and_questions",
+        new=AsyncMock(side_effect=TimeoutError("ollama timed out")),
+    ):
+        client = TestClient(app)
+        res = client.post(
+            "/api/v1/onboarding/cv",
+            files={
+                "file": (
+                    "resume.txt",
+                    b"Senior Software Engineer with 10 years of Python and PostgreSQL experience.",
+                    "text/plain",
+                )
+            },
+        )
+    assert res.status_code == 504
+    assert res.json()["error"] == "llm_timeout"
