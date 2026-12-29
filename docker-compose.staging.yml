@@ -1,0 +1,17 @@
+name: careergraph-staging
+
+services:
+  backend:
+    ports: !override
+      - "8001:8000"
+    environment:
+      APP_ENV: staging
+
+  frontend:
+    build:
+      args:
+        NEXT_PUBLIC_APP_ENV: staging
+    ports: !override
+      - "3001:3000"
+    environment:
+      NEXT_PUBLIC_APP_ENV: staging

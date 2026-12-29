@@ -15,39 +15,20 @@ services:
       retries: 10
       start_period: 5s
 
-  phoenix:
-    image: arizephoenix/phoenix:version-23.2.0
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:6006:6006"
-    environment:
-      PHOENIX_WORKING_DIR: /phoenix-data
-      PHOENIX_ENABLE_AUTH: "false"
-      PHOENIX_TELEMETRY_ENABLED: "false"
-    volumes:
-      - career_graph_phoenix:/phoenix-data
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:6006/healthz', timeout=3)"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 15s
-
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
       args:
-        APP_VERSION: ${APP_VERSION:-0.10.0}
+        APP_VERSION: ${APP_VERSION:-0.11.0}
         APP_GIT_SHA: ${APP_GIT_SHA:-}
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "${BACKEND_PORT:-8000}:8000"
     environment:
+      APP_ENV: ${APP_ENV:-production}
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://career_graph:career_graph_local@db:5432/career_graph}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      OTEL_ENABLED: ${OTEL_ENABLED:-true}
-      PHOENIX_COLLECTOR_ENDPOINT: ${PHOENIX_COLLECTOR_ENDPOINT:-http://phoenix:6006/v1/traces}
       UPDATE_CHECK_ENABLED: ${UPDATE_CHECK_ENABLED:-true}
       SECRETS_DIR: /data/secrets
       EMBEDDING_CACHE_DIR: /data/models
@@ -74,12 +55,14 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-production}
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${FRONTEND_PORT:-3000}:3000"
     environment:
       BACKEND_INTERNAL_URL: http://backend:8000
-      NEXT_PUBLIC_PHOENIX_URL: http://localhost:6006
+      NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-production}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
       backend:
@@ -95,4 +78,3 @@ volumes:
   career_graph_pgdata:
   career_graph_secrets:
   career_graph_models:
-  career_graph_phoenix:
