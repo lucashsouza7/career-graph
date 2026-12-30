@@ -6,16 +6,16 @@
 - **Zero-Cost / Minimalism Check:** Zero new runtime dependencies added. Removes 5 Python tracing dependencies (`opentelemetry-*`, `openinference-instrumentation-langchain`) and 1 heavy Docker container (`arizephoenix/phoenix`).
 - **Critical-Domain TDD:** `DISABLED` (additive telemetry persistence, compose isolation, release tooling).
 - **Prototype Gate (`DF-013`):** `N/A` — No new standalone routes, new platform surfaces, or visual redesigns. Additive UI elements (`STAGING` pill in `<AppShell>`, Prod/Staging toggle in existing extension popup, and compact AI Telemetry cards/tables inside existing `/status` and `/analysis/[runId]`) inherit `v5 Split Workbench` tokens from `docs/ai-context/DESIGN.md`.
-- **Observability Decision Matrix (`CG-012b`):**
+- **Observability Decision Matrix (`CG-011b`):**
   - *Option A (Selected by PO):* Native PostgreSQL `llm_telemetry_events` table + CareerGraph `/status` & `/analysis/[runId]` UI + complete Phoenix removal. Zero extra containers, zero OpenInference/LangChain v1 drift, bilingual UI, ~400 MB RAM saved per stack (crucial for Prod + Staging side-by-side).
   - *Option B (Rejected):* Fix & retain always-on Arize Phoenix (`v23.2.0`) on ports `6006`/`6007`. Doubles heavy container overhead across Prod + Staging and remains brittle to LangChain v1 upgrades.
   - *Option C (Rejected):* Self-hosted Langfuse v3 / Opik (6+ containers including ClickHouse/Redis/MinIO) or proprietary LangSmith.
 - **Regression Impact Check (`REGRESSION_MATRIX.md`):**
   - **Shared Core Paths Changed:** `YES` (Stage 05 HITL MUST include an Existing-Flow Smoke Check).
-  - **Impacted Feature IDs:** `CG-001` (Compose/health), `CG-002` (KeyPool/LLM settings), `CG-003` (Onboarding/Agent 0), `CG-005` (LangGraph/LLM runner), `CG-005b` (Extension manifest & popup), `CG-008` (Key Health panel), `CG-009` (EN/PT-BR i18n parity), `CG-011a` (`AppShell`, `/setup`, `/status`, `/analysis/[runId]`), `CG-011b` (Python deps), `CG-011d` (Release workflow & version checker).
+  - **Impacted Feature IDs:** `CG-001` (Compose/health), `CG-002` (KeyPool/LLM settings), `CG-003` (Onboarding/Agent 0), `CG-005` (LangGraph/LLM runner), `CG-005b` (Extension manifest & popup), `CG-008` (Key Health panel), `CG-009a` (EN/PT-BR i18n parity), `CG-010a` (`AppShell`, `/setup`, `/status`, `/analysis/[runId]`), `CG-010b` (Python deps), `CG-010d` (Release workflow & version checker).
 - **Sub-Stages Activated:** `3.1 Infra/Data`, `3.2 Backend`, `3.3 Frontend/Extension/Release Docs`, `3.4 Integration`, `3.5 Automated QA`.
 
-## 2. Infra & Environment Isolation Contract (`CG-012a`)
+## 2. Infra & Environment Isolation Contract (`CG-011a`)
 - **`docker-compose.yml` (Production default):**
   - Removes `phoenix` service and `career_graph_phoenix` volume.
   - Services: `db`, `backend` (`${BACKEND_PORT:-8000}:8000`, `APP_ENV=${APP_ENV:-production}`), `frontend` (`${FRONTEND_PORT:-3000}:3000`, `NEXT_PUBLIC_APP_ENV=${NEXT_PUBLIC_APP_ENV:-production}`).
@@ -31,7 +31,7 @@
   - `background.js`: re-injects `localhost_bridge.js` into open `:3000` and `:3001` tabs on install/update.
   - `popup.html` + `popup.js`: adds persisted target toggle (`Production :3000` vs `Staging :3001`, stored in `localStorage` key `careergraph_ext_target`) updating ingest endpoint, status copy, and "Open in CareerGraph" URL.
 
-## 3. Data & API Contracts (`CG-012b`)
+## 3. Data & API Contracts (`CG-011b`)
 ### Migration `0011_llm_telemetry_events.py`
 Table `llm_telemetry_events`:
 - `id`: UUID PK
@@ -66,7 +66,7 @@ Table `llm_telemetry_events`:
 - **Frontend Proxy (`/api/backend/[...path]/route.ts`)**:
   - Allowlists `api/v1/telemetry`.
 
-## 4. Release Management & Backlog Contract (`CG-012c`)
+## 4. Release Management & Backlog Contract (`CG-011c`)
 - Audit all merged PRs `#1`–`#10` (`2026-12-16` to `2026-12-29`).
 - Create mirrored humanized `CHANGELOG.md` (EN) and `CHANGELOG.pt-BR.md` (PT-BR) covering `v0.1.0`..`v0.10.0` (with `v0.11.0` prepended by `release-manager` at Stage 07).
 - Upgrade `.github/workflows/release.yml` to extract bilingual notes directly from `CHANGELOG.md` + `CHANGELOG.pt-BR.md` for tag `vX.Y.Z`.

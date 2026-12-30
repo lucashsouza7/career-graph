@@ -61,28 +61,28 @@ flowchart TD
     GAP -->|Yes| HITL["Inline HITL Card on /jobs<br/>Bilingual EN/PT-BR Questions"]
     HITL -->|User answers| A0["Agent 0: Knowledge Curator<br/>Extract Bilingual Facts + Check Conflicts"]
     A0 --> RAG[("PostgreSQL + pgvector<br/>Available Immediately for Next Job")]
-    RAG --> A2["Agent 2: ATS CV Writer<br/>Grounded Tailoring + Target Language"]
-    HITL -->|User clicks Skip Questions| A2
-    GAP -->|No| A2
+    RAG --> ORCH["ATS Orchestrator Node<br/>Deterministic Platform Router"]
+    HITL -->|User clicks Skip Questions| ORCH
+    GAP -->|No| ORCH
 
-    A2 --> A3["Agent 3: Recruiter Auditor<br/>Score (0 to 100) + Anti-Hallucination Check"]
-    A3 -->|Needs revision and under limit| A2
-    A3 -->|Approved| RENDER["WeasyPrint PDF + DOCX + Markdown<br/>Round-Trip Extract with pdfplumber"]
+    ORCH -->|Conditional Edge| A2["Agent 2 Specialist Subagent<br/>writer_gupy | writer_workday | writer_greenhouse<br/>writer_lever | writer_ashby | writer_linkedin | writer_generic"]
+    A2 --> A3["Agent 3: Recruiter Auditor<br/>Platform Rubric + Score (0 to 100) + Anti-Hallucination"]
+    A3 -->|Needs revision and under limit| ORCH
+    A3 -->|Approved| A4["Agent 4 Specialist Subagent<br/>auditor_gupy | auditor_workday | auditor_greenhouse<br/>auditor_lever | auditor_ashby | auditor_linkedin | auditor_generic"]
 
-    RENDER --> A4["Agent 4: AI-First Parser Auditor<br/>Verify Selectable Text & Structure"]
-    A4 -->|Parser issue and under limit| A2
-    A4 -->|Passed| DONE["Moved to CV Ready Stage<br/>Available in Job Inspector & CV Analysis"]
+    A4 --> DONE["WeasyPrint PDF + DOCX + Markdown<br/>Moved to CV Ready Stage"]
 ```
 
-### 2.1 Role of Each Agent
+### 2.1 Role of Each Agent and Subagent
 
 | Component | Source Module | Responsibility |
 | :--- | :--- | :--- |
 | **Agent 0 (Knowledge Curator)** | `backend/app/agents/agent0_curator.py` | Extracts atomic career facts and up to 5 bilingual gap questions from your Base CV during `/setup`, converts answers into canonical EN plus natural PT-BR (`content` and `content_pt`), and detects contradictions before saving. |
-| **Agent 1 (Job Analyst)** | `backend/app/agents/agent1_analyst.py` | Searches `pgvector` cross-lingually, maps required and preferred skills plus priority ATS keywords, and emits at most 2 concise bilingual `novel_questions` when a critical requirement is missing from both Base CV and RAG memory. |
-| **Agent 2 (ATS CV Writer)** | `backend/app/agents/agent2_writer.py` | Drafts a single-column structured resume (`TailoredCv`) honoring your tailoring level (`Conservative`, `Balanced`, or `Aggressive`), target language, and ATS rules while staying grounded in verified facts. |
-| **Agent 3 (Recruiter Auditor)** | `backend/app/agents/agent3_recruiter.py` | Grades job alignment (`0` to `100`), checks every claim against your Base CV, RAG facts, and answers, and triggers a bounded revision loop back to Agent 2 when unsupported details or gaps appear. |
-| **Agent 4 (Parser Auditor)** | `backend/app/agents/agent4_auditor.py` | Renders the PDF with WeasyPrint, extracts raw machine text using `pdfplumber`, and audits layout readability for side-by-side inspection in `/analysis/[runId]`. |
+| **Agent 1 (Job Analyst)** | `backend/app/agents/agent1_analyst.py` | Searches `pgvector` cross-lingually with a `0.25` similarity precision floor, maps required and preferred skills plus priority ATS keywords, and emits at most 2 concise bilingual `novel_questions` when a critical requirement is missing from both Base CV and RAG memory. |
+| **ATS Orchestrator & Specialists** | `backend/app/agents/ats_specialists.py`, `backend/app/graph/tailor_graph.py` | Deterministic LangGraph router (`ats_orchestrator`) that selects one of 7 dedicated platform specialist pairs (`gupy`, `workday`, `greenhouse`, `lever`, `ashby`, `linkedin`, or `generic`) via `StateGraph.add_conditional_edges` and LangChain `ChatPromptTemplate` playbooks without adding extra LLM calls. |
+| **Agent 2 (Platform Writer Subagents)** | `backend/app/agents/agent2_writer.py` | Runs the routed platform Writer subagent (`writer_<platform>`) to draft a single-column structured resume (`TailoredCv`) honoring your tailoring level (`Conservative`, `Balanced`, or `Aggressive`), target language, and platform playbook while staying grounded in verified facts. |
+| **Agent 3 (Recruiter Auditor)** | `backend/app/agents/agent3_recruiter.py` | Grades job alignment (`0` to `100`) using the platform specialist rubric, checks every claim against your Base CV, RAG facts, and answers, and triggers a bounded revision loop back through `ats_orchestrator` when unsupported details or gaps appear. |
+| **Agent 4 (Platform Parser Auditor Subagents)** | `backend/app/agents/agent4_auditor.py` | Renders the PDF with WeasyPrint, extracts raw machine text using `pdfplumber`, runs fast deterministic platform checks (dates, skills, autofill fields, quantified metrics), and invokes the routed platform Auditor subagent (`auditor_<platform>`) for side-by-side inspection in `/analysis/[runId]`. |
 | **Outreach & Humanizer** | `backend/app/agents/outreach_writer.py`, `humanizer.py` | Generates grounded Cover Letters (PDF, TXT, MD) and channel-agnostic Recruiter Messages (TXT, MD), running every new draft through the EN/PT-BR/ES humanizer linter and rewrite pass so em-dashes and AI clichés stay out. |
 
 ### 2.2 Linear Batch Execution and Cancellation

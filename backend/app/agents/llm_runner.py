@@ -9,7 +9,8 @@ import time
 from contextvars import ContextVar
 from typing import Any, TypeVar
 
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,6 +41,11 @@ _last_token_usage_var: ContextVar[TokenUsage] = ContextVar(
     "llm_runner_last_token_usage",
     default=(None, None, None),
 )
+
+
+def escape_xml_delimiters(text: str) -> str:
+    """Neutralize closing XML tag sequences inside untrusted user/web text."""
+    return (text or "").replace("</", "&lt;/")
 
 
 def _resolve_agent_name(agent_slot: str, schema_name: str) -> str:
@@ -75,6 +81,23 @@ def coerce_message_text(response: Any) -> str:
                 parts.append(item["text"])
         return "\n".join(parts)
     return str(content)
+
+
+def render_prompt_template(
+    prompt_template: ChatPromptTemplate,
+    variables: dict[str, Any],
+) -> tuple[str, str]:
+    """Render a LangChain ChatPromptTemplate into (system_prompt, user_prompt) strings."""
+    formatted: list[BaseMessage] = prompt_template.format_messages(**variables)
+    system_parts: list[str] = []
+    human_parts: list[str] = []
+    for msg in formatted:
+        text = coerce_message_text(msg)
+        if isinstance(msg, SystemMessage):
+            system_parts.append(text)
+        else:
+            human_parts.append(text)
+    return "\n\n".join(system_parts), "\n\n".join(human_parts)
 
 
 async def invoke_structured_model_with_usage(
@@ -113,10 +136,11 @@ async def invoke_structured_model_with_usage(
         # Fall back to raw JSON completion (common for local Ollama or reasoning models).
         pass
 
+    compact_schema = json.dumps(schema.model_json_schema(), separators=(",", ":"))
     json_hint = (
         f"{system_prompt}\n\n"
         "Respond ONLY with valid JSON matching this schema (no markdown, no commentary): "
-        f"{json.dumps(schema.model_json_schema())}"
+        f"{compact_schema}"
     )
     raw_messages = [SystemMessage(content=json_hint), HumanMessage(content=user_prompt)]
     raw_response = await asyncio.wait_for(
@@ -153,14 +177,25 @@ async def run_structured_agent_call(
     routing: LlmRoutingConfig,
     vault: LocalVault,
     agent_slot: str,
-    system_prompt: str,
-    user_prompt: str,
+    system_prompt: str | None = None,
+    user_prompt: str | None = None,
+    prompt_template: ChatPromptTemplate | None = None,
+    prompt_variables: dict[str, Any] | None = None,
     schema: type[SchemaT],
     timeout_seconds: float = DEFAULT_LLM_TIMEOUT_SECONDS,
     agent_name: str | None = None,
     operation: str | None = None,
 ) -> tuple[SchemaT, LlmExecutionMeta]:
     """Execute a structured agent LLM call through KeyPoolManager with telemetry recording."""
+    if prompt_template is not None:
+        resolved_system, resolved_user = render_prompt_template(
+            prompt_template,
+            prompt_variables or {},
+        )
+    else:
+        resolved_system = system_prompt or ""
+        resolved_user = user_prompt or ""
+
     pool = KeyPoolManager(vault=vault)
     resolved_agent_name = agent_name or _resolve_agent_name(agent_slot, schema.__name__)
     resolved_operation = operation or schema.__name__
@@ -191,8 +226,8 @@ async def run_structured_agent_call(
         try:
             parsed = await invoke_structured_model(
                 chat_model=chat_model,
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
+                system_prompt=resolved_system,
+                user_prompt=resolved_user,
                 schema=schema,
                 timeout_seconds=resolved_timeout,
             )

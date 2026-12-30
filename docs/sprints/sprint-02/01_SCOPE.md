@@ -31,7 +31,7 @@
 - Onboarding Wizard flow, Base CV upload, local embeddings, and Agent 0 RAG interview (`CG-003`).
 - Job URL scraping and ATS detection (`CG-004`).
 - LangGraph multi-agent CV pipeline (`CG-005`) and batch queue SSE execution (`CG-006`).
-- Full EN/PT-BR UI i18n switcher (`CG-009` — Sprint 02 UI copy stays in English).
+- Full EN/PT-BR UI i18n switcher (`CG-009a` — Sprint 02 UI copy stays in English).
 
 ## Plain-Language Acceptance Criteria (Used in Stage 05 HITL)
 1. Opening `http://localhost:3000/settings` (reachable via top navigation from `/`) shows the LLM & Vault Settings screen with zero `.env` setup required and a clear local-first privacy notice.

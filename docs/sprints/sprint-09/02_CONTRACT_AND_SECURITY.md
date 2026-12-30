@@ -1,7 +1,7 @@
-# Sprint 09 Contract & Security by Design (`CG-009` + `CG-010`)
+# Sprint 09 Contract & Security by Design (`CG-009a` + `CG-009b`)
 
 **Sprint:** Sprint 09
-**Backlog Items:** `CG-009` (Mini Application Tracker & Bilingual UI EN / PT-BR) + `CG-010` (Automated LLM Evals & E2E Regression)
+**Backlog Items:** `CG-009a` (Mini Application Tracker & Bilingual UI EN / PT-BR) + `CG-009b` (Automated LLM Evals & E2E Regression)
 **Branch:** `feat/sprint-09-tracker-i18n-evals`
 
 ---
@@ -169,7 +169,7 @@ Allowlist update in `frontend/src/app/api/backend/[...path]/route.ts`: add `"api
   - `key-health-panel.tsx` & `llm-settings.tsx` (`/settings`)
 - Parity Guard: `frontend/scripts/check-i18n.mjs` parses `en.ts` and `pt-br.ts`, failing CI if any key is missing, extra, empty, or has mismatched `{placeholder}` variables.
 
-### D. Automated LLM Evals & E2E Regression Contract (`CG-010`)
+### D. Automated LLM Evals & E2E Regression Contract (`CG-009b`)
 - **Pytest Markers (`backend/pyproject.toml`):**
   - `eval`: Tier 1 deterministic offline RAG, grounding, ATS parser, and E2E regression evals (runs in default `pytest` AND explicit `pytest -m eval` in CI).
   - `llm_eval`: Tier 2 live LLM-as-a-Judge evals (excluded by default via `addopts = "-m 'not llm_eval'"`; run locally via `uv run pytest -m llm_eval`).

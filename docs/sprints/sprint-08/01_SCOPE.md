@@ -21,9 +21,9 @@ Give users full visibility and control over their local CareerGraph knowledge ba
    - **Arize Phoenix Traces Link:** Prominent one-click jump link to `http://localhost:6006` with live reachability indicator.
 
 ## Out-of-Scope
-- `CG-009` (Mini Application Tracker & EN/PT-BR UI switcher).
-- `CG-010` (Automated `DeepEval`/`RAGAS` evals & public release polish).
-- `CG-011` (Full UI/Extension visual redesign & brand logo).
+- `CG-009a` (Mini Application Tracker & EN/PT-BR UI switcher).
+- `CG-009b` (Automated `DeepEval`/`RAGAS` evals & public release polish).
+- `CG-010` (Full UI/Extension visual redesign & brand logo).
 - `PROP-003` (Breaking Python dependency upgrade to LangChain v1 / LangGraph v1 — recommended to defer to a dedicated maintenance chore).
 - Exporting or importing API keys, vault master keys, or passphrases in JSON backups.
 

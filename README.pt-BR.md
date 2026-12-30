@@ -4,23 +4,22 @@
 
 O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos para cada vaga e valida cada arquivo exportado em um parser de PDF real.
 
-> **Versão Atual:** Aplicação `v0.11.1` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
+> **Versão Atual:** Aplicação `v0.12.0` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
 
 ## Versões Recentes
 | Versão | Data | Resumo |
 | :--- | :--- | :--- |
+| `v0.12.0` | 2026-12-30 | ATS Orchestrator no LangGraph + 7 pares de especialistas em LangChain (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn e Genérico), auditoria dos Agentes 0 a 4 e agregação SQL de telemetria, modal de atualização sem Gatekeeper, imagens Docker multi-arch no GHCR (`ghcr.io`) e IDs `CG-XXX` alinhados por Sprint. |
 | `v0.11.1` | 2026-12-29 | Substituímos `next/font/google` por stacks de fonte CSS offline-safe para que `docker compose up --build` funcione com confiabilidade sem depender de rede externa de fontes. |
 | `v0.11.0` | 2026-12-29 | Telemetria Nativa de IA no PostgreSQL (paginação e limpeza automática em 7 dias) no lugar do Arize Phoenix, Staging isolado, exclusão em lote em todas as 6 fases de `/jobs`, rótulos amigáveis de saúde, Bulk Paste único para chaves, botão único `Salvar Roteamento`, correção para modelos Ollama *thinking* e releases bilíngues. |
-| `v0.10.0` | 2026-12-29 | Redesign `v5 Split Workbench`, central unificada `/jobs`, tradução bilíngue em `/memory`, verificador de versões no GitHub, motor Humanizer e atualização de dependências Python. |
 
 Veja o histórico completo em [CHANGELOG.pt-BR.md](./CHANGELOG.pt-BR.md).
 
-## Últimas Atualizações (`v0.11.0`, Sprint 11)
-- Substituímos o container do Arize Phoenix e 5 pacotes OpenTelemetry/OpenInference pela **Telemetria Nativa de IA no PostgreSQL** (`/status#telemetry` e `/analysis/[runId]`), acompanhando provedor, modelo, tokens, latência e status em 100% das chamadas LLM com paginação (`20/50/100`) e limpeza automática após 7 dias.
-- Adicionamos **Exclusão em Lote** com confirmação (`POST /api/v1/jobs/bulk-delete`) na barra contextual de seleção para todas as 6 fases em `/jobs` (Kanban e Tabela).
-- Simplificamos o cadastro de chaves de API cloud para um único campo **Bulk Paste** em `/setup` e `/settings`, unificamos o Roteamento de Modelos em um único botão **`Salvar Roteamento`**, trocamos jargões técnicos por rótulos amigáveis (`Motor do CareerGraph`, `Armazenamento Local`, `Busca Inteligente de Memória`, `Monitor de Atividade de IA`) e adicionamos barra de progresso com cronômetro no upload do Currículo Base.
-- Corrigimos modelos locais *thinking* do Ollama (`qwen3`, `deepseek-r1`, `qwq`) desabilitando loops `<think>` ocultos (`reasoning=False`) e ampliando o timeout local para `180s`.
-- Adicionamos suporte isolado de Staging local (`docker-compose.staging.yml` + `scripts/staging.{sh,ps1}`) para desenvolvimento, mantendo a extensão pública do navegador 100% exclusiva para Produção (`localhost:3000`).
+## Últimas Atualizações (`v0.12.0`, Sprint 12)
+- Adicionamos o **ATS Orchestrator** determinístico no LangGraph roteando cada vaga via `StateGraph.add_conditional_edges` para 7 pares de especialistas em LangChain `ChatPromptTemplate` (`gupy`, `workday`, `greenhouse`, `lever`, `ashby`, `linkedin` e `generic`) na escrita e auditoria ATS, com checagens determinísticas e 24 evals offline por plataforma sem chamadas extras de LLM.
+- Auditamos os Agentes 0 a 4 no backend: Agente 0 unificado no runner compartilhado, `escape_xml_delimiters` aplicado nos 5 agentes, piso de precisão RAG (`0.25` com garantia top-3) no Agente 1 e agregação SQL (`COUNT`/`SUM`/`AVG`/`GROUP BY`) no endpoint `/api/v1/telemetry/events`.
+- Redesenhamos o modal **Atualizar o CareerGraph** para remover o download de scripts pelo navegador e destacar a cópia em 1 clique do comando por SO (`./scripts/update.sh` ou `.\scripts\update.ps1`), eliminando alertas do macOS Gatekeeper e Windows SmartScreen.
+- Estendemos `.github/workflows/release.yml` para publicar imagens multi-arch (`linux/amd64`, `linux/arm64`) no `ghcr.io`, permitindo atualizar containers em ~15 segundos via `docker compose pull && docker compose up -d` com fallback automático para build local.
 
 ## Como o CareerGraph Funciona
 

@@ -61,28 +61,28 @@ flowchart TD
     GAP -->|Sim| HITL["Card HITL Inline em /jobs<br/>Perguntas Bilíngues EN/PT-BR"]
     HITL -->|Usuário responde| A0["Agente 0: Curador de Memória<br/>Extrai Fatos Bilíngues + Checa Conflitos"]
     A0 --> RAG[("PostgreSQL + pgvector<br/>Disponível Imediatamente para a Próxima Vaga")]
-    RAG --> A2["Agente 2: Redator de CV ATS<br/>Adaptação Ancorada + Idioma Alvo"]
-    HITL -->|Usuário clica em Pular Perguntas| A2
-    GAP -->|Não| A2
+    RAG --> ORCH["Nó ATS Orchestrator<br/>Roteador Determinístico por Plataforma"]
+    HITL -->|Usuário clica em Pular Perguntas| ORCH
+    GAP -->|Não| ORCH
 
-    A2 --> A3["Agente 3: Auditor Recrutador<br/>Nota (0 a 100) + Checagem Antialucinação"]
-    A3 -->|Precisa revisão dentro do limite| A2
-    A3 -->|Aprovado| RENDER["WeasyPrint PDF + DOCX + Markdown<br/>Extração Round-Trip com pdfplumber"]
+    ORCH -->|Rota Condicional| A2["Agente 2: Subagente Redator Especialista<br/>writer_gupy | writer_workday | writer_greenhouse<br/>writer_lever | writer_ashby | writer_linkedin | writer_generic"]
+    A2 --> A3["Agente 3: Auditor Recrutador<br/>Rubrica da Plataforma + Nota (0 a 100) + Antialucinação"]
+    A3 -->|Precisa revisão dentro do limite| ORCH
+    A3 -->|Aprovado| A4["Agente 4: Subagente Auditor Especialista<br/>auditor_gupy | auditor_workday | auditor_greenhouse<br/>auditor_lever | auditor_ashby | auditor_linkedin | auditor_generic"]
 
-    RENDER --> A4["Agente 4: Auditor AI-First<br/>Valida Texto Selecionável e Estrutura"]
-    A4 -->|Falha de leitura dentro do limite| A2
-    A4 -->|Aprovado| DONE["Move para CV Pronto<br/>Disponível no Inspetor e na Análise do CV"]
+    A4 --> DONE["WeasyPrint PDF + DOCX + Markdown<br/>Move para CV Pronto"]
 ```
 
-### 2.1 Papel de Cada Agente
+### 2.1 Papel de Cada Agente e Subagente
 
 | Componente | Módulo Fonte | Responsabilidade |
 | :--- | :--- | :--- |
 | **Agente 0 (Curador de Memória)** | `backend/app/agents/agent0_curator.py` | Extrai fatos atômicos de carreira e até 5 perguntas bilíngues do Currículo Base durante o `/setup`, converte respostas para inglês canônico e português natural (`content` e `content_pt`) e detecta contradições antes de salvar. |
-| **Agente 1 (Analista de Vaga)** | `backend/app/agents/agent1_analyst.py` | Faz busca semântica cross-lingual no `pgvector`, mapeia requisitos e palavras-chave prioritárias de ATS e emite no máximo 2 perguntas bilíngues (`novel_questions`) quando um requisito importante não aparece no Currículo Base nem na Memória RAG. |
-| **Agente 2 (Redator de CV ATS)** | `backend/app/agents/agent2_writer.py` | Redige um currículo estruturado em coluna única (`TailoredCv`) seguindo o nível escolhido (`Conservador`, `Equilibrado` ou `Agressivo`), o idioma alvo e as regras do ATS, mantendo 100% de fidelidade aos fatos reais. |
-| **Agente 3 (Auditor Recrutador)** | `backend/app/agents/agent3_recruiter.py` | Calcula a nota de aderência (`0` a `100`), valida cada afirmação contra o Currículo Base, a memória RAG e suas respostas e dispara um ciclo limitado de revisão com o Agente 2 quando há lacunas ou desvios. |
-| **Agente 4 (Auditor de Parser)** | `backend/app/agents/agent4_auditor.py` | Renderiza o PDF via WeasyPrint, extrai o texto cru com `pdfplumber` e audita a legibilidade para comparação lado a lado em `/analysis/[runId]`. |
+| **Agente 1 (Analista de Vaga)** | `backend/app/agents/agent1_analyst.py` | Faz busca semântica cross-lingual no `pgvector` com piso de similaridade (`0.25`), mapeia requisitos e palavras-chave prioritárias de ATS e emite no máximo 2 perguntas bilíngues (`novel_questions`) quando um requisito importante não aparece no Currículo Base nem na Memória RAG. |
+| **ATS Orchestrator e Especialistas** | `backend/app/agents/ats_specialists.py`, `backend/app/graph/tailor_graph.py` | Roteador determinístico no LangGraph (`ats_orchestrator`) que escolhe um dos 7 pares de especialistas (`gupy`, `workday`, `greenhouse`, `lever`, `ashby`, `linkedin` ou `generic`) via `StateGraph.add_conditional_edges` e templates `ChatPromptTemplate` do LangChain sem adicionar chamadas extras de LLM. |
+| **Agente 2 (Subagentes Redatores por Plataforma)** | `backend/app/agents/agent2_writer.py` | Executa o subagente redator da plataforma (`writer_<plataforma>`) para criar o currículo estruturado em coluna única (`TailoredCv`) seguindo o nível escolhido (`Conservador`, `Equilibrado` ou `Agressivo`), o idioma alvo e o guia do ATS, mantendo 100% de fidelidade aos fatos reais. |
+| **Agente 3 (Auditor Recrutador)** | `backend/app/agents/agent3_recruiter.py` | Calcula a nota de aderência (`0` a `100`) usando a rubrica da plataforma, valida cada afirmação contra o Currículo Base, a memória RAG e suas respostas e dispara um ciclo limitado de revisão pelo `ats_orchestrator` quando há lacunas ou desvios. |
+| **Agente 4 (Subagentes Auditores de Parser)** | `backend/app/agents/agent4_auditor.py` | Renderiza o PDF via WeasyPrint, extrai o texto cru com `pdfplumber`, aplica checagens determinísticas da plataforma (datas, habilidades, campos de preenchimento automático, métricas) e aciona o subagente auditor (`auditor_<plataforma>`) para comparação em `/analysis/[runId]`. |
 | **Carta, Mensagem e Humanizer** | `backend/app/agents/outreach_writer.py`, `humanizer.py` | Gera Cartas de Apresentação (PDF, TXT, MD) e Mensagens ao Recrutador para qualquer canal (TXT, MD), passando todo novo rascunho pelo linter determinístico EN/PT-BR/ES e reescrita de segurança sem travessões ou clichês de IA. |
 
 ### 2.2 Execução Linear em Lote e Cancelamento por Item

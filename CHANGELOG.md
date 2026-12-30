@@ -5,6 +5,18 @@
 All notable changes to CareerGraph are documented here in reverse chronological order.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [v0.12.0] - 2026-12-30
+
+### Added
+- Built a deterministic LangGraph **ATS Orchestrator** (`ats_orchestrator`) with conditional routing (`StateGraph.add_conditional_edges`) to 7 LangChain `ChatPromptTemplate` platform specialist pairs (`gupy`, `workday`, `greenhouse`, `lever`, `ashby`, `linkedin`, and `generic`) for both CV writing (`writer_*`) and ATS auditing (`auditor_*`), backed by fast offline deterministic platform checks and 24 per-platform automated evals (`backend/tests/evals/test_eval_ats_specialists.py`) with zero extra LLM latency.
+- Added automated multi-architecture (`linux/amd64` and `linux/arm64`) Docker image publishing to GitHub Container Registry (`ghcr.io`) inside `.github/workflows/release.yml`, and updated `docker-compose.yml` plus `scripts/update.{sh,ps1}` to pull pre-built images in ~15 seconds with automatic local-build fallback.
+- Updated bilingual architecture docs (`docs/architecture/agents-and-ingestion-flow.md` and `agents-and-ingestion-flow.pt-BR.md`) to document the LangGraph ATS Orchestrator and specialist subagents.
+
+### Changed
+- Audited Agents 0 to 4 across the backend: unified Agent 0 onto `run_structured_agent_call`, applied `escape_xml_delimiters` across all 5 agents, added a `0.25` RAG similarity precision floor (with top-3 recall guard) in Agent 1, injected platform specialist rubrics into Agent 3, and migrated `GET /api/v1/telemetry/events` summary calculations to SQL `COUNT`/`SUM`/`AVG`/`GROUP BY` aggregates with SQL pagination (`OFFSET`/`LIMIT`).
+- Redesigned the in-app **Update CareerGraph** modal to remove browser script downloads (`update-careergraph-vX.Y.Z`) and promote a one-click OS-aware copyable command (`./scripts/update.sh` on macOS/Linux, `.\scripts\update.ps1` on Windows) with an OS switcher across EN and PT-BR (`1,497` keys), eliminating macOS Gatekeeper and Windows SmartScreen warnings.
+- Aligned all `CG-XXX` backlog IDs with their exact Sprint numbers (`CG-009a`..`CG-015b`) across repository docs, tests, and historical GitHub PR titles, and placed the `Sprint` column before `ID` in `BACKLOG.md`.
+
 ## [v0.11.1] - 2026-12-29
 
 ### Fixed

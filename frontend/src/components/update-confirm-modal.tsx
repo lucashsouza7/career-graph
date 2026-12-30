@@ -1,14 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import {
-  Check,
-  Copy,
-  Download,
-  ShieldCheck,
-  Terminal,
-  X,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Copy, ShieldCheck, Terminal, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 
 interface UpdateConfirmModalProps {
@@ -17,48 +10,20 @@ interface UpdateConfirmModalProps {
   updateCommand?: string;
 }
 
-type ClientOs = "macos" | "windows" | "linux";
+type OsFamily = "unix" | "windows";
 
-const STRICT_UPDATE_CMD = "git pull --ff-only && docker compose up --build -d";
+const DEFAULT_MANUAL_CMD = "git pull --ff-only && docker compose pull && docker compose up -d";
 
-function detectClientOs(): ClientOs {
+function detectOsFamily(): OsFamily {
   if (typeof navigator === "undefined") {
-    return "linux";
+    return "unix";
   }
   const source = `${navigator.platform || ""} ${navigator.userAgent || ""}`.toLowerCase();
-  if (source.includes("mac")) {
-    return "macos";
-  }
-  if (source.includes("win")) {
-    return "windows";
-  }
-  return "linux";
+  return source.includes("win") ? "windows" : "unix";
 }
 
-function getScriptSpec(os: ClientOs): {
-  filename: string;
-  mimeType: string;
-  content: string;
-} {
-  if (os === "macos") {
-    return {
-      filename: "update-careergraph.command",
-      mimeType: "text/x-shellscript",
-      content: `#!/usr/bin/env bash\n${STRICT_UPDATE_CMD}\n`,
-    };
-  }
-  if (os === "windows") {
-    return {
-      filename: "update-careergraph.ps1",
-      mimeType: "text/plain",
-      content: `${STRICT_UPDATE_CMD}\n`,
-    };
-  }
-  return {
-    filename: "update-careergraph.sh",
-    mimeType: "text/x-shellscript",
-    content: `#!/usr/bin/env bash\n${STRICT_UPDATE_CMD}\n`,
-  };
+function getOsScriptCommand(osFamily: OsFamily): string {
+  return osFamily === "windows" ? ".\\scripts\\update.ps1" : "./scripts/update.sh";
 }
 
 export function UpdateConfirmModal({
@@ -67,17 +32,17 @@ export function UpdateConfirmModal({
   updateCommand,
 }: UpdateConfirmModalProps) {
   const { t } = useI18n();
-  const [copiedCmd, setCopiedCmd] = useState(false);
-  const [downloaded, setDownloaded] = useState(false);
+  const [osFamily, setOsFamily] = useState<OsFamily>(() => detectOsFamily());
+  const [copiedPrimary, setCopiedPrimary] = useState(false);
+  const [copiedManual, setCopiedManual] = useState(false);
 
-  const clientOs = useMemo(() => detectClientOs(), []);
-  const scriptSpec = useMemo(() => getScriptSpec(clientOs), [clientOs]);
-  const copyCommand = updateCommand?.trim() || STRICT_UPDATE_CMD;
+  const primaryCommand = getOsScriptCommand(osFamily);
+  const manualCommand = updateCommand?.trim() || DEFAULT_MANUAL_CMD;
 
   useEffect(() => {
     if (!open) {
-      setCopiedCmd(false);
-      setDownloaded(false);
+      setCopiedPrimary(false);
+      setCopiedManual(false);
       return;
     }
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -94,25 +59,16 @@ export function UpdateConfirmModal({
     return null;
   }
 
-  const handleDownloadScript = () => {
-    const blob = new Blob([scriptSpec.content], { type: scriptSpec.mimeType });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = scriptSpec.filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-    setDownloaded(true);
-    window.setTimeout(() => setDownloaded(false), 3000);
-  };
-
-  const handleCopyCommand = async () => {
+  const handleCopy = async (text: string, kind: "primary" | "manual") => {
     try {
-      await navigator.clipboard.writeText(copyCommand);
-      setCopiedCmd(true);
-      window.setTimeout(() => setCopiedCmd(false), 1800);
+      await navigator.clipboard.writeText(text);
+      if (kind === "primary") {
+        setCopiedPrimary(true);
+        window.setTimeout(() => setCopiedPrimary(false), 2000);
+      } else {
+        setCopiedManual(true);
+        window.setTimeout(() => setCopiedManual(false), 2000);
+      }
     } catch {
       // Clipboard may be unavailable in restricted contexts.
     }
@@ -133,7 +89,7 @@ export function UpdateConfirmModal({
       />
 
       <div
-        className="relative z-10 w-full max-w-[520px] rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+        className="relative z-10 w-full max-w-[540px] rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
         style={{ boxShadow: "var(--shadow-md)" }}
       >
         {/* Header */}
@@ -174,47 +130,93 @@ export function UpdateConfirmModal({
             <span>{t("version.modal.dataSafeNote")}</span>
           </div>
 
-          {/* Option 1: 1-click OS updater script */}
-          <div className="space-y-1.5">
+          {/* Primary Action: OS-Aware Copyable Update Script Command */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                <Terminal
+                  className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>{t("version.modal.osCommandLabel")}</span>
+              </span>
+              <div
+                className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5"
+                role="group"
+                aria-label={t("version.modal.osToggleAria")}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOsFamily("unix");
+                    setCopiedPrimary(false);
+                  }}
+                  aria-pressed={osFamily === "unix"}
+                  className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 ${
+                    osFamily === "unix"
+                      ? "bg-[var(--accent-primary)] text-[var(--text-on-accent)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {t("version.modal.osUnix")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOsFamily("windows");
+                    setCopiedPrimary(false);
+                  }}
+                  aria-pressed={osFamily === "windows"}
+                  className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 ${
+                    osFamily === "windows"
+                      ? "bg-[var(--accent-primary)] text-[var(--text-on-accent)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {t("version.modal.osWindows")}
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5">
+              <code className="block truncate font-mono text-sm font-semibold text-[var(--text-primary)]">
+                {primaryCommand}
+              </code>
+            </div>
+
             <button
               type="button"
-              onClick={handleDownloadScript}
+              onClick={() => void handleCopy(primaryCommand, "primary")}
               className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)]"
             >
-              {downloaded ? (
+              {copiedPrimary ? (
                 <>
                   <Check
                     className="h-4 w-4 shrink-0"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>
-                    {t("version.modal.scriptDownloaded", {
-                      filename: scriptSpec.filename,
-                    })}
-                  </span>
+                  <span>{t("version.modal.commandCopied")}</span>
                 </>
               ) : (
                 <>
-                  <Download
+                  <Copy
                     className="h-4 w-4 shrink-0"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>
-                    {t("version.modal.downloadScriptBtn", {
-                      filename: scriptSpec.filename,
-                    })}
-                  </span>
+                  <span>{t("version.modal.copyPrimaryBtn")}</span>
                 </>
               )}
             </button>
+
             <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-              {t("version.modal.scriptHint")}
+              {t("version.modal.stepsHint")}
             </p>
           </div>
 
-          {/* Option 2: 1-line terminal command */}
+          {/* Secondary: Manual 1-line Docker Compose command */}
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3.5">
             <span className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
               <Terminal
@@ -226,15 +228,15 @@ export function UpdateConfirmModal({
             </span>
             <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2">
               <code className="flex-1 truncate font-mono text-xs text-[var(--text-primary)]">
-                {copyCommand}
+                {manualCommand}
               </code>
               <button
                 type="button"
-                onClick={() => void handleCopyCommand()}
+                onClick={() => void handleCopy(manualCommand, "manual")}
                 aria-label={t("version.copyCommandAria")}
                 className="inline-flex shrink-0 items-center gap-1 rounded px-2 py-1 text-xs font-semibold text-[var(--accent-primary)] transition-colors duration-150 hover:bg-[var(--bg-surface-subtle)]"
               >
-                {copiedCmd ? (
+                {copiedManual ? (
                   <>
                     <Check
                       className="h-3.5 w-3.5"
@@ -265,7 +267,7 @@ export function UpdateConfirmModal({
             onClick={onClose}
             className="inline-flex min-h-[36px] items-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-surface-subtle)]"
           >
-            {t("common.cancel")}
+            {t("common.close")}
           </button>
         </div>
       </div>

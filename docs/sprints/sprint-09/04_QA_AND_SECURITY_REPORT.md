@@ -1,4 +1,4 @@
-# Sprint 09 QA & Security Report (`CG-009` + `CG-010`)
+# Sprint 09 QA & Security Report (`CG-009a` + `CG-009b`)
 
 **Branch:** `feat/sprint-09-tracker-i18n-evals`
 **Contract:** `docs/sprints/sprint-09/02_CONTRACT_AND_SECURITY.md`
@@ -76,7 +76,7 @@ All previously shipped sprint suites passed with zero regressions:
 - **Sprint 06 (`CG-006`):** `test_batches.py` (7 passed).
 - **Sprint 07 (`CG-007`, `CG-007b`):** `test_delivery_and_zip.py` (7 passed).
 - **Sprint 08 (`CG-008`):** `test_rag_memory_and_key_health.py` (4 passed).
-- **Sprint 09 (`CG-009`, `CG-010`):** `test_tracker.py` (4 passed), `tests/evals/*` (10 passed, 1 skipped).
+- **Sprint 09 (`CG-009a`, `CG-009b`):** `test_tracker.py` (4 passed), `tests/evals/*` (10 passed, 1 skipped).
 
 ---
 
@@ -114,7 +114,7 @@ All previously shipped sprint suites passed with zero regressions:
    - Zero `console.log`/`warn`/`error`/`debug`/`info` calls in `frontend/src/`.
    - `backend/app/api/tracker.py` logs only non-PII metadata (`count`, `status_filter`, `ats_filter`, `has_query`, `run_id`, `application_status`, `notes_updated`, `reason`) — never logs `tracker_notes`, `q`, CV text, or secrets.
    - API error responses return sanitized messages with zero stack traces.
-4. **Eval & Telemetry Safety (`CG-010`) — PASS**
+4. **Eval & Telemetry Safety (`CG-009b`) — PASS**
    - `backend/app/evals/llm_judge.py` sets `os.environ["DEEPEVAL_TELEMETRY_OPT_OUT"] = "YES"` before importing optional `deepeval` modules, never accesses the local secret vault, and never transmits user data externally.
    - Zero new production or dev dependencies added to `backend/pyproject.toml` or `frontend/package.json` (verified via `git diff`).
 5. **Dependencies & CI Scanners — PASS (CI-Enforced)**

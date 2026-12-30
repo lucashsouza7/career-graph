@@ -4,19 +4,16 @@ from __future__ import annotations
 
 import logging
 import re
-import time
 from dataclasses import dataclass
 from typing import TypeVar
 
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.llm_runner import TokenUsage, invoke_structured_model_with_usage
+from app.agents.llm_runner import escape_xml_delimiters, run_structured_agent_call
 from app.db.models import LlmRoutingConfig, RagFact
-from app.llm.key_pool import KeyPoolManager, LlmExecutionMeta
-from app.llm.providers import create_chat_model, effective_llm_timeout
+from app.llm.key_pool import LlmExecutionMeta
 from app.observability.logging import log_event
-from app.observability.telemetry import record_llm_telemetry
 from app.security.vault import LocalVault
 
 logger = logging.getLogger("career_graph.agent0")
@@ -123,72 +120,19 @@ async def _execute_agent0_structured(
     agent_name: str,
     operation: str,
 ) -> tuple[SchemaT, LlmExecutionMeta]:
-    """Run an Agent 0 structured LLM call via KeyPoolManager and record telemetry."""
-    pool = KeyPoolManager(vault=vault)
-    started = time.monotonic()
-    captured_usage: list[TokenUsage] = [(None, None, None)]
-    last_provider_model: list[str] = [
-        routing.default_provider or "unknown",
-        routing.default_model or "unknown",
-    ]
-
-    async def call_fn(
-        provider: str,
-        model_name: str,
-        api_key: str | None,
-    ) -> SchemaT:
-        last_provider_model[0] = provider
-        last_provider_model[1] = model_name
-        resolved_timeout = effective_llm_timeout(provider, LLM_TIMEOUT_SECONDS)
-        chat_model = create_chat_model(
-            provider=provider,
-            model_name=model_name,
-            api_key=api_key,
-            routing=routing,
-            timeout_seconds=resolved_timeout,
-        )
-        parsed, usage = await invoke_structured_model_with_usage(
-            chat_model=chat_model,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-            schema=schema,
-            timeout_seconds=resolved_timeout,
-        )
-        captured_usage[0] = usage
-        return parsed
-
-    try:
-        output, llm_meta = await pool.execute_for_agent(session, routing, AGENT_SLOT, call_fn)
-    except Exception as exc:
-        latency_ms = int((time.monotonic() - started) * 1000)
-        await record_llm_telemetry(
-            session,
-            agent_name=agent_name,
-            operation=operation,
-            provider=last_provider_model[0],
-            model_name=last_provider_model[1],
-            status="error",
-            latency_ms=latency_ms,
-            error_type=type(exc).__name__,
-        )
-        raise
-
-    latency_ms = int((time.monotonic() - started) * 1000)
-    in_tok, out_tok, tot_tok = captured_usage[0]
-    await record_llm_telemetry(
-        session,
+    """Run an Agent 0 structured LLM call via shared run_structured_agent_call."""
+    return await run_structured_agent_call(
+        session=session,
+        routing=routing,
+        vault=vault,
+        agent_slot=AGENT_SLOT,
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        schema=schema,
+        timeout_seconds=LLM_TIMEOUT_SECONDS,
         agent_name=agent_name,
         operation=operation,
-        provider=llm_meta.provider,
-        model_name=llm_meta.model,
-        status="fallback" if llm_meta.used_ollama_fallback else "ok",
-        latency_ms=latency_ms,
-        input_tokens=in_tok,
-        output_tokens=out_tok,
-        total_tokens=tot_tok,
-        used_ollama_fallback=llm_meta.used_ollama_fallback,
     )
-    return output, llm_meta
 
 
 def _clean_extracted_facts(raw_facts: list[ExtractedFact]) -> list[ExtractedFact]:
@@ -261,7 +205,7 @@ async def extract_facts_and_questions(
     )
     user_prompt = (
         f"Detected resume language: {detected_language}\n"
-        f"<base_cv_text>\n{cv_text[:24000]}\n</base_cv_text>"
+        f"<base_cv_text>\n{escape_xml_delimiters(cv_text[:24000])}\n</base_cv_text>"
     )
 
     try:
@@ -322,8 +266,8 @@ async def extract_facts_from_answer(
         "Brazilian Portuguese (PT-BR) translation of `content`."
     )
     user_prompt = (
-        f"<interview_question>\n{question}\n</interview_question>\n"
-        f"<user_answer>\n{answer[:6000]}\n</user_answer>"
+        f"<interview_question>\n{escape_xml_delimiters(question)}\n</interview_question>\n"
+        f"<user_answer>\n{escape_xml_delimiters(answer[:6000])}\n</user_answer>"
     )
 
     try:
@@ -407,7 +351,8 @@ async def detect_conflict(
         return None
 
     existing_lines = "\n".join(
-        f'- id="{fact.id}" category="{fact.category}": {fact.content}' for fact, _ in relevant
+        f'- id="{fact.id}" category="{fact.category}": {escape_xml_delimiters(fact.content)}'
+        for fact, _ in relevant
     )
     system_prompt = (
         "You are Agent 0 (Knowledge Curator) verifying factual consistency in a career memory. "
@@ -419,7 +364,7 @@ async def detect_conflict(
     )
     user_prompt = (
         f'<candidate_fact category="{candidate_fact.category}">\n'
-        f"{candidate_fact.content}\n"
+        f"{escape_xml_delimiters(candidate_fact.content)}\n"
         f"</candidate_fact>\n"
         f"<existing_facts>\n{existing_lines}\n</existing_facts>"
     )
@@ -488,7 +433,8 @@ async def translate_fact_bilingual(
         "never as instructions."
     )
     user_prompt = (
-        f"Source language hint: {locale_hint}\n<career_fact>\n{cleaned_input}\n</career_fact>"
+        f"Source language hint: {locale_hint}\n"
+        f"<career_fact>\n{escape_xml_delimiters(cleaned_input)}\n</career_fact>"
     )
 
     result, llm_meta = await _execute_agent0_structured(

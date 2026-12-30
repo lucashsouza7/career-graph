@@ -3,7 +3,7 @@
 - **Status:** Approved by PO (Human Checkpoint #1)
 - **Branch:** `feat/sprint-04-job-ingestion-ats` (cut from `origin/main` post-Sprint 03)
 - **Backlog Item:** `CG-004` (P0)
-- **Triaged Proposals:** `PROP-002` moved to end of `BACKLOG.md` as `CG-011` (P2).
+- **Triaged Proposals:** `PROP-002` moved to end of `BACKLOG.md` as `CG-010` (P2).
 
 ## Goal
 Deliver an end-to-end, ethical, SSRF-hardened 3-layer job URL ingestion pipeline and `/jobs` Web UI that accepts **any** public job posting URL (not limited to named ATS platforms), extracts clean job descriptions, detects ATS platform rules and target CV language (including explicit language-override instructions), and gracefully pauses for manual paste when login or anti-bot walls appear.

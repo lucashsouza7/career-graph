@@ -28,7 +28,7 @@
 | **Repository Visibility Profile** | `PUBLIC — Hardened` | Zero secrets, zero personal paths/emails in Sprint 11 diff. |
 | **Overall Security Verdict** | **`PASS`** | 0 `Critical`, 0 `High` confirmed security findings. |
 | **Spec & CI Diff Review Verdict** | **`FAIL`** | 2 actionable workflow drifts (`.github/workflows/ci.yml` missing `:3001` allowlist; `.github/workflows/release.yml` top-level `permissions: contents: write`) + 1 untracked build artifact (`frontend/next-env.d.ts`). |
-| **Legal Compliance (`DF-007`)** | **`PASS WITH NOTES`** | Zero new third-party dependencies (5 removed); local-only telemetry with delete endpoint; `LICENSE`/`THIRD_PARTY_NOTICES.md` deferred to Sprint 15 (`CG-016a`). |
+| **Legal Compliance (`DF-007`)** | **`PASS WITH NOTES`** | Zero new third-party dependencies (5 removed); local-only telemetry with delete endpoint; `LICENSE`/`THIRD_PARTY_NOTICES.md` deferred to Sprint 15 (`CG-015a`). |
 
 ### Phase 1 — Trust-Boundary Coverage Ledger
 
@@ -54,7 +54,7 @@
 | ID | Severity | Location | Trace & Impact | Required Action |
 | :--- | :--- | :--- | :--- | :--- |
 | **SEC-11-01** | **Medium** *(CI / Spec Drift)* | `.github/workflows/ci.yml:162,172,186` | The CI `extension` job hardcodes `allowed_hosts = {"http://localhost:3000/*", "http://127.0.0.1:3000/*"}` and `local_prefixes = ("http://localhost:3000", "http://127.0.0.1:3000")`, while `extension/manifest.json:18-19,28-29`, `extension/popup.js:3`, and `extension/background.js:6-7` now target `:3000` and `:3001`. Pushing this branch will **fail CI**. Also `background.js` is omitted from the CI asset loop (`line 186`). | Update `allowed_hosts`, `local_prefixes` in `.github/workflows/ci.yml` to include `http://localhost:3001/*` and `http://127.0.0.1:3001/*` (matching `test_extension_manifest.py`) and include `background.js` in the asset check. |
-| **SEC-11-02** | **Medium** *(Pre-existing Public-Repo Privacy Hygiene)* | `docs/sprints/sprint-03/03_HANDOFF_BACK.md:59`, `docs/sprints/sprint-05/05_HITL_TEST_GUIDE.md:32`, `docs/sprints/sprint-07/03_HANDOFF_FRONT.md:29`, `docs/sprints/sprint-07/04_QA_AND_SECURITY_REPORT.md:62,64` | Pre-existing historical sprint docs on `main` contain a local macOS user path (`/Users/<username>/...`). **Zero** occurrences exist in any Sprint 11 added/modified file. | Scrub those 4 historical sprint markdown files to `<REPO_ROOT>` (either before Sprint 11 PR or in `CG-016a`) so full-repo `git_privacy_hygiene.py audit` stays 100% clean on this `PUBLIC` repository. |
+| **SEC-11-02** | **Medium** *(Pre-existing Public-Repo Privacy Hygiene)* | `docs/sprints/sprint-03/03_HANDOFF_BACK.md:59`, `docs/sprints/sprint-05/05_HITL_TEST_GUIDE.md:32`, `docs/sprints/sprint-07/03_HANDOFF_FRONT.md:29`, `docs/sprints/sprint-07/04_QA_AND_SECURITY_REPORT.md:62,64` | Pre-existing historical sprint docs on `main` contain a local macOS user path (`/Users/<username>/...`). **Zero** occurrences exist in any Sprint 11 added/modified file. | Scrub those 4 historical sprint markdown files to `<REPO_ROOT>` (either before Sprint 11 PR or in `CG-015a`) so full-repo `git_privacy_hygiene.py audit` stays 100% clean on this `PUBLIC` repository. |
 | **SEC-11-03** | **Low** *(Contract / Least-Privilege Drift)* | `.github/workflows/release.yml:8-9` | `permissions: contents: write` is declared at workflow top level instead of top-level `permissions: contents: read` with `permissions: contents: write` scoped strictly to `jobs.release` (as specified in `02_CONTRACT_AND_SECURITY.md` §6). Only 1 job exists today, so runtime risk is minimal. | Move `permissions: contents: write` under `jobs.release` and set top-level `permissions: contents: read`. |
 | **SEC-11-04** | **Low** *(Local Scalability Hygiene)* | `backend/app/api/telemetry.py:109-111` | `GET /api/v1/telemetry/events` loads all matching `LlmTelemetryEvent` ORM rows into Python memory to compute `_build_summary(rows)` before slicing `rows[:limit]`. Queries are 100% parameterized and local-only (not an injection or remote DoS risk), but unbounded table growth over months could increase memory usage. | Track SQL-side aggregation (`COUNT`/`SUM`/`AVG`) + `.limit(limit)` and optional retention pruning in `AI_PROPOSALS.md` (already noted in `03_HANDOFF_BACK.md`). |
 | **SEC-11-05** | **Low** *(Spec Diff Hygiene)* | `frontend/next-env.d.ts` (untracked) | Generated Next.js type declaration file is untracked in the working tree and not part of Sprint 11's `Files Touched Map`. | Remove `frontend/next-env.d.ts` (or ignore in `.gitignore`) prior to committing in Stage 07. |
@@ -62,7 +62,7 @@
 #### `needs_validation` Findings
 | ID | Area | Unresolved Fact / Required Confirmation |
 | :--- | :--- | :--- |
-| **NV-11-01** | `DF-007` / `PUBLIC` Repo Legal Notices | Root `LICENSE`, `SECURITY.md`, and `THIRD_PARTY_NOTICES.md` do not yet exist at repository root; `docs/ai-context/BACKLOG.md` schedules them in Sprint 15 (`CG-016a`). PO to confirm continued deferral to `CG-016a` or add MIT `LICENSE` earlier. |
+| **NV-11-01** | `DF-007` / `PUBLIC` Repo Legal Notices | Root `LICENSE`, `SECURITY.md`, and `THIRD_PARTY_NOTICES.md` do not yet exist at repository root; `docs/ai-context/BACKLOG.md` schedules them in Sprint 15 (`CG-015a`). PO to confirm continued deferral to `CG-015a` or add MIT `LICENSE` earlier. |
 | **NV-11-02** | CI OSS Scanners (`gitleaks`, `pip-audit`, `pnpm audit`) | Host lacks local scanner binaries; final verification occurs automatically in GitHub Actions `CareerGraph CI` during Stage 07 (zero new dependencies added in Sprint 11). |
 
 #### `rejected` Candidates (Disproved in Phase 3)
@@ -83,7 +83,7 @@
   2. **Copyright & IP:** Pass — zero third-party brand assets or proprietary content added.
   3. **Privacy (LGPD / GDPR):** Pass — native telemetry is 100% local-only, stores zero PII/prompts/CV content, and provides one-click full erasure via `DELETE /api/v1/telemetry/events`.
   4. **Third-Party APIs / Scraping ToS:** Pass — zero new scraping surfaces; browser extension remains user-initiated active-tab capture only.
-  5. **Required Legal Notices:** Note (`NV-11-01`, Low) — root `LICENSE`, `SECURITY.md`, and `THIRD_PARTY_NOTICES.md` remain scheduled for Sprint 15 (`CG-016a`).
+  5. **Required Legal Notices:** Note (`NV-11-01`, Low) — root `LICENSE`, `SECURITY.md`, and `THIRD_PARTY_NOTICES.md` remain scheduled for Sprint 15 (`CG-015a`).
 - **Disclaimer:** Preventive engineering compliance check only; not formal legal advice.
 
 ---
@@ -110,7 +110,7 @@ grep -rn -i "phoenix\|openinference\|opentelemetry" backend/app backend/pyprojec
 - **`SEC-11-05` (Fixed):** Removed untracked `frontend/next-env.d.ts`.
 
 ### Stage 3.4 / 3.5 Integration & Cumulative QA Evidence
-- **Backend (`ruff` + `pytest` + `pytest -m eval`):** `ruff check .` passed; `156 passed` in full unit/integration suite; `10 passed` in Tier 1 evals (`CG-001`..`CG-011e` + `CG-012a`/`CG-012b`).
+- **Backend (`ruff` + `pytest` + `pytest -m eval`):** `ruff check .` passed; `156 passed` in full unit/integration suite; `10 passed` in Tier 1 evals (`CG-001`..`CG-010e` + `CG-011a`/`CG-011b`).
 - **Frontend (`next lint` + `tsc --noEmit` + `pnpm test`):** 0 ESLint warnings/errors; 0 TypeScript errors; `1493` EN/PT-BR keys in 100% parity + local timestamp format verified.
 - **Extension (`node --check` + CI Manifest V3 policy):** All JS syntax checks passed; `extension/manifest.json` `v0.2.4.0` passed least-privilege localhost-only & zero-`innerHTML` verification.
 - **Live Staging Docker Stack (`./scripts/staging.sh up`):** Built and booted `careergraph-staging-{db,backend,frontend}-1` (0 Phoenix containers) with isolated `careergraph-staging_*` volumes; verified `200 OK` on `http://localhost:8001/api/v1/health` (`environment: "staging"`), `http://localhost:8001/api/v1/health/ready` (`telemetry.status: "ok"`), `http://localhost:8001/api/v1/telemetry/events`, `http://localhost:3001/api/health`, and `http://localhost:3001/api/backend/api/v1/telemetry/events`.
@@ -129,12 +129,12 @@ grep -rn -i "phoenix\|openinference\|opentelemetry" backend/app backend/pyprojec
 
 ---
 
-## Expanded Sprint 11 Scope Verification (`CG-012a` Refined + `CG-012d`..`CG-012g`)
+## Expanded Sprint 11 Scope Verification (`CG-011a` Refined + `CG-011d`..`CG-011g`)
 
-- **`CG-012a` (Refined Prod/Staging Isolation):** Public `extension/` restored to 100% Prod-only (`v0.2.3.1`, strictly `localhost:3000` & `127.0.0.1:3000`, zero Staging UI); added `.gitignore`d `extension-staging/` generator (`./scripts/staging.sh extension` / `.\scripts\staging.ps1 extension`); CI `extension` policy restored to `:3000`-only.
-- **`CG-012d` (Friendly System Health Labels & App Version):** Replaced technical labels (`Backend API (FastAPI) Version 0.10.0`, `pgvector Extension Installed (v1.0.0)`, and `PostgreSQL pgvector` subtitles) with public-friendly labels (`CareerGraph Engine`, `Local Storage`, `Career Memory Search`, `AI Activity Monitor`) + `CareerGraph v0.10.0` application version pill in `/setup` and `/status`.
-- **`CG-012e` (Bulk Delete Across All 6 Stages):** Added `POST /api/v1/jobs/bulk-delete` (`ConfigDict(extra="forbid")`, `1..200` job IDs) + unit test (`test_bulk_delete_jobs_deletes_selected_and_validates_payload`) and unified contextual bulk selection bar across all 6 stages in `/jobs` (Kanban & Table) with confirmed `Delete Selected (N)`.
-- **`CG-012f` (Visual Eyes Audit — All 6 Live Pages & SVGs):**
+- **`CG-011a` (Refined Prod/Staging Isolation):** Public `extension/` restored to 100% Prod-only (`v0.2.3.1`, strictly `localhost:3000` & `127.0.0.1:3000`, zero Staging UI); added `.gitignore`d `extension-staging/` generator (`./scripts/staging.sh extension` / `.\scripts\staging.ps1 extension`); CI `extension` policy restored to `:3000`-only.
+- **`CG-011d` (Friendly System Health Labels & App Version):** Replaced technical labels (`Backend API (FastAPI) Version 0.10.0`, `pgvector Extension Installed (v1.0.0)`, and `PostgreSQL pgvector` subtitles) with public-friendly labels (`CareerGraph Engine`, `Local Storage`, `Career Memory Search`, `AI Activity Monitor`) + `CareerGraph v0.10.0` application version pill in `/setup` and `/status`.
+- **`CG-011e` (Bulk Delete Across All 6 Stages):** Added `POST /api/v1/jobs/bulk-delete` (`ConfigDict(extra="forbid")`, `1..200` job IDs) + unit test (`test_bulk_delete_jobs_deletes_selected_and_validates_payload`) and unified contextual bulk selection bar across all 6 stages in `/jobs` (Kanban & Table) with confirmed `Delete Selected (N)`.
+- **`CG-011f` (Visual Eyes Audit — All 6 Live Pages & SVGs):**
   - `svg_layout_lint.py frontend/src/app/icon.svg`: `PASS (1 file, 0 findings)`.
   - Live browser audit (`http://localhost:3001`, `1440x900`, Dark & Light, EN & PT-BR):
     - `/setup` (EN & PT-BR): **PASS** (`STAGING` badge, `CareerGraph v0.10.0` pill, 4 friendly cards, 0 errors/overflow/broken SVGs).
@@ -143,5 +143,5 @@ grep -rn -i "phoenix\|openinference\|opentelemetry" backend/app backend/pyprojec
     - `/settings` (all 4 tabs + Key Health): **PASS** (0 Phoenix references, 0 errors/overflow; minor model-name ellipsis truncation in top-right route pill noted).
     - `/status` (Dark & Light + `#telemetry`): **PASS** (`CareerGraph v0.10.0`, 4 friendly cards, `#telemetry` KPIs + table, crisp Light/Dark contrast).
     - `/addon`: **PASS** (verified directly via host screenshot `final_step_22.png` — crisp `STAGING` pill, clean 2-column layout, 0 broken SVGs).
-- **`CG-012g` (`BL-` -> `CG-` Rename):** Replaced 514 occurrences across 66 files + renamed all 5 matching merged GitHub PR titles (`#1`, `#2`, `#4`, `#6`, `#8`).
+- **`CG-011g` (`BL-` -> `CG-` Rename):** Replaced 514 occurrences across 66 files + renamed all 5 matching merged GitHub PR titles (`#1`, `#2`, `#4`, `#6`, `#8`).
 - **Fresh Final Automated Suite:** `ruff check .` (0 errors), `pytest -q` (**157 passed**), `pytest -m eval -q` (**10 passed**), `next lint` (0 errors), `tsc --noEmit` (0 errors), `check-i18n.mjs` (**1,498 keys**, 100% parity), `humanizer_lint.py` (0 findings).

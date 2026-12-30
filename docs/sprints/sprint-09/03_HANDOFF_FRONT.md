@@ -1,6 +1,6 @@
-# Stage 3.3 Handoff — Frontend (`CG-009`)
+# Stage 3.3 Handoff — Frontend (`CG-009a`)
 
-**Sprint:** Sprint 09 (`CG-009` — Mini Application Tracker & Bilingual UI EN / PT-BR)  
+**Sprint:** Sprint 09 (`CG-009a` — Mini Application Tracker & Bilingual UI EN / PT-BR)  
 **Branch:** `feat/sprint-09-tracker-i18n-evals`  
 **Zero New Dependencies:** Confirmed (`frontend/package.json` dependencies unchanged).
 

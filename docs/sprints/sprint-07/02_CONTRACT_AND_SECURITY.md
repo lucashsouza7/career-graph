@@ -214,7 +214,7 @@ On `/jobs` (`TailorPanel`) and `/batches` (`BatchQueue`):
 - **View local logs command:** `docker compose logs -f backend frontend`
 
 ### D. Locale, Date/Time & Timezone Contract
-- **UI Copy:** 100% humanized English (no mixed-language UI chrome; full EN/PT-BR UI i18n is `CG-009`).
+- **UI Copy:** 100% humanized English (no mixed-language UI chrome; full EN/PT-BR UI i18n is `CG-009a`).
 - **Generated Outreach Language:** Automatically defaults to the job's `target_cv_language` (`en`, `pt`, or `es`), with optional user override before generating.
 - **Timestamps:** Backend emits UTC ISO-8601 (`...Z`); frontend formats all visible timestamps via `formatLocalTimestamp` (`YYYY-MM-DD HH:MM:SS <TZ>`).
 

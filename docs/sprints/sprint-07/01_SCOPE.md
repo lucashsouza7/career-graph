@@ -26,9 +26,9 @@ Deliver a complete, inspectable **Delivery Panel** for any completed tailor run 
 
 ## Explicit Out-of-Scope Items
 - **CG-008** (RAG Memory Manager, JSON Backup & Key Health Panel).
-- **CG-009** (Mini Application Tracker Kanban/table & full EN/PT-BR UI i18n switching).
-- **CG-010** (Automated LLM Evals & Public Release Polish).
-- **CG-011** (Full visual redesign & brand logo).
+- **CG-009a** (Mini Application Tracker Kanban/table & full EN/PT-BR UI i18n switching).
+- **CG-009b** (Automated LLM Evals & Public Release Polish).
+- **CG-010** (Full visual redesign & brand logo).
 - **PROP-003** (`pip-audit` major upgrades for `langchain-*` / `langgraph` — deferred by PO to a standalone `chore/` maintenance branch post-Sprint 07).
 - Inline CV editing inside the Delivery Panel or PDF rendering of Cover Letters (plain text / Markdown copy & download is in scope).
 
@@ -37,7 +37,7 @@ Deliver a complete, inspectable **Delivery Panel** for any completed tailor run 
 - **Anti-Hallucination & Natural Copy (`PRODUCT.md` Rule #1 + `humanizer`):** Cover letters and recruiter messages are on-demand, strictly grounded in Base CV + RAG + tailored CV facts, wrap untrusted job text in XML delimiters, and enforce natural human writing (no AI clichés).
 - **Inline PDF Security (`SECURITY.md`):** Inline PDF serving for "Human vs. Machine" reuses strict `/data/exports/<run_id>/` path-traversal validation and sets `Content-Disposition: inline` + `X-Content-Type-Options: nosniff`.
 - **Single Delivery Experience (`DELIVERIES.md`):** `/jobs` and `/batches` remain separate intake/execution flows, and both link directly to `/delivery/[runId]`.
-- **Language Separation (`PRODUCT.md` Rule #9):** Web UI chrome stays in humanized English until `CG-009`, while generated Cover Letters and Recruiter Messages match the job's `target_cv_language`.
+- **Language Separation (`PRODUCT.md` Rule #9):** Web UI chrome stays in humanized English until `CG-009a`, while generated Cover Letters and Recruiter Messages match the job's `target_cv_language`.
 
 ## Plain-Language Acceptance Criteria
 1. From any completed tailor run on `/jobs` or `/batches`, clicking **"Open Delivery Panel"** opens `/delivery/[runId]` for that run.
