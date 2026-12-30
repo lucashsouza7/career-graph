@@ -147,9 +147,9 @@ def test_career_chat_message_grounding_humanizer_and_citations(
     monkeypatch.setattr(career_chat_mod, "run_structured_agent_call", _fake_llm_call)
 
     client = _make_client(db, tmp_path)
-    session_id = client.post(
-        "/api/v1/chat/sessions", json={"workspace": "career_chat"}
-    ).json()["id"]
+    session_id = client.post("/api/v1/chat/sessions", json={"workspace": "career_chat"}).json()[
+        "id"
+    ]
 
     res = client.post(
         f"/api/v1/chat/sessions/{session_id}/messages",
@@ -184,9 +184,9 @@ def test_career_chat_error_mapping(
     """VaultLockedError -> 423, KeyPoolExhaustedError -> 503, TimeoutError -> 504."""
     db = InMemoryAsyncSession()
     client = _make_client(db, tmp_path)
-    session_id = client.post(
-        "/api/v1/chat/sessions", json={"workspace": "career_chat"}
-    ).json()["id"]
+    session_id = client.post("/api/v1/chat/sessions", json={"workspace": "career_chat"}).json()[
+        "id"
+    ]
 
     async def _raise_locked(**_kwargs: Any) -> Any:
         raise VaultLockedError("locked")
@@ -240,9 +240,9 @@ def test_launch_tailor_from_chat_creates_job_batch_and_linked_message(
     monkeypatch.setattr(chat_api_mod, "get_batch_orchestrator", lambda: _FakeOrchestrator())
 
     client = _make_client(db, tmp_path)
-    session_id = client.post(
-        "/api/v1/chat/sessions", json={"workspace": "career_chat"}
-    ).json()["id"]
+    session_id = client.post("/api/v1/chat/sessions", json={"workspace": "career_chat"}).json()[
+        "id"
+    ]
 
     res = client.post(
         f"/api/v1/chat/sessions/{session_id}/launch-tailor",
@@ -441,9 +441,9 @@ def test_career_chat_auto_intent_and_multimodal_attachments(
     monkeypatch.setattr(career_chat_mod, "run_structured_agent_call", _fake_llm_call)
 
     client = _make_client(db, tmp_path)
-    session_id = client.post(
-        "/api/v1/chat/sessions", json={"workspace": "career_chat"}
-    ).json()["id"]
+    session_id = client.post("/api/v1/chat/sessions", json={"workspace": "career_chat"}).json()[
+        "id"
+    ]
 
     # Reject unsupported image MIME
     bad_img = client.post(
@@ -583,9 +583,10 @@ def test_profile_coach_conversational_discovery_and_master_profile_sync(
     assert msg_res.status_code == 201
     assert msg_res.json()["platform"] is None
     assert captured["operation"] == "profile_coach_discovery"
-    assert "ask which platform" in captured["system_prompt"].lower() or "naturally ask" in captured[
-        "system_prompt"
-    ].lower()
+    assert (
+        "ask which platform" in captured["system_prompt"].lower()
+        or "naturally ask" in captured["system_prompt"].lower()
+    )
     assert len(captured["image_attachments"]) == 1
     assert len(msg_res.json()["user_message"]["attachments_preview"]) == 1
 
@@ -757,34 +758,25 @@ def test_get_rag_base_cv_returns_empty_and_active_cv(tmp_path: Path) -> None:
 def test_detect_user_message_language_strict_over_ui_locale() -> None:
     """Message language overrides ui_locale; ui_locale is used only when undetectable."""
     assert (
-        career_chat_mod.detect_user_message_language("language test 2", ui_locale="pt-BR")
-        == "en"
+        career_chat_mod.detect_user_message_language("language test 2", ui_locale="pt-BR") == "en"
     )
     assert (
-        career_chat_mod.detect_user_message_language(
-            "oi, pode revisar meu perfil?", ui_locale="en"
-        )
+        career_chat_mod.detect_user_message_language("oi, pode revisar meu perfil?", ui_locale="en")
         == "pt-BR"
     )
     assert career_chat_mod.detect_user_message_language("123", ui_locale="pt-BR") == "pt-BR"
     assert career_chat_mod.detect_user_message_language("???", ui_locale="en") == "en"
 
-    en_instruction = career_chat_mod.build_language_instruction(
-        "auto", "pt-BR", "language test 2"
-    )
+    en_instruction = career_chat_mod.build_language_instruction("auto", "pt-BR", "language test 2")
     assert "Respond strictly in English" in en_instruction
-    assert (
-        career_chat_mod.resolve_fallback_language("auto", "pt-BR", "language test 2") == "en"
-    )
+    assert career_chat_mod.resolve_fallback_language("auto", "pt-BR", "language test 2") == "en"
 
     pt_instruction = career_chat_mod.build_language_instruction(
         "auto", "en", "oi, pode revisar meu perfil?"
     )
     assert "Respond strictly in Brazilian Portuguese (pt-BR)" in pt_instruction
     assert (
-        career_chat_mod.resolve_fallback_language(
-            "auto", "en", "oi, pode revisar meu perfil?"
-        )
+        career_chat_mod.resolve_fallback_language("auto", "en", "oi, pode revisar meu perfil?")
         == "pt-BR"
     )
 

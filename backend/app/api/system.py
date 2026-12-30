@@ -452,9 +452,7 @@ async def _build_workspace_backup_response(
                 status_code=423,
                 content={
                     "error": "vault_locked",
-                    "message": (
-                        "Your local API key vault is locked. Unlock it in Settings first."
-                    ),
+                    "message": ("Your local API key vault is locked. Unlock it in Settings first."),
                 },
             )
         await vault.ensure_initialized(session)
@@ -463,9 +461,7 @@ async def _build_workspace_backup_response(
                 status_code=423,
                 content={
                     "error": "vault_locked",
-                    "message": (
-                        "Your local API key vault is locked. Unlock it in Settings first."
-                    ),
+                    "message": ("Your local API key vault is locked. Unlock it in Settings first."),
                 },
             )
 
@@ -493,9 +489,7 @@ async def _build_workspace_backup_response(
                 status_code=423,
                 content={
                     "error": "vault_locked",
-                    "message": (
-                        "Your local API key vault is locked. Unlock it in Settings first."
-                    ),
+                    "message": ("Your local API key vault is locked. Unlock it in Settings first."),
                 },
             )
 
@@ -579,9 +573,7 @@ async def _build_workspace_backup_response(
     telemetry_rows = list(
         (
             await session.execute(
-                select(LlmTelemetryEvent)
-                .order_by(LlmTelemetryEvent.created_at.desc())
-                .limit(5000)
+                select(LlmTelemetryEvent).order_by(LlmTelemetryEvent.created_at.desc()).limit(5000)
             )
         )
         .scalars()
@@ -1115,9 +1107,7 @@ async def import_workspace_backup(
 
         for msg_item in cs_item.messages:
             linked_job_uuid = (
-                job_id_map.get(msg_item.linked_job_id)
-                if msg_item.linked_job_id
-                else None
+                job_id_map.get(msg_item.linked_job_id) if msg_item.linked_job_id else None
             ) or _safe_uuid(msg_item.linked_job_id)
             session.add(
                 ChatMessage(
@@ -1261,9 +1251,9 @@ async def import_workspace_backup(
             if raw_routing.get("azure_api_version"):
                 routing_row.azure_api_version = str(raw_routing["azure_api_version"])[:32]
             if raw_routing.get("github_models_base_url"):
-                routing_row.github_models_base_url = str(
-                    raw_routing["github_models_base_url"]
-                )[:255]
+                routing_row.github_models_base_url = str(raw_routing["github_models_base_url"])[
+                    :255
+                ]
             if isinstance(raw_routing.get("agent_overrides"), dict):
                 routing_row.agent_overrides = raw_routing["agent_overrides"]
             routing_row.fallback_to_ollama_on_exhausted = bool(
@@ -1401,9 +1391,7 @@ async def execute_system_reset(
             deleted_counts["master_profiles"] = await _delete_all_rows(session, MasterProfile)
 
     if "telemetry" in scopes_cleared:
-        deleted_counts["llm_telemetry_events"] = await _delete_all_rows(
-            session, LlmTelemetryEvent
-        )
+        deleted_counts["llm_telemetry_events"] = await _delete_all_rows(session, LlmTelemetryEvent)
 
     if "llm_and_vault" in scopes_cleared:
         deleted_counts["key_model_health"] = await _delete_all_rows(session, KeyModelHealth)

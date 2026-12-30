@@ -348,10 +348,7 @@ async def load_active_base_cv_text(
 ) -> str:
     """Load the active Base CV plain text (truncated safely for prompt budget)."""
     stmt = (
-        select(BaseCv)
-        .where(BaseCv.is_active.is_(True))
-        .order_by(BaseCv.created_at.desc())
-        .limit(1)
+        select(BaseCv).where(BaseCv.is_active.is_(True)).order_by(BaseCv.created_at.desc()).limit(1)
     )
     active_cv = (await session.execute(stmt)).scalar_one_or_none()
     if active_cv is None or not active_cv.raw_text:
@@ -515,14 +512,11 @@ async def run_career_chat_reply(
         cleaned_reply = result.reply.strip()
 
     is_echo = (
-        bool(user_message.strip())
-        and cleaned_reply.strip().lower() == user_message.strip().lower()
+        bool(user_message.strip()) and cleaned_reply.strip().lower() == user_message.strip().lower()
     )
     if is_echo or len(cleaned_reply.strip()) < 15:
         fallback_lang = resolve_fallback_language(normalized_lang, ui_locale, user_message)
-        cleaned_reply = _build_career_chat_fallback(
-            fallback_lang, base_cv_text, retrieved_facts
-        )
+        cleaned_reply = _build_career_chat_fallback(fallback_lang, base_cv_text, retrieved_facts)
 
     final_intent: DetectedIntent = detected_intent
     if result.detected_intent is not None and detected_intent == "general":

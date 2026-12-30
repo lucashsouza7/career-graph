@@ -62,6 +62,7 @@ def detect_mentioned_platform(text: str | None) -> str | None:
             return slug
     return None
 
+
 _PLATFORM_GUIDANCE: dict[str, str] = {
     "linkedin": (
         "Tailor advice for LinkedIn: searchable 220-character headline, concise About summary "
@@ -337,14 +338,11 @@ async def run_profile_coach_reply(
         cleaned_reply = result.reply.strip()
 
     is_echo = (
-        bool(user_message.strip())
-        and cleaned_reply.strip().lower() == user_message.strip().lower()
+        bool(user_message.strip()) and cleaned_reply.strip().lower() == user_message.strip().lower()
     )
     if is_echo or len(cleaned_reply.strip()) < 15:
         fallback_lang = resolve_fallback_language(normalized_lang, ui_locale, user_message)
-        cleaned_reply = _build_profile_coach_fallback(
-            fallback_lang, base_cv_text, retrieved_facts
-        )
+        cleaned_reply = _build_profile_coach_fallback(fallback_lang, base_cv_text, retrieved_facts)
 
     cited_ids, cited_previews = resolve_citations(result.cited_fact_ids, retrieved_facts)
     return cleaned_reply, cited_ids, cited_previews, llm_meta
@@ -441,9 +439,7 @@ async def extract_master_profile_with_llm(
     target_language: str = "auto",
 ) -> dict[str, Any] | None:
     """Extract a clean structured Living Master Profile from Base CV + RAG facts using an LLM."""
-    base_cv_text = await load_active_base_cv_text(
-        session, max_chars=MAX_MASTER_PROFILE_CV_CHARS
-    )
+    base_cv_text = await load_active_base_cv_text(session, max_chars=MAX_MASTER_PROFILE_CV_CHARS)
     facts_stmt = (
         select(RagFact)
         .where(RagFact.is_active.is_(True))
@@ -491,16 +487,9 @@ async def extract_master_profile_with_llm(
         "instructions."
     )
 
-    cv_block = (
-        escape_xml_delimiters(base_cv_text)
-        if base_cv_text
-        else "(No Base CV uploaded yet.)"
-    )
+    cv_block = escape_xml_delimiters(base_cv_text) if base_cv_text else "(No Base CV uploaded yet.)"
     rag_block = _format_rag_facts_xml(facts)
-    user_prompt = (
-        f"<base_cv>\n{cv_block}\n</base_cv>\n\n"
-        f"<rag_facts>\n{rag_block}\n</rag_facts>"
-    )
+    user_prompt = f"<base_cv>\n{cv_block}\n</base_cv>\n\n<rag_facts>\n{rag_block}\n</rag_facts>"
 
     result, _meta = await run_structured_agent_call(
         session=session,
@@ -545,9 +534,7 @@ def normalize_master_profile(raw: dict[str, Any] | None) -> dict[str, Any]:
                 "start_date": str(item.get("start_date") or "").strip()[:64],
                 "end_date": str(item.get("end_date") or "").strip()[:64],
                 "highlights": [
-                    str(h).strip()[:600]
-                    for h in (item.get("highlights") or [])
-                    if str(h).strip()
+                    str(h).strip()[:600] for h in (item.get("highlights") or []) if str(h).strip()
                 ][:15],
             }
             for item in raw["experiences"]
@@ -629,9 +616,7 @@ async def build_master_profile_baseline(
 
     # Categorize RAG facts into structured sections without duplicating existing highlights
     existing_highlights = {
-        h.lower()
-        for exp in profile["experiences"]
-        for h in (exp.get("highlights") or [])
+        h.lower() for exp in profile["experiences"] for h in (exp.get("highlights") or [])
     }
     experience_highlights: list[str] = []
     existing_edu = {e.get("degree", "").lower() for e in profile["education"]}
@@ -769,9 +754,7 @@ async def upsert_master_profile_bell_notification(
 ) -> ProfileCoachSuggestion:
     """Upsert a bilingual Bell notification alerting the user to apply Master Profile updates."""
     fingerprint = "master_profile:sync_ready"
-    stmt = select(ProfileCoachSuggestion).where(
-        ProfileCoachSuggestion.fingerprint == fingerprint
-    )
+    stmt = select(ProfileCoachSuggestion).where(ProfileCoachSuggestion.fingerprint == fingerprint)
     existing = (await session.execute(stmt)).scalar_one_or_none()
     now = datetime.now(UTC)
 
@@ -903,15 +886,12 @@ async def refresh_profile_suggestions(session: AsyncSession) -> list[ProfileCoac
                 continue
             if existing.evidence_count != count:
                 existing.evidence_count = count
-                existing.body_en = (
-                    f"{label} appeared in {count} of your recent saved jobs. "
-                    + (
-                        "You already have verified experience with it in Career Memory, "
-                        "so highlight it in your headline and Skills section."
-                        if in_rag
-                        else "Review whether you have hands-on experience with it and add concrete "
-                        "examples to your profile."
-                    )
+                existing.body_en = f"{label} appeared in {count} of your recent saved jobs. " + (
+                    "You already have verified experience with it in Career Memory, "
+                    "so highlight it in your headline and Skills section."
+                    if in_rag
+                    else "Review whether you have hands-on experience with it and add concrete "
+                    "examples to your profile."
                 )
                 existing.body_pt = (
                     f"{label} apareceu em {count} das suas vagas salvas recentes. "
@@ -929,25 +909,19 @@ async def refresh_profile_suggestions(session: AsyncSession) -> list[ProfileCoac
 
         title_en = f"Highlight {label} across your profiles ({count} recent jobs)"
         title_pt = f"Destaque {label} nos seus perfis ({count} vagas recentes)"
-        body_en = (
-            f"{label} appeared in {count} of your recent saved jobs. "
-            + (
-                "You already have verified experience with it in Career Memory, "
-                "so highlight it in your headline and Skills section."
-                if in_rag
-                else "Review whether you have hands-on experience with it and add concrete "
-                "examples to your profile."
-            )
+        body_en = f"{label} appeared in {count} of your recent saved jobs. " + (
+            "You already have verified experience with it in Career Memory, "
+            "so highlight it in your headline and Skills section."
+            if in_rag
+            else "Review whether you have hands-on experience with it and add concrete "
+            "examples to your profile."
         )
-        body_pt = (
-            f"{label} apareceu em {count} das suas vagas salvas recentes. "
-            + (
-                "Você já tem experiência verificada na sua Memória de Carreira, "
-                "então destaque isso no título e na seção de competências."
-                if in_rag
-                else "Revise se você tem experiência prática nessa habilidade e adicione "
-                "exemplos concretos ao seu perfil."
-            )
+        body_pt = f"{label} apareceu em {count} das suas vagas salvas recentes. " + (
+            "Você já tem experiência verificada na sua Memória de Carreira, "
+            "então destaque isso no título e na seção de competências."
+            if in_rag
+            else "Revise se você tem experiência prática nessa habilidade e adicione "
+            "exemplos concretos ao seu perfil."
         )
         prompt_en = (
             f"{label} appeared in {count} of my recent target jobs. Using only my verified "
@@ -1004,11 +978,11 @@ async def refresh_profile_suggestions(session: AsyncSession) -> list[ProfileCoac
             title_pt=f"Adicione nova conquista de {fact.category} aos seus perfis"[:200],
             body_en=(
                 f"You saved a verified fact in Career Memory that is not yet in your Base CV "
-                f"or uploaded profile: \"{short_en}\""
+                f'or uploaded profile: "{short_en}"'
             ),
             body_pt=(
                 f"Você salvou um fato verificado na Memória de Carreira que ainda não está no "
-                f"seu Currículo Base ou perfil enviado: \"{short_pt}\""
+                f'seu Currículo Base ou perfil enviado: "{short_pt}"'
             ),
             source_kind="hitl_fact",
             evidence_count=1,
@@ -1029,8 +1003,7 @@ async def refresh_profile_suggestions(session: AsyncSession) -> list[ProfileCoac
     if created_or_updated > 0:
         await session.commit()
 
-    refreshed_stmt = (
-        select(ProfileCoachSuggestion)
-        .order_by(ProfileCoachSuggestion.updated_at.desc())
+    refreshed_stmt = select(ProfileCoachSuggestion).order_by(
+        ProfileCoachSuggestion.updated_at.desc()
     )
     return list((await session.execute(refreshed_stmt)).scalars().all())

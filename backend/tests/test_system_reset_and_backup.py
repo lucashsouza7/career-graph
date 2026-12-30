@@ -221,9 +221,10 @@ def test_workspace_backup_export_is_zero_secret_and_roundtrips_cleanly(tmp_path:
     export_res = client.get("/api/v1/system/backup/export")
     assert export_res.status_code == 200
     assert export_res.headers["x-content-type-options"] == "nosniff"
-    assert "attachment; filename=\"careergraph-workspace-backup-" in export_res.headers[
-        "content-disposition"
-    ]
+    assert (
+        'attachment; filename="careergraph-workspace-backup-'
+        in export_res.headers["content-disposition"]
+    )
 
     raw_text = export_res.text
     assert seeded["secret_plaintext"] not in raw_text
