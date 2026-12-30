@@ -45,8 +45,8 @@ function New-StagingExtension {
     if (Test-Path $cssPath) {
         Add-Content -Path $cssPath -Value "`n.badge { background: rgba(245, 158, 11, 0.18) !important; color: #f59e0b !important; border-color: rgba(245, 158, 11, 0.45) !important; }"
     }
-    Write-Host "Generated untracked staging extension at .\extension-staging\"
-    Write-Host "Load .\extension-staging\ via chrome://extensions -> Load unpacked (ignored by git)."
+    Write-Host "Synced staging extension at .\extension-staging\"
+    Write-Host "Load .\extension-staging\ via chrome://extensions -> Load unpacked."
 }
 
 switch ($Action) {
