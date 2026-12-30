@@ -16,11 +16,12 @@ services:
       start_period: 5s
 
   backend:
+    image: ${CAREERGRAPH_BACKEND_IMAGE:-ghcr.io/lucashsouza7/career-graph-backend:latest}
     build:
       context: ./backend
       dockerfile: Dockerfile
       args:
-        APP_VERSION: ${APP_VERSION:-0.11.1}
+        APP_VERSION: ${APP_VERSION:-0.12.0}
         APP_GIT_SHA: ${APP_GIT_SHA:-}
     restart: unless-stopped
     ports:
@@ -52,6 +53,7 @@ services:
       start_period: 10s
 
   frontend:
+    image: ${CAREERGRAPH_FRONTEND_IMAGE:-ghcr.io/lucashsouza7/career-graph-frontend:latest}
     build:
       context: ./frontend
       dockerfile: Dockerfile

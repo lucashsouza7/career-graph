@@ -20,8 +20,14 @@ echo "[1/2] Pulling latest commits (git pull --ff-only)..."
 git pull --ff-only
 
 echo ""
-echo "[2/2] Rebuilding and restarting containers (docker compose up --build -d)..."
-docker compose up --build -d
+echo "[2/2] Downloading pre-built multi-arch images (docker compose pull)..."
+if docker compose pull; then
+  echo "Starting updated containers (docker compose up -d)..."
+  docker compose up -d
+else
+  echo "Pre-built images unavailable; falling back to local build (docker compose up --build -d)..."
+  docker compose up --build -d
+fi
 
 echo ""
 echo "CareerGraph is updated and running at http://localhost:3000"

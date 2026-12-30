@@ -21,8 +21,15 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ""
-Write-Host "[2/2] Rebuilding and restarting containers (docker compose up --build -d)..."
-docker compose up --build -d
+Write-Host "[2/2] Downloading pre-built multi-arch images (docker compose pull)..."
+docker compose pull
+if ($LASTEXITCODE -eq 0) {
+    Write-Host "Starting updated containers (docker compose up -d)..."
+    docker compose up -d
+} else {
+    Write-Host "Pre-built images unavailable; falling back to local build (docker compose up --build -d)..."
+    docker compose up --build -d
+}
 if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
