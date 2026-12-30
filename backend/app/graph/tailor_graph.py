@@ -35,9 +35,7 @@ logger = logging.getLogger("career_graph.tailor_graph")
 MAX_REVISIONS = 2
 _CHECKPOINTER_INITIALIZED = False
 
-WRITER_SPECIALIST_NODES: dict[str, str] = {
-    slug: f"writer_{slug}" for slug in SUPPORTED_SPECIALISTS
-}
+WRITER_SPECIALIST_NODES: dict[str, str] = {slug: f"writer_{slug}" for slug in SUPPORTED_SPECIALISTS}
 AUDITOR_SPECIALIST_NODES: dict[str, str] = {
     slug: f"auditor_{slug}" for slug in SUPPORTED_SPECIALISTS
 }

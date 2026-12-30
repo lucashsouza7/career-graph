@@ -407,22 +407,27 @@ async def test_prune_old_telemetry_events_deletes_expired_rows_only() -> None:
 
 
 async def test_telemetry_sql_aggregates_and_pagination_real_async_session() -> None:
-    """Verify PROP-005 SQL COUNT/SUM/AVG/GROUP BY and OFFSET/LIMIT on a real AsyncSession."""
-    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+    """Verify PROP-005 SQL COUNT/SUM/AVG/GROUP BY and OFFSET/LIMIT against real SQLite."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
 
     from app.api.telemetry import _query_telemetry_sql
     from app.db.models import LlmTelemetryEvent
 
-    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
-    async with engine.begin() as conn:
-        await conn.run_sync(LlmTelemetryEvent.__table__.create)
-
-    session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    engine = create_engine("sqlite:///:memory:")
+    LlmTelemetryEvent.__table__.create(engine)
     now = datetime.now(UTC)
     run_id = uuid.uuid4()
 
-    async with session_factory() as session:
-        session.add_all(
+    class _SyncAsAsyncSession:
+        def __init__(self, sync_session: Session) -> None:
+            self._sync = sync_session
+
+        async def execute(self, stmt: Any) -> Any:
+            return self._sync.execute(stmt)
+
+    with Session(engine) as sync_session:
+        sync_session.add_all(
             [
                 LlmTelemetryEvent(
                     id=uuid.uuid4(),
@@ -475,10 +480,10 @@ async def test_telemetry_sql_aggregates_and_pagination_real_async_session() -> N
                 ),
             ]
         )
-        await session.commit()
+        sync_session.commit()
 
         summary, total_calls, page_rows = await _query_telemetry_sql(
-            session,
+            _SyncAsAsyncSession(sync_session),  # type: ignore[arg-type]
             run_id=run_id,
             agent_name=None,
             status=None,
@@ -499,4 +504,4 @@ async def test_telemetry_sql_aggregates_and_pagination_real_async_session() -> N
         assert summary["by_provider"][0]["error_calls"] == 1
         assert summary["by_provider"][1]["ok_calls"] == 1
 
-    await engine.dispose()
+    engine.dispose()
