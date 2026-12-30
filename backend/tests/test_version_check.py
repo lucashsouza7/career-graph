@@ -1,4 +1,4 @@
-"""Unit and API tests for CG-011d Automatic Version & Update Checker."""
+"""Unit and API tests for CG-010d Automatic Version & Update Checker."""
 
 from __future__ import annotations
 

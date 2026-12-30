@@ -404,3 +404,99 @@ async def test_prune_old_telemetry_events_deletes_expired_rows_only() -> None:
             raise RuntimeError("relation does not exist")
 
     assert await prune_old_telemetry_events(_BrokenSession()) == 0  # type: ignore[arg-type]
+
+
+async def test_telemetry_sql_aggregates_and_pagination_real_async_session() -> None:
+    """Verify PROP-005 SQL COUNT/SUM/AVG/GROUP BY and OFFSET/LIMIT on a real AsyncSession."""
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+    from app.api.telemetry import _query_telemetry_sql
+    from app.db.models import LlmTelemetryEvent
+
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as conn:
+        await conn.run_sync(LlmTelemetryEvent.__table__.create)
+
+    session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    now = datetime.now(UTC)
+    run_id = uuid.uuid4()
+
+    async with session_factory() as session:
+        session.add_all(
+            [
+                LlmTelemetryEvent(
+                    id=uuid.uuid4(),
+                    created_at=now - timedelta(minutes=3),
+                    correlation_id="c1",
+                    run_id=run_id,
+                    agent_name="agent2_writer",
+                    operation="writer_gupy",
+                    provider="gemini",
+                    model_name="gemini-2.5-flash",
+                    status="ok",
+                    latency_ms=400,
+                    input_tokens=100,
+                    output_tokens=50,
+                    total_tokens=150,
+                    used_ollama_fallback=False,
+                ),
+                LlmTelemetryEvent(
+                    id=uuid.uuid4(),
+                    created_at=now - timedelta(minutes=2),
+                    correlation_id="c2",
+                    run_id=run_id,
+                    agent_name="agent2_writer",
+                    operation="writer_gupy",
+                    provider="gemini",
+                    model_name="gemini-2.5-flash",
+                    status="error",
+                    latency_ms=200,
+                    input_tokens=None,
+                    output_tokens=None,
+                    total_tokens=None,
+                    used_ollama_fallback=False,
+                    error_type="TimeoutError",
+                ),
+                LlmTelemetryEvent(
+                    id=uuid.uuid4(),
+                    created_at=now - timedelta(minutes=1),
+                    correlation_id="c3",
+                    run_id=run_id,
+                    agent_name="agent4_auditor",
+                    operation="auditor_gupy",
+                    provider="ollama",
+                    model_name="qwen3:14b",
+                    status="fallback",
+                    latency_ms=600,
+                    input_tokens=80,
+                    output_tokens=40,
+                    total_tokens=120,
+                    used_ollama_fallback=True,
+                ),
+            ]
+        )
+        await session.commit()
+
+        summary, total_calls, page_rows = await _query_telemetry_sql(
+            session,
+            run_id=run_id,
+            agent_name=None,
+            status=None,
+            offset=0,
+            effective_size=2,
+        )
+        assert total_calls == 3
+        assert len(page_rows) == 2
+        assert page_rows[0].operation == "auditor_gupy"
+        assert summary["total_calls"] == 3
+        assert summary["ok_calls"] == 2
+        assert summary["error_calls"] == 1
+        assert summary["total_input_tokens"] == 180
+        assert summary["total_output_tokens"] == 90
+        assert summary["total_tokens"] == 270
+        assert summary["avg_latency_ms"] == 400
+        assert [p["provider"] for p in summary["by_provider"]] == ["gemini", "ollama"]
+        assert summary["by_provider"][0]["error_calls"] == 1
+        assert summary["by_provider"][1]["ok_calls"] == 1
+
+    await engine.dispose()
