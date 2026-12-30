@@ -55,6 +55,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "nav.setup": "Setup",
   "nav.onboarding": "Onboarding",
   "nav.jobs": "Vagas",
+  "nav.assistant": "Assistente",
   "nav.batches": "Fila em Lote",
   "nav.tracker": "Candidaturas",
   "nav.memory": "Memória",
@@ -1807,4 +1808,291 @@ export const ptBr: Record<TranslationKey, string> = {
   "jobsHub.toastMinChars": "Cole pelo menos {min} caracteres.",
   "jobsHub.toastEnterUrl": "Informe uma URL de vaga válida.",
   "jobsHub.toastBatchLimit": "Informe entre 1 e 100 URLs de vagas.",
+
+  // Assistente de Carreira (/chat - Recrutadores e Vagas + Coach de Perfil)
+  "assistant.title": "Assistente de Carreira",
+  "assistant.subtitle":
+    "Dois espaços focados e fundamentados no seu Currículo Base real e na Memória de Carreira local.",
+  "assistant.tabRecruiter": "Recrutadores e Vagas",
+  "assistant.tabCoach": "Coach de Perfil",
+  "assistant.tabListAria": "Espaços do assistente",
+  "assistant.ragBadge": "Baseado no Currículo Base + Memória RAG",
+  "assistant.zeroScrapingBadge": "Sem Scraping · Apenas PDF ou Texto Colado",
+  "assistant.recruiterExplainTitle":
+    "Não é um chatbot genérico: fundamentado na sua história real",
+  "assistant.recruiterExplainBody":
+    "Cada resposta consulta diretamente seu Currículo Base e sua Memória de Carreira RAG local no pgvector, sem inventar dados. Use este espaço para mensagens de recrutadores, perguntas de triagem ou para colar uma vaga e iniciar a adaptação de currículo na hora.",
+  "assistant.coachExplainTitle":
+    "Não é um chatbot genérico: evolui com suas vagas e memória verificada",
+  "assistant.coachExplainBody":
+    "Fundamentado no seu Currículo Base e na Memória de Carreira RAG local no pgvector, sem inventar dados. Melhore seu perfil no LinkedIn, Gupy, Workday, Indeed, portfólio ou outros sites usando apenas PDF enviado ou texto colado (sem scraping). Novas vagas e respostas HITL geram sugestões contínuas no Sino de Notificações.",
+  "assistant.threadsTitle": "Conversas",
+  "assistant.newThreadBtn": "Nova Conversa",
+  "assistant.creatingThread": "Criando...",
+  "assistant.deleteThreadAria": "Excluir conversa {title}",
+  "assistant.threadsEmpty":
+    "Nenhuma conversa ainda. Crie uma nova conversa para começar.",
+  "assistant.threadsLoadError": "Não foi possível carregar as conversas.",
+  "assistant.messagesLoadError":
+    "Não foi possível carregar as mensagens desta conversa.",
+  "assistant.sendError":
+    "Não foi possível obter resposta agora. Verifique seu provedor de IA ativo e tente novamente.",
+  "assistant.tailorLaunchError":
+    "Não foi possível iniciar a adaptação do CV. Revise o texto da vaga e tente novamente.",
+  "assistant.uploadError":
+    "Não foi possível ler este arquivo de perfil. Use PDF, DOCX, Markdown ou TXT até 10 MB.",
+  "assistant.modeLabel": "Modo de Resposta",
+  "assistant.modeRecruiterReply": "Responder Recrutador",
+  "assistant.modeScreeningQa": "Perguntas de Triagem",
+  "assistant.modeJobTailor": "Colar Vaga -> Adaptar",
+  "assistant.langLabel": "Idioma da Resposta",
+  "assistant.langAuto": "Auto (mesmo do pedido)",
+  "assistant.recruiterEmptyTitle":
+    "Inicie uma conversa fundamentada sobre vagas ou recrutadores",
+  "assistant.recruiterEmptyBody":
+    "Cole uma mensagem de recrutador, uma pergunta de triagem, um print de tela ou a descrição completa de uma vaga. As respostas citam fatos reais da sua Memória de Carreira e oferecem adaptação de CV em 1 clique quando uma vaga é detectada.",
+  "assistant.recruiterPromptPlaceholder":
+    "Cole uma mensagem de recrutador, pergunta de triagem, descrição de vaga ou print (Cmd/Ctrl+V)...",
+  "assistant.sendBtn": "Enviar",
+  "assistant.sendingBtn": "Pensando...",
+  "assistant.thinkingBubble": "Pensando...",
+  "assistant.coachSubTabListAria": "Visualizações do Coach de Perfil",
+  "assistant.coachSubTabChat": "Conversa",
+  "assistant.coachSubTabProfile": "Meu Perfil Consolidado",
+  "assistant.citedMemoryLabel": "Memória de Carreira Citada ({count})",
+  "assistant.launchTailorForJobBtn": "Iniciar Adaptação de CV para esta vaga",
+  "assistant.launchingTailorForJobBtn": "Iniciando Adaptação de CV...",
+  "assistant.attachFileAria": "Anexar imagem ou arquivo (até 3)",
+  "assistant.attachFileBtn": "Anexar",
+  "assistant.removeAttachmentAria": "Remover anexo {filename}",
+  "assistant.composerPasteHint":
+    "Dica: Pressione Cmd/Ctrl+V para colar prints (até 5 MB) ou use o clipe para anexar imagens, PDF, DOCX, MD ou TXT (máx. 3 arquivos).",
+  "assistant.attachmentLimitError":
+    "Você pode anexar até 3 arquivos por mensagem.",
+  "assistant.attachmentImageTooLarge": "As imagens devem ter no máximo 5 MB.",
+  "assistant.attachmentDocTooLarge": "Os documentos devem ter no máximo 10 MB.",
+  "assistant.attachmentUnsupported":
+    "Tipo de anexo não suportado. Use PNG, JPEG, WebP, PDF, DOCX, MD ou TXT.",
+  "assistant.attachmentOnlyFallback": "Analise o(s) arquivo(s) anexado(s).",
+  "assistant.tailorCardTitle": "Iniciar Adaptação de Currículo Direto",
+  "assistant.tailorCardDesc":
+    "Cole a descrição completa da vaga (mínimo de 40 caracteres) para adicionar ao pipeline e iniciar um currículo adaptado imediatamente.",
+  "assistant.tailorJobTitlePlaceholder": "Cargo (opcional)",
+  "assistant.tailorCompanyPlaceholder": "Empresa (opcional)",
+  "assistant.tailorJobTextPlaceholder": "Cole a descrição completa da vaga aqui...",
+  "assistant.tailorLaunchBtn": "Iniciar Adaptação de CV",
+  "assistant.tailorLaunchingBtn": "Iniciando adaptação...",
+  "assistant.tailorLaunchedTitle": "Adaptação de CV Iniciada",
+  "assistant.tailorLaunchedLink": "Acompanhar progresso em Vagas",
+  "assistant.tailorMinChars":
+    "Cole pelo menos 40 caracteres da descrição da vaga.",
+  "assistant.coachPlatformLabel": "Plataforma Alvo",
+  "assistant.platform.linkedin": "LinkedIn",
+  "assistant.platform.gupy": "Gupy",
+  "assistant.platform.workday": "Workday",
+  "assistant.platform.indeed": "Indeed",
+  "assistant.platform.portfolio": "Portfólio",
+  "assistant.platform.custom": "Personalizado",
+  "assistant.coachSourceTitle": "Fonte do Seu Perfil (Opcional)",
+  "assistant.coachUploadBtn": "Enviar PDF / DOCX / TXT",
+  "assistant.coachUploading": "Lendo arquivo...",
+  "assistant.coachPasteToggle": "Colar Texto do Perfil",
+  "assistant.coachPastePlaceholder":
+    "Cole aqui seu título atual, seção Sobre ou texto do perfil...",
+  "assistant.coachSavePasteBtn": "Anexar Texto Colado",
+  "assistant.coachSourceAttachedFile": "Arquivo anexado: {filename}",
+  "assistant.coachSourceAttachedText":
+    "Texto do perfil anexado ({chars} caracteres)",
+  "assistant.coachSourceNone":
+    "Nenhum recorte de perfil anexado ainda. O coach continuará usando seu Currículo Base e sua Memória RAG.",
+  "assistant.coachEmptyTitle": "Revise e fortaleça seu perfil",
+  "assistant.coachEmptyBody":
+    "Conte ao coach em qual(is) plataforma(s) deseja melhorar (LinkedIn, Gupy, Workday, Indeed, portfólio ou qualquer site), cole um print ou envie o PDF do perfil para receber melhorias fundamentadas.",
+  "assistant.coachPromptPlaceholder":
+    "Peça sugestões para seu perfil em qualquer plataforma ou cole um print (Cmd/Ctrl+V)...",
+  "assistant.livingBannerTitle": "Sugestões Contínuas de Perfil ({count})",
+  "assistant.livingBannerSubtitle":
+    "Geradas a partir das suas vagas recentes e respostas HITL.",
+  "assistant.livingUsePrompt": "Aplicar no Coach",
+  "assistant.livingDismiss": "Dispensar",
+  "assistant.livingEvidence": "{count} sinais",
+  "assistant.masterProfileTitle": "Meu Perfil Consolidado",
+  "assistant.masterProfileSubtitle":
+    "Seus dados unificados de perfil (Título Profissional, Resumo, Experiências com datas de início e fim, Formação Acadêmica, Cursos e Certificações, Competências e Idiomas), mantidos atualizados a partir do seu Currículo Base, memória RAG e ajustes no Coach, prontos para copiar no LinkedIn, Gupy, Workday, Indeed ou qualquer portal.",
+  "assistant.masterProfileSyncBtn": "Sincronizar com IA do CV + RAG",
+  "assistant.masterProfileSyncing": "Extraindo com IA...",
+  "assistant.masterProfileSyncedToast":
+    "Meu Perfil Consolidado sincronizado com seu Currículo Base e Memória RAG.",
+  "assistant.masterProfileSyncError":
+    "Não foi possível sincronizar Meu Perfil Consolidado agora. Tente novamente.",
+  "assistant.masterProfileLoadError":
+    "Não foi possível carregar Meu Perfil Consolidado.",
+  "assistant.masterProfileEmpty":
+    "Seu Perfil Consolidado ainda não foi sincronizado. Clique em Sincronizar com IA do CV + RAG para montar Título Profissional, Resumo, Experiências, Formação Acadêmica, Cursos e Certificações, Competências e Idiomas prontos para copiar no LinkedIn, Gupy, Workday, Indeed ou qualquer portal.",
+  "assistant.masterProfileLastSynced": "Sincronizado em: {ts}",
+  "assistant.masterProfileHeadline": "Título Profissional",
+  "assistant.masterProfileSummary": "Resumo",
+  "assistant.masterProfileExperiences": "Experiências",
+  "assistant.masterProfileEducation": "Formação Acadêmica",
+  "assistant.masterProfileCourses": "Cursos e Certificações",
+  "assistant.masterProfileSkills": "Competências e Idiomas",
+  "assistant.masterProfileLanguagesLabel": "Idiomas",
+  "assistant.masterProfilePresent": "Atual",
+  "assistant.masterProfileNoItems": "Nenhum item registrado ainda.",
+  "assistant.roleUser": "Você",
+  "assistant.roleAssistant": "Assistente CareerGraph",
+  "assistant.defaultRecruiterTitle": "Recrutadores e Vagas",
+  "assistant.defaultCoachTitle": "Coach de Perfil ({platform})",
+  "assistant.defaultCoachThreadTitle": "Sessão do Coach de Perfil",
+  "assistant.mobileThreadsBtn": "Conversas",
+
+  // Sugestões Contínuas do Coach no Sino de Notificações
+  "notifications.coachSectionTitle": "Sugestões Contínuas de Perfil",
+  "notifications.coachOpenInCoach": "Abrir no Coach de Perfil",
+  "notifications.coachDismiss": "Dispensar",
+  "notifications.coachEvidence": "{count} sinais",
+  "notifications.coachBadgeJobTrend": "Tendência de Vagas",
+  "notifications.coachBadgeHitl": "Nova Memória",
+
+  // Gaveta de Perfil: Backup para Migração de Computador e Zona de Perigo
+  "drawer.backupTitle": "Backup e Migração de Computador",
+  "drawer.backupDesc":
+    "Exporte todos os dados do CareerGraph (Currículo Base, memória RAG, vagas, currículos adaptados, mensagens, conversas, sugestões e chaves de API LLM criptografadas opcionalmente com senha) para migrar de computador, ou importe um backup na nova máquina.",
+  "drawer.backupOpenBtn": "Exportar / Importar Backup do Workspace",
+  "drawer.dangerTitle": "Zona de Perigo",
+  "drawer.dangerDesc":
+    "Limpe categorias específicas de dados ou execute um reset completo para retornar o CareerGraph ao estado inicial.",
+  "drawer.dangerResetBtn": "Reset Seletivo / Completo",
+
+  // Modal de Backup do Workspace
+  "backup.modalTitle": "Backup e Restauração do Workspace",
+  "backup.modalSubtitle":
+    "Leve seu workspace do CareerGraph para outro computador ou restaure um backup anterior.",
+  "backup.securityNotice":
+    "Aviso de segurança: chaves de API e roteamento de modelos só são incluídos quando você ativa a criptografia e define uma Senha do Backup (AES-256-GCM + Argon2id). As chaves nunca ficam em texto puro.",
+  "backup.tabExport": "Exportar Backup",
+  "backup.tabImport": "Importar Backup",
+  "backup.exportDesc":
+    "Baixa um único arquivo JSON com seu Currículo Base, Memória RAG, vagas, currículos adaptados, textos de abordagem, conversas do assistente, sugestões de perfil e chaves de API LLM criptografadas opcionalmente.",
+  "backup.includeLlmKeysLabel":
+    "Incluir chaves de API LLM e roteamento de modelos (criptografados com senha)",
+  "backup.includeLlmKeysHint":
+    "Criptografado dentro do arquivo JSON com AES-256-GCM + Argon2id usando a Senha do Backup abaixo. Nunca salvo em texto puro.",
+  "backup.passphraseLabel": "Senha do Backup (mín. 6 caracteres)",
+  "backup.showPassword": "Mostrar senha",
+  "backup.hidePassword": "Ocultar senha",
+  "backup.passphrasePlaceholder":
+    "Digite uma senha forte para criptografar as chaves de API...",
+  "backup.passphraseTooShort":
+    "Informe uma senha de backup com pelo menos 6 caracteres.",
+  "backup.exportVaultLocked":
+    "Seu cofre local está bloqueado. Desbloqueie em LLM e Cofre antes de exportar chaves de API criptografadas.",
+  "backup.exportBtn": "Baixar Backup do Workspace (.json)",
+  "backup.exporting": "Preparando backup...",
+  "backup.exportSuccess": "Backup do workspace baixado.",
+  "backup.exportError":
+    "Não foi possível exportar o backup do workspace. Tente novamente.",
+  "backup.importDesc":
+    "Selecione um arquivo de backup do CareerGraph (.json, máx. 25 MB). Os fatos RAG serão reindexados localmente de forma automática.",
+  "backup.importModeLabel": "Modo de Importação",
+  "backup.importModeMerge": "Mesclar com os dados atuais",
+  "backup.importModeReplace": "Substituir workspace atual",
+  "backup.importFileLabel": "Arquivo de Backup (.json)",
+  "backup.importSelectFile": "Escolher arquivo .json de backup",
+  "backup.importEncryptedBadge":
+    "Chaves de API LLM e roteamento criptografados detectados neste backup",
+  "backup.importPassphraseLabel":
+    "Senha do Backup (obrigatória para descriptografar as chaves)",
+  "backup.importPassphrasePlaceholder":
+    "Digite a senha usada na exportação deste backup...",
+  "backup.importPassphraseRequired":
+    "Este backup inclui chaves de API criptografadas. Informe a senha do backup para restaurar.",
+  "backup.importInvalidPassphrase":
+    "Senha do backup incorreta.\nNão foi possível descriptografar as chaves de API e o roteamento.",
+  "backup.importBtn": "Importar Backup do Workspace",
+  "backup.importing": "Importando e reindexando...",
+  "backup.importSuccess":
+    "Workspace restaurado. Importadas {jobs} vaga(s), {facts} fato(s) de memória e {chats} conversa(s).",
+  "backup.importSuccessReloading":
+    "Workspace restaurado ({jobs} vaga(s), {facts} fato(s), {chats} conversa(s)). Atualizando página...",
+  "backup.importInvalidFile":
+    "Escolha um arquivo JSON de backup válido do CareerGraph.",
+  "backup.importTooLarge": "O arquivo de backup ultrapassa o limite de 25 MB.",
+  "backup.importError":
+    "Não foi possível importar o backup. Verifique o formato do arquivo e tente novamente.",
+
+  // Modal de Reset Seletivo e Completo
+  "reset.modalTitle": "Reset Seletivo e Completo",
+  "reset.modalSubtitle":
+    "Escolha exatamente o que apagar desta máquina. Os itens marcados serão excluídos permanentemente.",
+  "reset.backupShortcut":
+    "Precisa salvar seus dados antes? Exporte um backup do workspace",
+  "reset.loadingPreview": "Carregando contagens atuais do workspace...",
+  "reset.previewError": "Não foi possível carregar as contagens atuais.",
+  "reset.selectAllLabel": "Selecionar Tudo (Reset Completo)",
+  "reset.selectAllHint":
+    "Apaga todos os dados do banco local, chaves do cofre e preferências do navegador.",
+  "reset.cat.base_cv.title": "Currículo Base e Progresso do Setup",
+  "reset.cat.base_cv.desc":
+    "Remove o Currículo Base enviado e reinicia o progresso do onboarding.",
+  "reset.cat.base_cv.countPresent": "1 Currículo Base salvo",
+  "reset.cat.base_cv.countEmpty": "Nenhum Currículo Base salvo",
+  "reset.cat.rag_memory.title": "Memória de Carreira (RAG e Embeddings)",
+  "reset.cat.rag_memory.desc":
+    "Exclui todos os fatos verificados de carreira e embeddings locais do pgvector.",
+  "reset.cat.rag_memory.count": "{count} fato(s)",
+  "reset.cat.jobs_and_runs.title": "Vagas, Lotes, CVs Adaptados e Mensagens",
+  "reset.cat.jobs_and_runs.desc":
+    "Cancela lotes ativos e exclui vagas, currículos adaptados, rascunhos de abordagem e arquivos exportados.",
+  "reset.cat.jobs_and_runs.count":
+    "{jobs} vaga(s) · {runs} CV(s) adaptado(s) · {batches} lote(s)",
+  "reset.cat.chat_and_coach.title":
+    "Histórico do Chat de Carreira e Coach de Perfil",
+  "reset.cat.chat_and_coach.desc":
+    "Exclui todas as conversas do assistente, mensagens e sugestões contínuas de perfil.",
+  "reset.cat.chat_and_coach.count":
+    "{sessions} conversa(s) · {messages} mensagem(ns) · {suggestions} sugestão(ões)",
+  "reset.cat.telemetry.title": "Logs de Telemetria de IA",
+  "reset.cat.telemetry.desc":
+    "Limpa os registros locais de tokens, latência e roteamento de provedores.",
+  "reset.cat.telemetry.count": "{events} evento(s)",
+  "reset.cat.llm_and_vault.title":
+    "Chaves de API LLM, Senha do Cofre e Roteamento",
+  "reset.cat.llm_and_vault.desc":
+    "Apaga chaves criptografadas, rotas de modelos, senha do cofre e rotaciona o master.key.",
+  "reset.cat.llm_and_vault.count": "{keys} chave(s) · {routes} rota(s)",
+  "reset.cat.browser_preferences.title":
+    "Preferências de Interface e Notificações Locais",
+  "reset.cat.browser_preferences.desc":
+    "Reinicia tema, idioma, regras padrão de adaptação e notificações salvas no navegador.",
+  "reset.cat.browser_preferences.count": "Armazenamento local do navegador",
+  "reset.warningSummary":
+    "Esta ação exclui permanentemente as {count} categoria(s) selecionada(s) e não pode ser desfeita.",
+  "reset.confirmLabel": "Digite RESET para confirmar",
+  "reset.confirmPlaceholder": "RESET",
+  "reset.submitBtn": "Resetar Selecionados Permanentemente ({count})",
+  "reset.submittingBtn": "Resetando workspace...",
+  "reset.errorSelectOne": "Selecione pelo menos uma categoria para resetar.",
+  "reset.errorSubmit":
+    "Falha ao executar o reset. Verifique os logs do backend e tente novamente.",
+  "reset.successMessage": "Os dados selecionados do workspace foram limpos.",
+
+  // Modal Visualizador do Currículo Base
+  "baseCvViewer.openBtn": "Visualizar CV",
+  "baseCvViewer.modalTitle": "Currículo Base Ativo",
+  "baseCvViewer.modalAria": "Visualizador do Currículo Base Ativo",
+  "baseCvViewer.copyTextBtn": "Copiar Texto",
+  "baseCvViewer.copiedToast": "Texto do Currículo Base copiado.",
+  "baseCvViewer.copyErrorToast":
+    "Não foi possível copiar o texto do Currículo Base.",
+  "baseCvViewer.loadError":
+    "Não foi possível carregar o texto do Currículo Base ativo.",
+  "baseCvViewer.notFound": "Nenhum Currículo Base ativo foi salvo ainda.",
+  "baseCvViewer.emptyText":
+    "Nenhum texto extraído está disponível para este Currículo Base.",
+  "baseCvViewer.extractedTextLabel": "Texto Extraído do Currículo",
+  "baseCvViewer.filenameLabel": "Arquivo",
+  "baseCvViewer.languageLabel": "Idioma",
+  "baseCvViewer.sizeLabel": "Tamanho",
+  "baseCvViewer.uploadedLabel": "Enviado em",
 };

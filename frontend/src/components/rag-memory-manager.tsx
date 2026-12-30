@@ -14,6 +14,7 @@ import {
   Archive,
   Database,
   Download,
+  Eye,
   FileText,
   Languages,
   Pencil,
@@ -26,6 +27,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { BaseCvViewerModal } from "@/components/base-cv-viewer-modal";
 import { formatFileSize, formatLocalTimestamp } from "@/lib/format";
 import { type TranslationKey, useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -215,6 +217,9 @@ export function RagMemoryManager() {
   // Delete Confirmation state
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // Active Base CV Viewer Modal state
+  const [cvViewerOpen, setCvViewerOpen] = useState(false);
 
   // Backup & Restore Modal state
   const [backupModalOpen, setBackupModalOpen] = useState(false);
@@ -967,15 +972,32 @@ export function RagMemoryManager() {
           </div>
         )}
 
-        <span
-          className="shrink-0 rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums"
-          style={{
-            backgroundColor: "var(--status-success-soft)",
-            color: "var(--status-success)",
-          }}
-        >
-          {t("memory.storedFactsCount", { count: totalFacts })}
-        </span>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {activeProfile && (
+            <button
+              type="button"
+              onClick={() => setCvViewerOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            >
+              <Eye
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>{t("baseCvViewer.openBtn")}</span>
+            </button>
+          )}
+
+          <span
+            className="shrink-0 rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums"
+            style={{
+              backgroundColor: "var(--status-success-soft)",
+              color: "var(--status-success)",
+            }}
+          >
+            {t("memory.storedFactsCount", { count: totalFacts })}
+          </span>
+        </div>
       </section>
 
       {/* Search & Filter Toolbar (CLS = 0) */}
@@ -1899,6 +1921,10 @@ export function RagMemoryManager() {
           </div>
         </div>
       )}
+      <BaseCvViewerModal
+        open={cvViewerOpen}
+        onClose={() => setCvViewerOpen(false)}
+      />
     </main>
   );
 }

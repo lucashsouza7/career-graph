@@ -2,14 +2,18 @@
 
 import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   ArrowUpCircle,
+  HardDriveDownload,
   Moon,
   RefreshCw,
   SlidersHorizontal,
   Sun,
   X,
 } from "lucide-react";
+import { HardResetModal } from "@/components/hard-reset-modal";
 import { UpdateConfirmModal } from "@/components/update-confirm-modal";
+import { WorkspaceBackupModal } from "@/components/workspace-backup-modal";
 import { formatLocalTimestamp } from "@/lib/format";
 import { type Locale, useI18n } from "@/lib/i18n";
 import {
@@ -75,20 +79,26 @@ export function ProfileSetupDrawer({
   } = usePreferences();
 
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const [backupModalOpen, setBackupModalOpen] = useState(false);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+
+  const anyChildModalOpen = updateModalOpen || backupModalOpen || resetModalOpen;
 
   useEffect(() => {
     if (!open) {
       setUpdateModalOpen(false);
+      setBackupModalOpen(false);
+      setResetModalOpen(false);
       return;
     }
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !updateModalOpen) {
+      if (event.key === "Escape" && !anyChildModalOpen) {
         onClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, updateModalOpen, onClose]);
+  }, [open, anyChildModalOpen, onClose]);
 
   if (!open) {
     return null;
@@ -412,6 +422,68 @@ export function ProfileSetupDrawer({
               </p>
             </div>
           </section>
+
+          <hr className="border-[var(--border-subtle)]" />
+
+          {/* 3. Backup & Computer Migration */}
+          <section aria-label={t("drawer.backupTitle")} className="space-y-2.5">
+            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              <HardDriveDownload
+                className="h-3.5 w-3.5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              {t("drawer.backupTitle")}
+            </h3>
+            <div className="space-y-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+              <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                {t("drawer.backupDesc")}
+              </p>
+              <button
+                type="button"
+                onClick={() => setBackupModalOpen(true)}
+                className="inline-flex min-h-[36px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-surface-subtle)]"
+              >
+                <HardDriveDownload
+                  className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>{t("drawer.backupOpenBtn")}</span>
+              </button>
+            </div>
+          </section>
+
+          <hr className="border-[var(--border-subtle)]" />
+
+          {/* 4. Danger Zone */}
+          <section aria-label={t("drawer.dangerTitle")} className="space-y-2.5">
+            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--status-danger)]">
+              <AlertTriangle
+                className="h-3.5 w-3.5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              {t("drawer.dangerTitle")}
+            </h3>
+            <div className="space-y-3 rounded-[var(--radius-md)] border border-[var(--status-danger)]/35 bg-[var(--status-danger-soft)]/30 p-3.5">
+              <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                {t("drawer.dangerDesc")}
+              </p>
+              <button
+                type="button"
+                onClick={() => setResetModalOpen(true)}
+                className="inline-flex min-h-[36px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger)]/50 bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--status-danger)] transition-colors duration-150 hover:bg-[var(--status-danger)] hover:text-white"
+              >
+                <AlertTriangle
+                  className="h-3.5 w-3.5 shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>{t("drawer.dangerResetBtn")}</span>
+              </button>
+            </div>
+          </section>
         </div>
       </aside>
 
@@ -419,6 +491,20 @@ export function ProfileSetupDrawer({
         open={updateModalOpen}
         onClose={() => setUpdateModalOpen(false)}
         updateCommand={versionInfo?.update_command}
+      />
+
+      <WorkspaceBackupModal
+        open={backupModalOpen}
+        onClose={() => setBackupModalOpen(false)}
+      />
+
+      <HardResetModal
+        open={resetModalOpen}
+        onClose={() => setResetModalOpen(false)}
+        onOpenBackup={() => {
+          setResetModalOpen(false);
+          setBackupModalOpen(true);
+        }}
       />
     </div>
   );

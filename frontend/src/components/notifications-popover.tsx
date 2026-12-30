@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowUpCircle,
   Bell,
@@ -11,6 +11,7 @@ import {
   Mail,
   MailOpen,
   RefreshCw,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { UpdateConfirmModal } from "@/components/update-confirm-modal";
@@ -61,6 +62,21 @@ function sortNotifications(list: NotificationItem[]): NotificationItem[] {
     const timeB = Date.parse(b.createdAt) || 0;
     return timeB - timeA;
   });
+}
+
+interface ProfileSuggestionItem {
+  id: string;
+  platform: string;
+  title_en: string;
+  title_pt: string;
+  body_en: string;
+  body_pt: string;
+  source_kind: "job_trend" | "hitl_fact" | string;
+  evidence_count: number;
+  suggested_prompt_en: string;
+  suggested_prompt_pt: string;
+  status: "unread" | "read" | "dismissed" | "applied" | string;
+  created_at: string;
 }
 
 interface NotificationItem {
@@ -122,7 +138,7 @@ export function NotificationsPopover({
   versionLoading,
   onCheckVersionNow,
 }: NotificationsPopoverProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const selectAllRef = useRef<HTMLInputElement | null>(null);
   const itemsRef = useRef<NotificationItem[]>([]);
@@ -132,12 +148,47 @@ export function NotificationsPopover({
 
   const [items, setItems] = useState<NotificationItem[]>([]);
   itemsRef.current = items;
+  const [coachSuggestions, setCoachSuggestions] = useState<
+    ProfileSuggestionItem[]
+  >([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const [installedExtVersion, setInstalledExtVersion] = useState<string | null>(
     null,
   );
+
+  const loadCoachSuggestions = useCallback(async (refresh = false) => {
+    try {
+      const response = await fetch(
+        `/api/backend/api/v1/coach/suggestions?refresh=${refresh ? "true" : "false"}`,
+        { method: "GET", cache: "no-store" },
+      );
+      if (!response.ok) {
+        return;
+      }
+      const data = (await response.json()) as {
+        suggestions?: ProfileSuggestionItem[];
+      };
+      if (Array.isArray(data.suggestions)) {
+        setCoachSuggestions(
+          data.suggestions.filter((item) => item.status !== "dismissed"),
+        );
+      }
+    } catch {
+      // Ignore offline/unavailable coach suggestion fetches cleanly.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCoachSuggestions(false);
+  }, [loadCoachSuggestions]);
+
+  useEffect(() => {
+    if (open) {
+      void loadCoachSuggestions(false);
+    }
+  }, [open, loadCoachSuggestions]);
 
   // Hydrate persisted notifications (filter out any legacy demo/test items)
   useEffect(() => {
@@ -417,10 +468,39 @@ export function NotificationsPopover({
   }, [open, updateModalOpen, onClose]);
 
   const sortedItems = sortNotifications(items);
-  const unreadCount = sortedItems.filter((item) => !item.read).length;
+  const activeCoachSuggestions = coachSuggestions.filter(
+    (s) => s.status !== "dismissed",
+  );
+  const coachUnreadCount = activeCoachSuggestions.filter(
+    (s) => s.status === "unread",
+  ).length;
+  const unreadCount =
+    sortedItems.filter((item) => !item.read).length + coachUnreadCount;
   const selectedCount = selectedIds.length;
   const allSelected = sortedItems.length > 0 && selectedCount === sortedItems.length;
   const someSelected = selectedCount > 0 && selectedCount < sortedItems.length;
+
+  const handleUpdateCoachSuggestion = async (
+    suggestionId: string,
+    status: "read" | "unread" | "dismissed",
+  ) => {
+    setCoachSuggestions((prev) =>
+      status === "dismissed"
+        ? prev.filter((item) => item.id !== suggestionId)
+        : prev.map((item) =>
+            item.id === suggestionId ? { ...item, status } : item,
+          ),
+    );
+    try {
+      await fetch(`/api/backend/api/v1/coach/suggestions/${suggestionId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+    } catch {
+      // Optimistic update already applied.
+    }
+  };
 
   const selectedItems = sortedItems.filter((item) => selectedIds.includes(item.id));
   const selectedHasUnread = selectedItems.some((item) => !item.read);
@@ -563,7 +643,10 @@ export function NotificationsPopover({
             <button
               type="button"
               disabled={versionLoading}
-              onClick={() => void onCheckVersionNow()}
+              onClick={() => {
+                void onCheckVersionNow();
+                void loadCoachSuggestions(true);
+              }}
               aria-label={t("version.checkNow")}
               title={t("version.checkNow")}
               className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50"
@@ -664,8 +747,127 @@ export function NotificationsPopover({
           )}
 
           {/* Notification List */}
-          <div className="max-h-[400px] space-y-2 overflow-y-auto p-3">
-            {items.length === 0 ? (
+          <div className="max-h-[420px] space-y-2.5 overflow-y-auto p-3">
+            {activeCoachSuggestions.map((suggestion) => {
+              const isPt = locale === "pt-BR";
+              const title = isPt
+                ? suggestion.title_pt || suggestion.title_en
+                : suggestion.title_en || suggestion.title_pt;
+              const body = isPt
+                ? suggestion.body_pt || suggestion.body_en
+                : suggestion.body_en || suggestion.body_pt;
+              const prompt = isPt
+                ? suggestion.suggested_prompt_pt ||
+                  suggestion.suggested_prompt_en
+                : suggestion.suggested_prompt_en ||
+                  suggestion.suggested_prompt_pt;
+              const isUnread = suggestion.status === "unread";
+              const coachHref = `/chat?tab=coach&new=1&prompt=${encodeURIComponent(prompt || title)}`;
+
+              return (
+                <article
+                  key={suggestion.id}
+                  className={`flex items-start gap-2.5 rounded-[var(--radius-sm)] border p-3 transition-colors duration-150 ${
+                    isUnread
+                      ? "border-[var(--accent-primary)]/40 border-l-[3px] border-l-[var(--accent-primary)] bg-[var(--accent-soft)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] opacity-85"
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      {isUnread && (
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 shrink-0 rounded-full bg-[var(--status-danger)]"
+                        />
+                      )}
+                      <h3
+                        className={`truncate text-xs ${
+                          isUnread
+                            ? "font-semibold text-[var(--text-primary)]"
+                            : "font-medium text-[var(--text-muted)]"
+                        }`}
+                      >
+                        {title}
+                      </h3>
+                    </div>
+
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                      {body}
+                    </p>
+
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
+                        {formatLocalTimestamp(suggestion.created_at) ?? "--"}
+                      </span>
+                      <Link
+                        href={coachHref}
+                        onClick={() => {
+                          if (isUnread) {
+                            void handleUpdateCoachSuggestion(
+                              suggestion.id,
+                              "read",
+                            );
+                          }
+                          onClose();
+                        }}
+                        className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)]"
+                      >
+                        <Sparkles className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                        {t("notifications.coachOpenInCoach")}
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Right: Same 2 Dynamic Action Icons (Read/Unread + Trash) */}
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleUpdateCoachSuggestion(
+                          suggestion.id,
+                          isUnread ? "read" : "unread",
+                        )
+                      }
+                      aria-label={
+                        isUnread
+                          ? t("notifications.markRead")
+                          : t("notifications.markUnread")
+                      }
+                      title={
+                        isUnread
+                          ? t("notifications.markRead")
+                          : t("notifications.markUnread")
+                      }
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                    >
+                      {isUnread ? (
+                        <MailOpen className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <Mail className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleUpdateCoachSuggestion(
+                          suggestion.id,
+                          "dismissed",
+                        )
+                      }
+                      aria-label={t("notifications.deleteOne")}
+                      title={t("notifications.deleteOne")}
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--status-danger-soft)] hover:text-[var(--status-danger)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+
+            {items.length === 0 && activeCoachSuggestions.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
                 <BellOff
                   className="h-6 w-6 text-[var(--text-muted)]"

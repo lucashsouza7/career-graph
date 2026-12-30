@@ -24,6 +24,7 @@ import {
   Database,
   Download,
   ExternalLink,
+  Eye,
   FileText,
   Info,
   KeyRound,
@@ -40,6 +41,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { BaseCvViewerModal } from "@/components/base-cv-viewer-modal";
 import { ExtensionInstallGuide } from "@/components/extension-install-guide";
 import { formatFileSize, formatLocalTimestamp } from "@/lib/format";
 import { type TranslationKey, useI18n } from "@/lib/i18n";
@@ -1321,6 +1323,7 @@ export function SetupWizard() {
     null,
   );
   const [ollamaInstallModalOpen, setOllamaInstallModalOpen] = useState(false);
+  const [cvViewerOpen, setCvViewerOpen] = useState(false);
 
   // Provider priority flow state
   const [providerOrder, setProviderOrder] = useState<ProviderId[]>([]);
@@ -4306,15 +4309,29 @@ export function SetupWizard() {
                         {t("onboarding.activeBaseCv")}
                       </h3>
                     </div>
-                    <span
-                      className="rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums"
-                      style={{
-                        backgroundColor: "var(--status-success-soft)",
-                        color: "var(--status-success)",
-                      }}
-                    >
-                      {t("setup.checkFactsCount", { count: activeFactsCount })}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setCvViewerOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                      >
+                        <Eye
+                          className="h-3.5 w-3.5 shrink-0"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <span>{t("baseCvViewer.openBtn")}</span>
+                      </button>
+                      <span
+                        className="rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums"
+                        style={{
+                          backgroundColor: "var(--status-success-soft)",
+                          color: "var(--status-success)",
+                        }}
+                      >
+                        {t("setup.checkFactsCount", { count: activeFactsCount })}
+                      </span>
+                    </div>
                   </div>
 
                   <dl className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
@@ -5292,6 +5309,11 @@ export function SetupWizard() {
         }}
         onDeleteFailed={() => void handleDeleteFailedFromModal()}
         onClose={() => setValidationModal(null)}
+      />
+
+      <BaseCvViewerModal
+        open={cvViewerOpen}
+        onClose={() => setCvViewerOpen(false)}
       />
     </main>
   );

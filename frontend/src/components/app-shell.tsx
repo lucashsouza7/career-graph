@@ -8,6 +8,7 @@ import {
   Briefcase,
   Database,
   Menu,
+  MessageSquare,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -48,6 +49,12 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
   },
   { href: "/jobs", labelKey: "nav.jobs", icon: Briefcase, group: "workspace" },
   {
+    href: "/chat",
+    labelKey: "nav.assistant",
+    icon: MessageSquare,
+    group: "workspace",
+  },
+  {
     href: "/memory",
     labelKey: "nav.memory",
     icon: Database,
@@ -87,6 +94,7 @@ const V5_MIGRATED_ROUTES = new Set<string>([
   "/settings",
   "/memory",
   "/jobs",
+  "/chat",
 ]);
 
 function getPageTitleKey(pathname: string): TranslationKey {
