@@ -4,14 +4,14 @@
 
 O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos para cada vaga e valida cada arquivo exportado em um parser de PDF real.
 
-> **Versão Atual:** Aplicação `v0.11.0` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
+> **Versão Atual:** Aplicação `v0.11.1` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
 
 ## Versões Recentes
 | Versão | Data | Resumo |
 | :--- | :--- | :--- |
+| `v0.11.1` | 2026-12-29 | Substituímos `next/font/google` por stacks de fonte CSS offline-safe para que `docker compose up --build` funcione com confiabilidade sem depender de rede externa de fontes. |
 | `v0.11.0` | 2026-12-29 | Telemetria Nativa de IA no PostgreSQL (paginação e limpeza automática em 7 dias) no lugar do Arize Phoenix, Staging isolado, exclusão em lote em todas as 6 fases de `/jobs`, rótulos amigáveis de saúde, Bulk Paste único para chaves, botão único `Salvar Roteamento`, correção para modelos Ollama *thinking* e releases bilíngues. |
 | `v0.10.0` | 2026-12-29 | Redesign `v5 Split Workbench`, central unificada `/jobs`, tradução bilíngue em `/memory`, verificador de versões no GitHub, motor Humanizer e atualização de dependências Python. |
-| `v0.9.0` | 2026-12-17 | Rastreador de Candidaturas (`/tracker`), interface Web bilíngue `EN` / `PT-BR` com verificação de paridade e avaliações automatizadas de LLM em dois níveis. |
 
 Veja o histórico completo em [CHANGELOG.pt-BR.md](./CHANGELOG.pt-BR.md).
 

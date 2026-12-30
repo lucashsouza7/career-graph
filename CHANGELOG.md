@@ -5,6 +5,12 @@
 All notable changes to CareerGraph are documented here in reverse chronological order.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [v0.11.1] - 2026-12-29
+
+### Fixed
+- Replaced build-time `next/font/google` fetches in `frontend/src/app/layout.tsx` with offline-safe CSS custom property font stacks (`--font-display`, `--font-sans`, `--font-mono`) in `frontend/src/app/globals.css` so `docker compose up --build` never fails on external Google Fonts network glitches or loader errors.
+- Added an automated regression guard in `frontend/scripts/check-i18n.mjs` blocking `next/font/google` imports in CI.
+
 ## [v0.11.0] - 2026-12-29
 
 ### Added

@@ -5,6 +5,12 @@
 Todas as mudanças relevantes do CareerGraph ficam registradas aqui em ordem cronológica reversa.
 Este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [v0.11.1] - 2026-12-29
+
+### Corrigido
+- Substituímos os downloads em tempo de build do `next/font/google` em `frontend/src/app/layout.tsx` por stacks de fonte CSS locais e offline-safe (`--font-display`, `--font-sans`, `--font-mono`) em `frontend/src/app/globals.css`, garantindo que `docker compose up --build` nunca falhe por oscilações do Google Fonts.
+- Adicionada verificação automática de regressão em `frontend/scripts/check-i18n.mjs` impedindo novas importações de `next/font/google` no CI.
+
 ## [v0.11.0] - 2026-12-29
 
 ### Adicionado
