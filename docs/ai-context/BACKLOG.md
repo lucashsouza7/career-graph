@@ -5,11 +5,13 @@
 
 ## Approved Pre-1.0.0 Roadmap (Sprint Packages)
 
-### Sprint 12: ATS Platform Subagent Specialists & Multi-Agent Engine Upgrade
+### Sprint 12: ATS Platform Subagent Specialists, Multi-Agent Upgrade & Frictionless Updates
 | ID | Title & User Value (Humanized) | Depends On | Status |
 | :--- | :--- | :--- | :--- |
 | CG-013a | **ATS Orchestrator + Platform-Specific Writer & Auditor Subagents:** Replace the single generic ATS prompt with an ATS Orchestrator that dynamically routes each job to dedicated platform specialists (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn, and generic fallback) for both CV writing and ATS auditing, backed by per-platform automated evals to raise real ATS pass rates without multiplying LLM latency. | CG-011a, CG-012b | READY |
 | CG-013b | **Full Multi-Agent Architecture Audit & Token Efficiency Review:** Audit Agents 0 to 4 prompts, structured output resilience, RAG retrieval precision, and grounding checks across the backend to identify where focused routing improves quality versus where extra agents only add latency or token cost. | CG-013a | READY |
+| CG-013c | **Gatekeeper-Free Update Modal (OS-Aware Copy Command & Versioned Script Name):** Redesign the in-app Update CareerGraph modal to promote a one-click OS-aware copyable command (`./scripts/update.sh` on macOS/Linux, `.\scripts\update.ps1` on Windows) as the primary action so users never hit macOS Gatekeeper or Windows SmartScreen malware warnings on browser-downloaded scripts, and include the target version in any optional downloaded script filename (`update-careergraph-vX.Y.Z`). | CG-012c | READY |
+| CG-013d | **Automated Multi-Arch GHCR Docker Images (`ghcr.io`) for Instant Updates:** Extend `.github/workflows/release.yml` to build and publish free multi-architecture Docker images (`linux/amd64` and `linux/arm64`) to GitHub Container Registry on every tagged release, and update `docker-compose.yml` and `scripts/update.{sh,ps1}` so end users update in ~15 seconds via `docker compose pull && docker compose up -d` without compiling Python or Next.js locally. | CG-013c | READY |
 
 ### Sprint 13: RAG Career Chat & Continuous LinkedIn/Gupy Profile Coach
 | ID | Title & User Value (Humanized) | Depends On | Status |
