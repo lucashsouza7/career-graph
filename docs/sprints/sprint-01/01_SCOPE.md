@@ -24,7 +24,7 @@
 - Onboarding Wizard, Base CV upload, local embeddings, and Agent 0 (`CG-003`).
 - Job URL scraping / ATS detection (`CG-004`).
 - LangGraph agents 1–4 and CV export (`CG-005`).
-- Full EN/PT-BR i18n switcher (`CG-009` — Sprint 01 UI copy is English only).
+- Full EN/PT-BR i18n switcher (`CG-009a` — Sprint 01 UI copy is English only).
 
 ## Plain-Language Acceptance Criteria (Used in Stage 05 HITL)
 1. Running `docker compose up --build` from a clean clone (without creating any `.env` file) starts `db`, `backend`, `frontend`, and `phoenix` with all containers reporting healthy.

@@ -25,8 +25,8 @@ Deliver an end-to-end single-job resume tailoring pipeline powered by LangGraph 
 - Multi-job linear batch queue, live SSE progress timeline, and inline HITL gap/conflict cards during tailoring (`CG-006`).
 - Full Delivery Panel with explainable "What Changed and Why" diff viewer, side-by-side "Human vs. Machine" rendered PDF preview, and 1-click Cover Letter / recruiter message generator (`CG-007`).
 - RAG Memory Manager UI, JSON backup/restore, and dedicated Key Health dashboard panel (`CG-008`).
-- Application Tracker table/Kanban and full EN/PT-BR UI switcher (`CG-009`).
-- Automated `DeepEval` / `RAGAS` eval suites (`CG-010`) and full Frontend Visual Redesign (`CG-011`).
+- Application Tracker table/Kanban and full EN/PT-BR UI switcher (`CG-009a`).
+- Automated `DeepEval` / `RAGAS` eval suites (`CG-009b`) and full Frontend Visual Redesign (`CG-010`).
 - Chrome Web Store / Firefox Add-ons publishing (local unpacked install only for now).
 - `PROP-003` (`langchain-*` v1.x major upgrade) — recommended to defer to a dedicated maintenance chore (pending PO decision).
 

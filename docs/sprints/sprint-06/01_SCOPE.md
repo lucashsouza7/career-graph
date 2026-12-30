@@ -24,8 +24,8 @@ Deliver **CG-006 (Linear Batch Queue, Live SSE Timeline & HITL Cards)** so users
 ## Explicit Out-of-Scope
 - Recruiter scorecard deep-dive, "What Changed and Why" diff viewer, "Human vs. Machine" side-by-side PDF vs. parser panel, and 1-click Cover Letter / Recruiter Message generator (`CG-007`).
 - Standalone RAG Memory Manager CRUD UI, JSON export/import backup, and Key Health dashboard (`CG-008`).
-- Application Tracker table/Kanban (`Applied`, `Interview`, `Rejected`) and full EN/PT-BR UI language toggle (`CG-009`).
-- Visual redesign and custom brand logo (`CG-011`).
+- Application Tracker table/Kanban (`Applied`, `Interview`, `Rejected`) and full EN/PT-BR UI language toggle (`CG-009a`).
+- Visual redesign and custom brand logo (`CG-010`).
 - Major Python dependency upgrades (`langchain-*` v1.x, `langgraph` v1.x/v3.x from `PROP-003` — recommended to defer to a dedicated maintenance chore PR).
 - Parallel multi-job execution (violates Product Rule #3).
 

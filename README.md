@@ -4,23 +4,22 @@
 
 CareerGraph is a local-first, open-source multi-agent application that tailors resumes to specific job postings and checks every exported file against a real PDF parser.
 
-> **Current Version:** App `v0.11.1` | Browser Extension `v0.2.3.1` | 100% Local-First & Open-Source
+> **Current Version:** App `v0.12.0` | Browser Extension `v0.2.3.1` | 100% Local-First & Open-Source
 
 ## Recent Releases
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| `v0.12.0` | 2026-12-30 | LangGraph ATS Orchestrator + 7 LangChain platform specialist pairs (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn, Generic), Agents 0 to 4 audit & SQL telemetry aggregates, Gatekeeper-free OS-aware update modal, automated multi-arch GHCR Docker images (`ghcr.io`), and Sprint-aligned `CG-XXX` backlog IDs. |
 | `v0.11.1` | 2026-12-29 | Replaced build-time `next/font/google` fetches with offline-safe CSS font stacks so `docker compose up --build` works reliably without external font network dependencies. |
 | `v0.11.0` | 2026-12-29 | Native PostgreSQL AI Telemetry (7-day auto-pruning & pagination) replacing Arize Phoenix, isolated Staging stack, Bulk Delete across all 6 `/jobs` stages, public-friendly health labels, Bulk-paste-only API keys, single `Save Routing` button, Ollama thinking-model fix, and bilingual release notes. |
-| `v0.10.0` | 2026-12-29 | `v5 Split Workbench` Web UI redesign, unified `/jobs` Hub, bilingual `/memory` translation, GitHub update checker, Runtime Humanizer, and Python dependency upgrades. |
 
 See the full version history in [CHANGELOG.md](./CHANGELOG.md).
 
-## Latest Updates (`v0.11.0`, Sprint 11)
-- Replaced Arize Phoenix and 5 OpenTelemetry/OpenInference packages with **Native PostgreSQL AI Telemetry** (`/status#telemetry` and `/analysis/[runId]`) tracking provider, model, token counts, latency, and status across 100% of LLM calls with `20/50/100` pagination and automatic 7-day pruning.
-- Added confirmed **Bulk Delete** (`POST /api/v1/jobs/bulk-delete`) inside the contextual selection bar for all 6 stages in `/jobs` (Kanban and Table views).
-- Simplified cloud API key entry to a single **Bulk Paste** textarea in `/setup` and `/settings`, consolidated Model Routing to one **`Save Routing`** button, replaced technical system health labels with friendly copy (`CareerGraph Engine`, `Local Storage`, `Career Memory Search`, `AI Activity Monitor`), and added a live progress bar on Base CV upload.
-- Fixed local Ollama thinking models (`qwen3`, `deepseek-r1`, `qwq`) by disabling hidden `<think>` loops (`reasoning=False`) and extending local timeout to `180s`.
-- Added isolated local Staging support (`docker-compose.staging.yml` + `scripts/staging.{sh,ps1}`) for contributors while keeping the public browser extension strictly Production-only (`localhost:3000`).
+## Latest Updates (`v0.12.0`, Sprint 12)
+- Added a deterministic LangGraph **ATS Orchestrator** routing every job via `StateGraph.add_conditional_edges` to 7 LangChain `ChatPromptTemplate` specialist pairs (`gupy`, `workday`, `greenhouse`, `lever`, `ashby`, `linkedin`, and `generic`) for both CV writing and ATS auditing, backed by fast deterministic checks and 24 per-platform offline evals with zero extra LLM calls.
+- Audited Agents 0 to 4 across the backend: unified Agent 0 onto the shared structured runner, enforced `escape_xml_delimiters` across all 5 agents, added a `0.25` RAG precision threshold (with top-3 recall floor) in Agent 1, and moved `/api/v1/telemetry/events` summary stats to SQL `COUNT`/`SUM`/`AVG`/`GROUP BY` aggregates.
+- Redesigned the in-app **Update CareerGraph** modal to eliminate browser script downloads and promote a one-click OS-aware copyable command (`./scripts/update.sh` or `.\scripts\update.ps1`), avoiding macOS Gatekeeper and Windows SmartScreen warnings.
+- Extended `.github/workflows/release.yml` to publish multi-arch (`linux/amd64`, `linux/arm64`) images to `ghcr.io`, letting `scripts/update.{sh,ps1}` update containers in ~15 seconds via `docker compose pull && docker compose up -d` with automatic local-build fallback.
 
 ## How CareerGraph Works
 

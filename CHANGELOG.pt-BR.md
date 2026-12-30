@@ -5,6 +5,18 @@
 Todas as mudanças relevantes do CareerGraph ficam registradas aqui em ordem cronológica reversa.
 Este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [v0.12.0] - 2026-12-30
+
+### Adicionado
+- Construído o **ATS Orchestrator** determinístico no LangGraph (`ats_orchestrator`) com roteamento condicional (`StateGraph.add_conditional_edges`) para 7 pares de especialistas em LangChain `ChatPromptTemplate` (`gupy`, `workday`, `greenhouse`, `lever`, `ashby`, `linkedin` e `generic`) na escrita (`writer_*`) e auditoria ATS (`auditor_*`), com checagens determinísticas por plataforma e 24 evals automatizados (`backend/tests/evals/test_eval_ats_specialists.py`) sem adicionar latência extra de LLM.
+- Adicionada publicação automática de imagens Docker multiarquitetura (`linux/amd64` e `linux/arm64`) no GitHub Container Registry (`ghcr.io`) via `.github/workflows/release.yml`, atualizando `docker-compose.yml` e `scripts/update.{sh,ps1}` para baixar imagens prontas em ~15 segundos com fallback automático para build local.
+- Atualizada a documentação bilíngue de arquitetura (`docs/architecture/agents-and-ingestion-flow.md` e `agents-and-ingestion-flow.pt-BR.md`) detalhando o ATS Orchestrator e os subagentes especialistas no LangGraph.
+
+### Alterado
+- Auditoria completa dos Agentes 0 a 4 no backend: Agente 0 unificado em `run_structured_agent_call`, proteção `escape_xml_delimiters` aplicada nos 5 agentes, piso de similaridade RAG (`0.25` com garantia mínima top-3) no Agente 1, rubrica de plataforma no Agente 3 e migração do resumo de `GET /api/v1/telemetry/events` para agregações SQL (`COUNT`/`SUM`/`AVG`/`GROUP BY`) com paginação `OFFSET`/`LIMIT`.
+- Modal **Atualizar o CareerGraph** redesenhado para remover o download de scripts pelo navegador (`update-careergraph-vX.Y.Z`) e destacar a cópia em 1 clique do comando por sistema operacional (`./scripts/update.sh` no macOS/Linux e `.\scripts\update.ps1` no Windows) com seletor de SO em EN e PT-BR (`1.497` chaves), eliminando alertas do macOS Gatekeeper e Windows SmartScreen.
+- Todos os IDs `CG-XXX` do backlog foram alinhados ao número exato da Sprint (`CG-009a`..`CG-015b`) nos arquivos do repositório e nos títulos de PRs anteriores no GitHub, com a coluna `Sprint` posicionada antes de `ID` em `BACKLOG.md`.
+
 ## [v0.11.1] - 2026-12-29
 
 ### Corrigido

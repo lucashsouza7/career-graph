@@ -1,7 +1,7 @@
 # Sprint 10 Backend Handoff (`03_HANDOFF_BACK.md` — Increment 0)
 
 **Branch:** `feat/sprint-10-visual-redesign-deps-docs`
-**Scope Delivered:** `CG-011b` (Python deps & base tooling upgrade), `CG-011e` (Runtime Humanizer Engine — Bug-First Red-Green), `CG-011d` (Automatic Version & Update Checker)
+**Scope Delivered:** `CG-010b` (Python deps & base tooling upgrade), `CG-010e` (Runtime Humanizer Engine — Bug-First Red-Green), `CG-010d` (Automatic Version & Update Checker)
 **Contract Compliance:** 100% matched to `docs/sprints/sprint-10/02_CONTRACT_AND_SECURITY.md`
 
 ---
@@ -22,8 +22,8 @@
 | `backend/app/agents/humanizer.py` | Created | Zero-dep stdlib `re` humanizer engine (`HumanizerViolation`, `lint_outreach_text`, `sanitize_outreach_punctuation`). |
 | `backend/app/agents/outreach_writer.py` | Modified | Wired 4-pass humanizer pipeline (hardened prompt -> deterministic lint -> bounded `max_rewrites=1` grounded rewrite logging rule IDs only -> deterministic punctuation safety net). Runs strictly on newly generated/regenerated drafts. |
 | `backend/app/agents/agent2_writer.py` | Modified | Added concise ATS CV hygiene rule banning prose em-dashes (`—`) and buzzword fluff while preserving ATS keywords and date hyphens (`01/2022 - 06/2025`). |
-| `backend/tests/test_outreach_humanizer.py` | Created | Bug-First Red-Green tests for `CG-011e` (exact reported recruiter message, EN/PT-BR/ES violations, bounded 1-pass rewrite, zero-PII logs, deterministic fallback, historical read-immutability, Agent 2 prompt hygiene). |
-| `backend/tests/test_version_check.py` | Created | Mocked unit + API tests for `CG-011d` (semver, release update/current, ETag 304, 404 fallback + commit compare, rate-limit, offline timeout, 64 KB cap, opt-out, cache/cooldown, endpoint contract). |
+| `backend/tests/test_outreach_humanizer.py` | Created | Bug-First Red-Green tests for `CG-010e` (exact reported recruiter message, EN/PT-BR/ES violations, bounded 1-pass rewrite, zero-PII logs, deterministic fallback, historical read-immutability, Agent 2 prompt hygiene). |
+| `backend/tests/test_version_check.py` | Created | Mocked unit + API tests for `CG-010d` (semver, release update/current, ETag 304, 404 fallback + commit compare, rate-limit, offline timeout, 64 KB cap, opt-out, cache/cooldown, endpoint contract). |
 | `backend/tests/test_health.py` | Modified | Updated expected `/api/v1/health` version assertion from `0.1.0` to `0.10.0`. |
 
 ---
@@ -42,7 +42,7 @@
 
 ---
 
-## 3. Upgraded Package Versions (`CG-011b`)
+## 3. Upgraded Package Versions (`CG-010b`)
 
 Resolved and verified inside `careergraph-backend:latest` (`python:3.11-slim`):
 - `langchain-core`: `1.9.6`
@@ -58,7 +58,7 @@ Resolved and verified inside `careergraph-backend:latest` (`python:3.11-slim`):
 
 ---
 
-## 4. Bug-First Red-Green Evidence (`CG-011e`)
+## 4. Bug-First Red-Green Evidence (`CG-010e`)
 
 - **RED (before `backend/app/agents/humanizer.py` existed):**
   - Command: `pytest tests/test_outreach_humanizer.py -v`

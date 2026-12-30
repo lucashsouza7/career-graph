@@ -1,4 +1,4 @@
-# Sprint 09 Backend & Infra Handoff (`CG-009` + `CG-010`)
+# Sprint 09 Backend & Infra Handoff (`CG-009a` + `CG-009b`)
 
 **Branch:** `feat/sprint-09-tracker-i18n-evals`
 **Contract:** `docs/sprints/sprint-09/02_CONTRACT_AND_SECURITY.md` (100% match)

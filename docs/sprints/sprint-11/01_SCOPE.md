@@ -9,29 +9,29 @@
 
 ## Goal
 Deliver three foundational operational upgrades before Sprint 12's multi-agent ATS upgrade:
-1. Run isolated local **Production** (`3000/8000`) and **Staging/Dev** (`3001/8001`) stacks side-by-side with separate Docker volumes, a visible `STAGING` UI badge, and a browser extension target switcher (`CG-012a`).
-2. Replace the always-on Arize Phoenix container and brittle OpenInference instrumentation with **Native PostgreSQL AI Telemetry** surfaced directly inside CareerGraph (`/status` and `/analysis/[runId]`), performing a complete repository sweep to remove every stale Phoenix health check, dependency, UI card, and reference (`CG-012b`).
-3. Audit all merged PRs since Sprint 01 (`#1`–`#10`), standardize bilingual release notes (`CHANGELOG.md`, `CHANGELOG.pt-BR.md`, GitHub Releases, `.github/workflows/release.yml`, and top-3 README releases), and update `docs/ai-context/BACKLOG.md`'s `Completed (Moved to DELIVERIES.md)` table in reverse chronological order (newest first) with exact PR merge dates (`CG-012c`).
+1. Run isolated local **Production** (`3000/8000`) and **Staging/Dev** (`3001/8001`) stacks side-by-side with separate Docker volumes, a visible `STAGING` UI badge, and a browser extension target switcher (`CG-011a`).
+2. Replace the always-on Arize Phoenix container and brittle OpenInference instrumentation with **Native PostgreSQL AI Telemetry** surfaced directly inside CareerGraph (`/status` and `/analysis/[runId]`), performing a complete repository sweep to remove every stale Phoenix health check, dependency, UI card, and reference (`CG-011b`).
+3. Audit all merged PRs since Sprint 01 (`#1`–`#10`), standardize bilingual release notes (`CHANGELOG.md`, `CHANGELOG.pt-BR.md`, GitHub Releases, `.github/workflows/release.yml`, and top-3 README releases), and update `docs/ai-context/BACKLOG.md`'s `Completed (Moved to DELIVERIES.md)` table in reverse chronological order (newest first) with exact PR merge dates (`CG-011c`).
 
 ## 5-Discipline Committee Summary
 - **Product & Conflicts:**
-  - `CG-012a` extends `extension/manifest.json` localhost-only permissions from `:3000` to `:3000` + `:3001` (updating `test_extension_manifest.py`).
-  - `CG-012b` intentionally supersedes Sprint 01's Arize Phoenix ADR, removing the 4th container and replacing Phoenix UI cards/checks in `/setup`, `/status`, `/settings`, and backend health/LLM endpoints with native PostgreSQL telemetry.
-  - `CG-012c` aligns `CHANGELOG*.md`, `.github/workflows/release.yml`, GitHub Releases, `BACKLOG.md` (reverse-order completed list with merge dates), and `DELIVERIES.md`.
+  - `CG-011a` extends `extension/manifest.json` localhost-only permissions from `:3000` to `:3000` + `:3001` (updating `test_extension_manifest.py`).
+  - `CG-011b` intentionally supersedes Sprint 01's Arize Phoenix ADR, removing the 4th container and replacing Phoenix UI cards/checks in `/setup`, `/status`, `/settings`, and backend health/LLM endpoints with native PostgreSQL telemetry.
+  - `CG-011c` aligns `CHANGELOG*.md`, `.github/workflows/release.yml`, GitHub Releases, `BACKLOG.md` (reverse-order completed list with merge dates), and `DELIVERIES.md`.
 - **Engineering:** Separate Docker Compose project/override + helper scripts for Prod vs Staging; Alembic `0011_llm_telemetry_events.py` + central recording in `llm_runner.py` / `key_pool.py`; `release_notes_helper.py` + bilingual `release.yml`.
 - **Security (`PUBLIC` Profile):** Extension remains strictly `localhost`/`127.0.0.1`-only with zero remote URLs. Native telemetry stores operational metrics only (agent, provider, model, token counts, latency, status, redacted error class, `correlation_id`) — zero raw prompts, CV PII, or API keys. `git_privacy_hygiene.py audit` enforced.
 - **UX/UI:** Compact `STAGING` pill in `<AppShell>` header/rail (when `NEXT_PUBLIC_APP_ENV=staging`), Prod/Staging target toggle in extension popup, and bilingual (`EN`/`PT-BR`) AI Telemetry views in `/status` and `/analysis/[runId]` matching `v5 Split Workbench`. No new standalone routes or redesigns (`Prototype Gate: N/A`).
 - **Legal & Compliance:** Public-repo hygiene verified on rewritten `CHANGELOG*.md` and GitHub Releases; zero new third-party dependencies added.
 
 ## In-Scope Items
-- **CG-012a:** Isolated Staging & Production Local Environments (Docker Compose project/ports/volumes isolation, `scripts/staging.{sh,ps1}` / `scripts/prod.{sh,ps1}` or unified scripts + updated `scripts/update.{sh,ps1}`, visible `STAGING` badge in Web UI, and Prod/Staging target switcher in Browser Extension).
-- **CG-012b:** Native PostgreSQL AI Telemetry & Complete Arize Phoenix Removal (Alembic `0011_llm_telemetry_events.py`, centralized telemetry recording across cloud and local Ollama LLM calls, `GET /api/v1/telemetry` API, bilingual AI Telemetry dashboard in `/status` + per-run trace table in `/analysis/[runId]`, and complete removal of Phoenix container, OpenInference/OTel deps, `/setup` & `/settings` & `/status` Phoenix checks, and live docs references).
-- **CG-012c:** Historical PR Audit, Bilingual Release Standardization & Reverse-Chronological Completed Backlog (audit PRs `#1`–`#10` with exact merge dates, create humanized mirrored `CHANGELOG.md` and `CHANGELOG.pt-BR.md`, upgrade `.github/workflows/release.yml` to publish bilingual notes from `CHANGELOG*.md`, rewrite existing GitHub Release notes if applicable, sync top-3 releases in `README.md`/`README.pt-BR.md`, and reverse `BACKLOG.md` `Completed` list from newest to oldest with exact PR merge dates).
+- **CG-011a:** Isolated Staging & Production Local Environments (Docker Compose project/ports/volumes isolation, `scripts/staging.{sh,ps1}` / `scripts/prod.{sh,ps1}` or unified scripts + updated `scripts/update.{sh,ps1}`, visible `STAGING` badge in Web UI, and Prod/Staging target switcher in Browser Extension).
+- **CG-011b:** Native PostgreSQL AI Telemetry & Complete Arize Phoenix Removal (Alembic `0011_llm_telemetry_events.py`, centralized telemetry recording across cloud and local Ollama LLM calls, `GET /api/v1/telemetry` API, bilingual AI Telemetry dashboard in `/status` + per-run trace table in `/analysis/[runId]`, and complete removal of Phoenix container, OpenInference/OTel deps, `/setup` & `/settings` & `/status` Phoenix checks, and live docs references).
+- **CG-011c:** Historical PR Audit, Bilingual Release Standardization & Reverse-Chronological Completed Backlog (audit PRs `#1`–`#10` with exact merge dates, create humanized mirrored `CHANGELOG.md` and `CHANGELOG.pt-BR.md`, upgrade `.github/workflows/release.yml` to publish bilingual notes from `CHANGELOG*.md`, rewrite existing GitHub Release notes if applicable, sync top-3 releases in `README.md`/`README.pt-BR.md`, and reverse `BACKLOG.md` `Completed` list from newest to oldest with exact PR merge dates).
 
 ## Out-of-Scope
-- ATS platform specialist subagents (`CG-013a`) and multi-agent prompt audit (`CG-013b`) -> Sprint 12.
-- RAG Career Chat & LinkedIn/Gupy Profile Optimizer (`CG-014a`, `CG-014b`) -> Sprint 13.
-- `v1.0.0` GA public launch media & legal pack (`CG-016a`, `CG-016b`) -> Sprint 15.
+- ATS platform specialist subagents (`CG-012a`) and multi-agent prompt audit (`CG-012b`) -> Sprint 12.
+- RAG Career Chat & LinkedIn/Gupy Profile Optimizer (`CG-013a`, `CG-013b`) -> Sprint 13.
+- `v1.0.0` GA public launch media & legal pack (`CG-015a`, `CG-015b`) -> Sprint 15.
 
 ## Acceptance Criteria
 1. Running Staging (`3001/8001`) alongside Production (`3000/8000`) uses completely separate Docker Compose project names, networks, and named volumes, displays a clear `STAGING` badge in the Staging Web UI, and lets the browser extension switch between `Production (:3000)` and `Staging (:3001)` with persisted preference.

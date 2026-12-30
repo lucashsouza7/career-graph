@@ -130,7 +130,7 @@ Rollback: `op.drop_table("job_postings")`.
 - Local logs command: `docker compose logs -f backend frontend`.
 
 ### Locale, Date/Time & Timezone Contract
-- UI language locked to **English** (consistent with `/`, `/onboarding`, `/settings` until `CG-009` bilingual switch); zero mixed-language labels or date outputs.
+- UI language locked to **English** (consistent with `/`, `/onboarding`, `/settings` until `CG-009a` bilingual switch); zero mixed-language labels or date outputs.
 - Backend emits UTC ISO-8601 timestamps; frontend formats all displayed timestamps via `formatLocalTimestamp` (`YYYY-MM-DD HH:MM:SS <TZ>`).
 
 ### Security by Design Checklist (AppSec)

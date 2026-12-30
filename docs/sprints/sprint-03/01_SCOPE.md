@@ -32,7 +32,7 @@ Guide first-time users through browser onboarding: verify LLM readiness, upload 
 - LangGraph Agents 1–4, CV tailoring, or PDF/DOCX/MD resume export (`CG-005`).
 - Linear batch queue & live SSE batch timeline (`CG-006`).
 - Full RAG Memory CRUD table and JSON export/import backup (`CG-008`).
-- Full EN/PT-BR UI i18n switcher (`CG-009`) — UI remains 100% English (consistent with Sprints 01–02) while RAG embeddings and Agent 0 support PT <-> EN CV content cross-lingually.
+- Full EN/PT-BR UI i18n switcher (`CG-009a`) — UI remains 100% English (consistent with Sprints 01–02) while RAG embeddings and Agent 0 support PT <-> EN CV content cross-lingually.
 
 ## Conflicts & Alignments Resolved
 1. `/` remains the System Status dashboard; Onboarding lives at `/onboarding` with top-nav and home CTA links.
