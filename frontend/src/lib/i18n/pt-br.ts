@@ -1118,7 +1118,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "drawer.shortcutSettings": "Chaves LLM, Roteamento e Cofre",
   "drawer.shortcutStatus": "Visão Geral do Sistema",
 
-  // Version & Update Status (CG-011d)
+  // Version & Update Status (CG-010d)
   "version.cardTitle": "Versão e Atualizações",
   "version.installed": "Instalada",
   "version.latest": "Mais recente",
@@ -1146,16 +1146,20 @@ export const ptBr: Record<TranslationKey, string> = {
   "version.copyCommandAria": "Copiar comando de atualização",
   "version.updateAppBtn": "Atualizar aplicação",
   "version.modal.title": "Atualizar o CareerGraph",
-  "version.modal.question": "Você realmente deseja atualizar a aplicação agora?",
+  "version.modal.question": "Pronto para atualizar para a versão mais recente?",
   "version.modal.dockerNote":
-    "O CareerGraph roda em containers Docker isolados que não acessam o terminal da sua máquina por segurança. Confirme abaixo para baixar um script de atualização em 1 clique para o seu sistema ou copiar o comando de 1 linha.",
+    "O CareerGraph roda em containers Docker isolados que não acessam o terminal da sua máquina por segurança. Copie o comando abaixo e execute na pasta do CareerGraph para baixar as imagens pré-compiladas em segundos, sem alertas de segurança do sistema.",
   "version.modal.dataSafeNote":
     "Seus dados no PostgreSQL, memória RAG e chaves criptografadas do Cofre continuam preservados nos volumes Docker.",
-  "version.modal.downloadScriptBtn": "Baixar script de atualização ({filename})",
-  "version.modal.scriptDownloaded": "{filename} baixado",
-  "version.modal.scriptHint":
-    "Coloque o script baixado na pasta do CareerGraph e abra o arquivo para baixar a versão mais recente e reconstruir os containers.",
-  "version.modal.orCopyLabel": "Ou copie e execute este comando de 1 linha na pasta do CareerGraph",
+  "version.modal.osCommandLabel": "Comando recomendado de atualização",
+  "version.modal.osToggleAria": "Selecione o seu sistema operacional",
+  "version.modal.osUnix": "macOS / Linux",
+  "version.modal.osWindows": "Windows",
+  "version.modal.copyPrimaryBtn": "Copiar comando de atualização",
+  "version.modal.commandCopied": "Comando copiado para a área de transferência",
+  "version.modal.stepsHint":
+    "1. Clique em Copiar acima. 2. Cole e execute no terminal dentro da pasta do CareerGraph (o script detecta a pasta automaticamente e faz build local se necessário).",
+  "version.modal.orCopyLabel": "Ou execute o comando manual do Docker Compose diretamente",
 
   // Notifications Bell
   "notifications.title": "Notificações",

@@ -1092,7 +1092,7 @@ export const en = {
   "drawer.shortcutSettings": "LLM Keys, Routing & Vault",
   "drawer.shortcutStatus": "System Status Overview",
 
-  // Version & Update Status (CG-011d)
+  // Version & Update Status (CG-010d)
   "version.cardTitle": "Version & Update Status",
   "version.installed": "Installed",
   "version.latest": "Latest",
@@ -1118,16 +1118,20 @@ export const en = {
   "version.copyCommandAria": "Copy update command",
   "version.updateAppBtn": "Update application",
   "version.modal.title": "Update CareerGraph",
-  "version.modal.question": "Do you want to update CareerGraph now?",
+  "version.modal.question": "Ready to update to the latest release?",
   "version.modal.dockerNote":
-    "CareerGraph runs inside isolated Docker containers that cannot access your host terminal for security. Confirm below to download a 1-click updater script for your OS or copy the 1-line terminal command.",
+    "CareerGraph runs inside isolated Docker containers that cannot open your host terminal for security. Copy the command below and run it in your CareerGraph folder to pull the latest pre-built images in seconds, with zero OS security warnings.",
   "version.modal.dataSafeNote":
     "Your PostgreSQL data, RAG memory, and encrypted Vault keys stay preserved inside Docker volumes.",
-  "version.modal.downloadScriptBtn": "Download updater script ({filename})",
-  "version.modal.scriptDownloaded": "Downloaded {filename}",
-  "version.modal.scriptHint":
-    "Place the downloaded script in your CareerGraph folder and open it to pull the latest release and rebuild containers.",
-  "version.modal.orCopyLabel": "Or copy and run this 1-line command in your CareerGraph folder",
+  "version.modal.osCommandLabel": "Recommended update command",
+  "version.modal.osToggleAria": "Select your operating system",
+  "version.modal.osUnix": "macOS / Linux",
+  "version.modal.osWindows": "Windows",
+  "version.modal.copyPrimaryBtn": "Copy update command",
+  "version.modal.commandCopied": "Command copied to clipboard",
+  "version.modal.stepsHint":
+    "1. Click Copy above. 2. Paste and run it in a terminal inside your CareerGraph folder (automatically detects your folder and falls back to local build if needed).",
+  "version.modal.orCopyLabel": "Or run the manual Docker Compose command directly",
 
   // Notifications Bell
   "notifications.title": "Notifications",
