@@ -513,3 +513,130 @@ class LlmTelemetryEvent(Base):
     total_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     used_ollama_fallback: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     error_type: Mapped[str | None] = mapped_column(String(120), nullable=True)
+
+
+class ChatSession(Base):
+    """Persistent conversation thread for Career Chat or Multi-Platform Profile Coach."""
+
+    __tablename__ = "chat_sessions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="career_chat",
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False, default="New conversation")
+    platform: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    profile_source_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    profile_source_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+        onupdate=_utc_now,
+    )
+
+    messages: Mapped[list[ChatMessage]] = relationship(
+        back_populates="session",
+        cascade="all, delete-orphan",
+        order_by="ChatMessage.created_at",
+        lazy="selectin",
+    )
+
+
+class ChatMessage(Base):
+    """Single user or assistant turn inside a Career Chat or Profile Coach session."""
+
+    __tablename__ = "chat_messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("chat_sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
+    mode: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    cited_fact_ids: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    cited_facts_preview: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+    )
+    attachments_preview: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+    )
+    linked_job_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    linked_batch_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+    )
+
+    session: Mapped[ChatSession] = relationship(back_populates="messages")
+
+
+class ProfileCoachSuggestion(Base):
+    """Living bilingual profile improvement suggestion derived from jobs and HITL facts."""
+
+    __tablename__ = "profile_coach_suggestions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    fingerprint: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    platform: Mapped[str] = mapped_column(String(64), nullable=False, default="all")
+    title_en: Mapped[str] = mapped_column(String(200), nullable=False)
+    title_pt: Mapped[str] = mapped_column(String(200), nullable=False)
+    body_en: Mapped[str] = mapped_column(Text, nullable=False)
+    body_pt: Mapped[str] = mapped_column(Text, nullable=False)
+    source_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    evidence_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    suggested_prompt_en: Mapped[str] = mapped_column(Text, nullable=False)
+    suggested_prompt_pt: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="unread",
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+        onupdate=_utc_now,
+    )
+
+
+class MasterProfile(Base):
+    """Living structured Master Career Profile synced from Base CV, RAG memory, and Coach."""
+
+    __tablename__ = "master_profiles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    profile_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=_utc_now,
+        onupdate=_utc_now,
+    )

@@ -24,6 +24,11 @@ from app.agents.agent0_curator import (
     is_duplicate_fact,
     translate_fact_bilingual,
 )
+from app.agents.profile_coach import (
+    build_master_profile_baseline,
+    extract_master_profile_with_llm,
+    normalize_master_profile,
+)
 from app.api.llm import _get_or_create_routing
 from app.config import get_settings
 from app.db.models import (
@@ -31,6 +36,7 @@ from app.db.models import (
     FactConflict,
     LlmApiKey,
     LlmRoutingConfig,
+    MasterProfile,
     OnboardingSession,
     RagFact,
 )
@@ -464,6 +470,37 @@ async def upload_base_cv(
     onboarding_session.updated_at = datetime.now(UTC)
 
     await session.commit()
+
+    # Best-effort: auto-populate Consolidated Profile (MasterProfile) immediately on Base CV upload
+    try:
+        mp_row = await session.get(MasterProfile, 1)
+        current_mp = normalize_master_profile(mp_row.profile_json if mp_row is not None else None)
+        merged_mp: dict[str, Any] | None = None
+        if vault.unlocked:
+            try:
+                merged_mp, _ = await extract_master_profile_with_llm(
+                    session,
+                    routing,
+                    vault,
+                    existing=current_mp,
+                )
+            except Exception:
+                merged_mp = None
+        if merged_mp is None:
+            merged_mp = await build_master_profile_baseline(
+                session,
+                existing=current_mp,
+                include_coach_insights=False,
+            )
+        now_mp = datetime.now(UTC)
+        if mp_row is None:
+            session.add(MasterProfile(id=1, profile_json=merged_mp, updated_at=now_mp))
+        else:
+            mp_row.profile_json = merged_mp
+            mp_row.updated_at = now_mp
+        await session.commit()
+    except Exception:
+        await session.rollback()
 
     log_event(
         logger,

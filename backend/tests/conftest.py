@@ -15,14 +15,21 @@ from sqlalchemy.sql.elements import False_, Null, True_
 
 from app.db.models import (
     BaseCv,
+    Batch,
+    BatchItem,
+    ChatMessage,
+    ChatSession,
     FactConflict,
     JobPosting,
     KeyModelHealth,
     LlmApiKey,
     LlmRoutingConfig,
     LlmTelemetryEvent,
+    MasterProfile,
     OnboardingSession,
+    ProfileCoachSuggestion,
     RagFact,
+    TailorRun,
     VaultConfig,
 )
 
@@ -76,6 +83,13 @@ class InMemoryAsyncSession:
         self.onboarding_sessions: dict[uuid.UUID, OnboardingSession] = {}
         self.fact_conflicts: dict[uuid.UUID, FactConflict] = {}
         self.job_postings: dict[uuid.UUID, JobPosting] = {}
+        self.tailor_runs: dict[uuid.UUID, TailorRun] = {}
+        self.batches: dict[uuid.UUID, Batch] = {}
+        self.batch_items: dict[uuid.UUID, BatchItem] = {}
+        self.chat_sessions: dict[uuid.UUID, ChatSession] = {}
+        self.chat_messages: dict[uuid.UUID, ChatMessage] = {}
+        self.profile_coach_suggestions: dict[uuid.UUID, ProfileCoachSuggestion] = {}
+        self.master_profiles: dict[int, MasterProfile] = {}
         self.telemetry_events: dict[uuid.UUID, LlmTelemetryEvent] = {}
 
     @asynccontextmanager
@@ -92,6 +106,12 @@ class InMemoryAsyncSession:
         for conflict in self.fact_conflicts.values():
             if conflict.existing_fact_id in self.rag_facts:
                 conflict.existing_fact = self.rag_facts[conflict.existing_fact_id]
+        by_session: dict[uuid.UUID, list[ChatMessage]] = {sid: [] for sid in self.chat_sessions}
+        for msg in self.chat_messages.values():
+            if msg.session_id in by_session:
+                by_session[msg.session_id].append(msg)
+        for sid, cs in self.chat_sessions.items():
+            cs.messages = sorted(by_session.get(sid, []), key=lambda m: m.created_at)
 
     def add(self, obj: Any) -> None:
         now = datetime.now(UTC)
@@ -161,6 +181,58 @@ class InMemoryAsyncSession:
             if obj.updated_at is None:
                 obj.updated_at = now
             self.job_postings[obj.id] = obj
+        elif isinstance(obj, TailorRun):
+            if obj.id is None:
+                obj.id = uuid.uuid4()
+            if obj.created_at is None:
+                obj.created_at = now
+            self.tailor_runs[obj.id] = obj
+        elif isinstance(obj, Batch):
+            if obj.id is None:
+                obj.id = uuid.uuid4()
+            if obj.created_at is None:
+                obj.created_at = now
+            if obj.updated_at is None:
+                obj.updated_at = now
+            self.batches[obj.id] = obj
+        elif isinstance(obj, BatchItem):
+            if obj.id is None:
+                obj.id = uuid.uuid4()
+            if obj.created_at is None:
+                obj.created_at = now
+            if obj.updated_at is None:
+                obj.updated_at = now
+            self.batch_items[obj.id] = obj
+        elif isinstance(obj, ChatSession):
+            if obj.id is None:
+                obj.id = uuid.uuid4()
+            if obj.created_at is None:
+                obj.created_at = now
+            if obj.updated_at is None:
+                obj.updated_at = now
+            self.chat_sessions[obj.id] = obj
+            self._sync_relationships()
+        elif isinstance(obj, ChatMessage):
+            if obj.id is None:
+                obj.id = uuid.uuid4()
+            if obj.created_at is None:
+                obj.created_at = now
+            self.chat_messages[obj.id] = obj
+            self._sync_relationships()
+        elif isinstance(obj, ProfileCoachSuggestion):
+            if obj.id is None:
+                obj.id = uuid.uuid4()
+            if obj.created_at is None:
+                obj.created_at = now
+            if obj.updated_at is None:
+                obj.updated_at = now
+            self.profile_coach_suggestions[obj.id] = obj
+        elif isinstance(obj, MasterProfile):
+            if obj.id is None:
+                obj.id = 1
+            if obj.updated_at is None:
+                obj.updated_at = now
+            self.master_profiles[obj.id] = obj
         elif isinstance(obj, LlmTelemetryEvent):
             if obj.id is None:
                 obj.id = uuid.uuid4()
@@ -188,6 +260,20 @@ class InMemoryAsyncSession:
             return self.fact_conflicts.get(ident)
         if model is JobPosting:
             return self.job_postings.get(ident)
+        if model is TailorRun:
+            return self.tailor_runs.get(ident)
+        if model is Batch:
+            return self.batches.get(ident)
+        if model is BatchItem:
+            return self.batch_items.get(ident)
+        if model is ChatSession:
+            return self.chat_sessions.get(ident)
+        if model is ChatMessage:
+            return self.chat_messages.get(ident)
+        if model is ProfileCoachSuggestion:
+            return self.profile_coach_suggestions.get(ident)
+        if model is MasterProfile:
+            return self.master_profiles.get(ident)
         if model is LlmTelemetryEvent:
             return self.telemetry_events.get(ident)
         return None
@@ -212,6 +298,36 @@ class InMemoryAsyncSession:
             self._sync_relationships()
         elif isinstance(obj, JobPosting):
             self.job_postings.pop(obj.id, None)
+        elif isinstance(obj, TailorRun):
+            self.tailor_runs.pop(obj.id, None)
+        elif isinstance(obj, Batch):
+            self.batches.pop(obj.id, None)
+            for bid in [k for k, v in self.batch_items.items() if v.batch_id == obj.id]:
+                self.batch_items.pop(bid, None)
+        elif isinstance(obj, BatchItem):
+            self.batch_items.pop(obj.id, None)
+        elif isinstance(obj, ChatSession):
+            self.chat_sessions.pop(obj.id, None)
+            for mid in [k for k, v in self.chat_messages.items() if v.session_id == obj.id]:
+                self.chat_messages.pop(mid, None)
+            self._sync_relationships()
+        elif isinstance(obj, ChatMessage):
+            self.chat_messages.pop(obj.id, None)
+            self._sync_relationships()
+        elif isinstance(obj, ProfileCoachSuggestion):
+            self.profile_coach_suggestions.pop(obj.id, None)
+        elif isinstance(obj, MasterProfile):
+            self.master_profiles.pop(obj.id, None)
+        elif isinstance(obj, BaseCv):
+            self.base_cvs.pop(obj.id, None)
+        elif isinstance(obj, OnboardingSession):
+            self.onboarding_sessions.pop(obj.id, None)
+        elif isinstance(obj, FactConflict):
+            self.fact_conflicts.pop(obj.id, None)
+        elif isinstance(obj, LlmRoutingConfig):
+            self.routing_configs.pop(obj.id, None)
+        elif isinstance(obj, VaultConfig):
+            self.vault_configs.pop(obj.id, None)
         elif isinstance(obj, LlmTelemetryEvent):
             self.telemetry_events.pop(obj.id, None)
 
@@ -263,19 +379,41 @@ class InMemoryAsyncSession:
         self._sync_relationships()
         if isinstance(stmt, Delete):
             table_name = getattr(stmt.table, "name", "")
-            if table_name == "llm_telemetry_events":
+            table_stores: dict[str, dict[Any, Any]] = {
+                "vault_config": self.vault_configs,
+                "llm_routing_config": self.routing_configs,
+                "llm_api_keys": self.api_keys,
+                "key_model_health": self.health_rows,
+                "base_cvs": self.base_cvs,
+                "rag_facts": self.rag_facts,
+                "onboarding_sessions": self.onboarding_sessions,
+                "fact_conflicts": self.fact_conflicts,
+                "job_postings": self.job_postings,
+                "tailor_runs": self.tailor_runs,
+                "batches": self.batches,
+                "batch_items": self.batch_items,
+                "chat_sessions": self.chat_sessions,
+                "chat_messages": self.chat_messages,
+                "profile_coach_suggestions": self.profile_coach_suggestions,
+                "master_profiles": self.master_profiles,
+                "llm_telemetry_events": self.telemetry_events,
+            }
+            store = table_stores.get(table_name)
+            if store is not None:
                 criteria = getattr(stmt, "_where_criteria", ())
                 if not criteria:
-                    deleted = len(self.telemetry_events)
-                    self.telemetry_events.clear()
+                    deleted = len(store)
+                    store.clear()
+                    self._sync_relationships()
                     return _FakeResult([], rowcount=deleted)
                 to_delete = [
-                    event_id
-                    for event_id, row in self.telemetry_events.items()
+                    key
+                    for key, row in store.items()
                     if all(self._matches_criterion(row, c) for c in criteria)
                 ]
-                for event_id in to_delete:
-                    self.telemetry_events.pop(event_id, None)
+                for key in to_delete:
+                    store.pop(key, None)
+                self._sync_relationships()
                 return _FakeResult([], rowcount=len(to_delete))
             return _FakeResult([], rowcount=0)
 
@@ -305,6 +443,20 @@ class InMemoryAsyncSession:
             items = list(self.fact_conflicts.values())
         elif entity is JobPosting:
             items = list(self.job_postings.values())
+        elif entity is TailorRun:
+            items = list(self.tailor_runs.values())
+        elif entity is Batch:
+            items = list(self.batches.values())
+        elif entity is BatchItem:
+            items = list(self.batch_items.values())
+        elif entity is ChatSession:
+            items = list(self.chat_sessions.values())
+        elif entity is ChatMessage:
+            items = list(self.chat_messages.values())
+        elif entity is ProfileCoachSuggestion:
+            items = list(self.profile_coach_suggestions.values())
+        elif entity is MasterProfile:
+            items = list(self.master_profiles.values())
         elif entity is LlmTelemetryEvent:
             items = list(self.telemetry_events.values())
         else:
@@ -321,6 +473,12 @@ class InMemoryAsyncSession:
             OnboardingSession,
             FactConflict,
             JobPosting,
+            TailorRun,
+            Batch,
+            BatchItem,
+            ChatSession,
+            ChatMessage,
+            ProfileCoachSuggestion,
             LlmTelemetryEvent,
         ) and getattr(stmt, "_order_by_clauses", ()):
             items.sort(key=lambda row: row.created_at, reverse=True)
