@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 455" width="780" height="394" role="img" aria-label="Multi-LLM Key Pool &amp; Per-(Key, Model) Circuit Breaker">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0E7490"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#D97706"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="455" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="0" y="0" width="900" height="60" rx="14" fill="#FFFFFF"/>
+  <rect x="0" y="46" width="900" height="14" fill="#FFFFFF"/>
+  <line x1="0" y1="60" x2="900" y2="60" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="20" y="16" width="5" height="28" rx="2.5" fill="#0E7490"/>
+  <text x="36" y="32" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Multi-LLM Key Pool &amp; Per-(Key, Model) Circuit Breaker</text>
+  <text x="36" y="49" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" font-weight="500" fill="#475569">Automatic failover (max_retries=0) • Offline local Ollama fallback • Independent telemetry commits</text>
+  <rect x="20" y="86" width="175" height="82" rx="9" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+  <text x="107.5" y="109" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Agent / Chat</text>
+  <text x="107.5" y="125" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">(provider, model)</text>
+  <text x="107.5" y="139" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">XML safe + timeout</text>
+  <rect x="225" y="86" width="200" height="82" rx="9" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+  <text x="325.0" y="109" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#1E3A8A">KeyPoolManager</text>
+  <text x="325.0" y="125" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Healthy key pool</text>
+  <text x="325.0" y="139" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">AES-256-GCM Vault</text>
+  <rect x="475" y="86" width="200" height="82" rx="9" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.5"/>
+  <text x="575.0" y="109" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#155E75">LLM Provider</text>
+  <text x="575.0" y="125" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Gemini • OpenAI • Claude</text>
+  <text x="575.0" y="139" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">GitHub • Azure • Ollama</text>
+  <rect x="710" y="86" width="170" height="82" rx="9" fill="#ECFDF5" stroke="#15803D" stroke-width="1.5"/>
+  <text x="795.0" y="109" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#14532D">Success + Log</text>
+  <text x="795.0" y="125" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Marks ACTIVE</text>
+  <text x="795.0" y="139" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">llm_telemetry_events</text>
+  <rect x="20" y="256" width="245" height="90" rx="9" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <text x="142.5" y="279" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#92400E">429 / Quota Exhausted</text>
+  <text x="142.5" y="295" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Marks only (key_id, model)</text>
+  <text x="142.5" y="309" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Other models on same key</text>
+  <text x="142.5" y="323" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">stay active in pool</text>
+  <rect x="295" y="256" width="225" height="90" rx="9" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.5"/>
+  <text x="407.5" y="279" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#7F1D1D">401 / 403 Invalid</text>
+  <text x="407.5" y="295" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Marks INVALID_KEY</text>
+  <text x="407.5" y="309" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Rotates to next key</text>
+  <rect x="550" y="256" width="330" height="90" rx="9" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.5"/>
+  <text x="715.0" y="279" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#155E75">Pool Exhausted -&gt; Local Ollama</text>
+  <text x="715.0" y="295" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">If in Priority Flow: runs 100% offline</text>
+  <text x="715.0" y="309" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">reasoning=False (qwen3/r1) + 180s timeout</text>
+  <text x="715.0" y="323" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Otherwise: actionable HTTP 504/429 in UI</text>
+  <path d="M 195 127 L 225 127" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 425 127 L 475 127" fill="none" stroke="#0E7490" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+  <path d="M 675 127 L 710 127" fill="none" stroke="#0E7490" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+  <path d="M 545 168 L 545 204 L 142 204 L 142 256" fill="none" stroke="#D97706" stroke-width="1.6" marker-end="url(#arrow-amber)"/>
+  <path d="M 575 168 L 575 204 L 407 204 L 407 256" fill="none" stroke="#D97706" stroke-width="1.6" marker-end="url(#arrow-amber)"/>
+  <path d="M 142 346 L 142 392 L 325 392 L 325 168" fill="none" stroke="#0E7490" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrow-teal)"/>
+  <path d="M 370 168 L 370 228 L 715 228 L 715 256" fill="none" stroke="#D97706" stroke-width="1.6" marker-end="url(#arrow-amber)"/>
+  <rect x="426.0" y="102" width="48.0" height="17" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="450" y="114" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="9.5" font-weight="600" fill="#0E7490">OK</text>
+  <rect x="668.0" y="102" width="48.0" height="17" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="692" y="114" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="9.5" font-weight="600" fill="#0E7490">200</text>
+  <rect x="216.0" y="194" width="48.0" height="17" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="240" y="206" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="9.5" font-weight="600" fill="#D97706">429</text>
+  <rect x="446.3" y="194" width="57.4" height="17" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="475" y="206" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="9.5" font-weight="600" fill="#D97706">401/403</text>
+  <rect x="616.3" y="218" width="57.4" height="17" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="645" y="230" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="9.5" font-weight="600" fill="#D97706">No keys</text>
+  <rect x="202.2" y="382" width="63.6" height="17" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="234" y="394" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="9.5" font-weight="600" fill="#0E7490">Next key</text>
+  <text x="450" y="432" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.5" font-weight="500" fill="#475569">Transient cooldowns auto-reset per batch • Independent DB session preserves telemetry on errors/timeouts</text>
+</svg>

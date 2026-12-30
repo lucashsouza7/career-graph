@@ -9,7 +9,7 @@
   - Aesthetic & layout rhythms: `https://styles.refero.design/`
   - Structured `DESIGN.md` references & token lint spec: `https://github.com/VoltAgent/awesome-design-md` and `https://github.com/google-labs-code/design.md`
   - Component anatomy & edge-state completeness: `https://component.gallery/` and `https://www.checklist.design/`
-  - Icons & Fonts: `lucide-react` (ISC) + bespoke inline SVG brand mark; self-hosted SIL OFL typography bundled locally via `next/font` (zero runtime external font/icon CDNs).
+  - Icons & Fonts: `lucide-react` (ISC) + bespoke inline SVG brand mark; offline-safe CSS custom property font stacks (`--font-display`, `--font-sans`, `--font-mono`) in `globals.css` (zero `next/font/google` build-time or runtime external CDN calls).
 - **Atmosphere & Density:** Local-first career engineering workstation — calm, legible, and intentionally structured for dense ATS scorecards, resume diffs, SSE batch timelines, and RAG memory audits without visual fatigue.
 - **Explicit Anti-AI-Slop Guardrails (Do NOT Use):**
   - No purple/blue neon gradients, mesh gradients, or glowing ambient orbs/blobs.
@@ -63,7 +63,7 @@
 - **Theme Persistence & Zero-FOUC:** Controlled via `<html data-theme="light|dark">`, persisted in `localStorage` (`careergraph-theme`), defaulting to `prefers-color-scheme`, initialized by a static allowlisted inline script before first paint (zero dynamic input, zero XSS).
 
 ## 3. Typography Rules
-- **Font Loading Policy:** Self-hosted SIL OFL fonts bundled at build time via `next/font/google` in `frontend/` (zero runtime calls to Google Fonts). Browser Extension uses zero-dependency `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` + `ui-monospace` to remain zero-build and instant-open.
+- **Font Loading Policy:** Offline-safe system font stacks defined via CSS custom properties (`--font-display`, `--font-sans`, `--font-mono`) in `frontend/src/app/globals.css` (enforced by `verifyOfflineSafeFonts` in `frontend/scripts/check-i18n.mjs` — zero `next/font/google` network fetches during Docker builds). Browser Extension uses zero-dependency `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` + `ui-monospace`.
 - **Display / Headings:** Direction-locked SIL OFL family (`Newsreader` for `v1`, `Inter` for `v2`, `Plus Jakarta Sans` for `v3`, `IBM Plex Sans` for `v4`, `DM Sans` for `v5`).
 - **Body / UI:** `Inter` (or `IBM Plex Sans` in `v4`), fallback `system-ui, sans-serif`.
 - **Monospace (IDs, Scores, Diffs, Timestamps, CLI Commands):** `JetBrains Mono`, fallback `ui-monospace, SFMono-Regular, monospace`.
@@ -131,20 +131,22 @@ All components follow `https://component.gallery/` anatomy and `https://www.chec
 | **Mobile App (iOS / Android)** | `[ ]` | Native screens + safe areas | *(Inactive — extend here if a mobile app is added later)* |
 | **Desktop App** | `[ ]` | Resizable `>= 960px` | *(Inactive — extend here if a desktop wrapper is added later)* |
 
-### Surface A — Web App (`frontend/`, 8 Routes)
+### Surface A — Web App (`frontend/`, Active Routes)
 - **Responsive Breakpoints:**
   - `375px` (Mobile): Collapsible drawer/menu nav; single-column card stacks; compact utility header; horizontally scrollable tables with sticky key column or stacked cards; Kanban switches to horizontal snap-scroll or status tabs (`>= 44x44px` tap targets on primary mobile controls).
-  - `768px` (Tablet): Compact nav bar or `64px` icon rail; 2-column metric/form grids; split panes stack cleanly if content width `< 680px`.
-  - `1280px+` (Desktop): Full direction shell; side-by-side splits (`/jobs`, `/delivery/[runId]` Human-vs-Machine, `/tracker` 4-column Kanban).
-- **8-Route Scope & Key Visual Contracts:**
-  1. `/` **System Status:** Health indicators (Backend, PostgreSQL, `pgvector`, Phoenix link), correlation ID, and **`CG-010d` Version & Update Card** (matching the top-header Profile/Setup status).
-  2. `/onboarding` **4-Step Wizard:** Clear linear step indicator (`1–4`), LLM readiness gate banner, safe Base CV drag/drop zone, Agent 0 gap Q&A cards, and explicit 3-option conflict resolution cards.
-  3. `/jobs` **Job Ingestion, ATS Inspector & Tailor Panel:** URL/manual-paste capture, ATS rules & language badges, ethical `needs_manual_paste` callout, tailoring controls, and quick jump to `/delivery/[runId]`.
-  4. `/batches` **Linear Batch Queue & Live SSE:** Sequential 1–25 job queue, global + per-job `tabular-nums` progress bars, inline HITL cards (Manual Paste, Novel Questions, RAG Conflict) styled with `--status-warning` accents, Skip/Cancel controls, and Batch ZIP Export CTA.
-  5. `/delivery/[runId]` **Unified Delivery Panel:** 4 accessible tabs (**Recruiter Scorecard**, **What Changed & Why** structured diff, side-by-side **Human vs. Machine** PDF vs. `pdfplumber` mono text, and **Cover Letter & Recruiter Message** with explicit EN/PT-BR/ES selector, Copy, and PDF/TXT/MD downloads).
-  6. `/tracker` **Mini Application Tracker:** Segmented `Table` / `Kanban` toggle (`Generated`, `Applied`, `Interview`, `Rejected`), compact filter bar, inline status & notes persistence, direct `/delivery/[runId]` links, and downloads.
-  7. `/memory` **RAG Memory Manager & JSON Backup:** Keyword + semantic search bar, category/source filter chips, clean fact CRUD cards, and explicit Merge vs. Replace backup controls with destructive confirmation.
-  8. `/settings` **Live Key Health, LLM & Vault Settings:** Top Live Key Health table + Arize Phoenix availability badge, Vault Lock/Unlock/Passphrase security panel, single/bulk key import, `Test All` progress/stop bar, per-agent routing grid, and Ollama fallback card.
+  - `768px` (Tablet): Compact `64px` icon rail; 2-column metric/form grids; split panes stack cleanly if content width `< 680px`.
+  - `1280px+` (Desktop): Full `v5 Split Workbench` shell; side-by-side splits (`/jobs`, `/chat`, `/analysis/[runId]` Human-vs-Machine).
+- **Active Route Scope & Key Visual Contracts:**
+  1. `/` **Smart Router:** Routes new users to `/setup` and configured users to `/jobs`.
+  2. `/setup` **6-Step Guided Setup:** System readiness, LLM keys/Ollama assistant, Base CV upload with progress bar, bilingual gap Q&A, extension guide, and summary.
+  3. `/jobs` **Unified Jobs Hub:** URL/extension capture, 6-stage Kanban & Asana-style grouped Table, inline SSE/HITL batch execution, bulk tailor/ZIP/delete, and 50% slide-over Job Inspector.
+  4. `/chat` **Unified Career Assistant:** 2-tab RAG-grounded workspace (**Recruiter & Jobs** for specific messages/screening/JD-to-tailor + **Profile Coach** for open multi-platform profile review via PDF/pasted text with living Notifications Bell suggestions).
+  5. `/analysis/[runId]` **CV Analysis Panel:** 4 tabs (**Recruiter Scorecard**, **What Changed & Why** diff, **Human vs. Machine** PDF vs. `pdfplumber`, **Cover Letter & Recruiter Message**) plus per-run AI telemetry.
+  6. `/memory` **Bilingual RAG Memory Manager:** Keyword + cross-lingual semantic search, CRUD, automatic EN/PT-BR translation modal, and zero-secret JSON backup.
+  7. `/settings` **LLM, Vault & Routing Settings:** Bulk-paste cloud API keys, single `Save Routing` Consultation Priority Flow, Live Key Health, and optional Argon2id vault passphrase.
+  8. `/status` **System Status & AI Telemetry:** Friendly health cards, `CareerGraph vX.Y.Z` pill, paginated Native PostgreSQL AI Execution Telemetry, and OS-aware update modal.
+  9. `/addon` **Browser Extension / Add-on Guide:** Live SemVer extension detection and multi-browser install instructions.
+  - **Profile & Default Rules Drawer:** Includes Default Rules, Version & Updates, **Full Workspace Backup & Restore (Computer Migration)**, and **Danger Zone Selective/Full Hard Reset**.
 - **Web Brand Assets:** Bespoke SVG logomark + wordmark in `frontend/public/` and app icons (`icon.svg`, `favicon.ico`, `apple-touch-icon.png`) derived strictly from the locked icon (`i1`–`i5`).
 
 ### Surface B — Browser Extension (`extension/`, Manifest V3)

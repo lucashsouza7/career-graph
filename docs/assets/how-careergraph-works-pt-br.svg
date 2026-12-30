@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 410" width="780" height="355" role="img" aria-label="Como o CareerGraph Funciona">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0E7490"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#D97706"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="410" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="0" y="0" width="900" height="60" rx="14" fill="#FFFFFF"/>
+  <rect x="0" y="46" width="900" height="14" fill="#FFFFFF"/>
+  <line x1="0" y1="60" x2="900" y2="60" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="20" y="16" width="5" height="28" rx="2.5" fill="#0E7490"/>
+  <text x="36" y="32" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Como o CareerGraph Funciona</text>
+  <text x="36" y="49" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" font-weight="500" fill="#475569">Pipeline local-first: 5 agentes LangGraph, 7 especialistas ATS e Assistente RAG</text>
+  <rect x="20" y="84" width="185" height="86" rx="9" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.5"/>
+  <text x="112.5" y="100" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="9.5" font-weight="700" fill="#0E7490">INPUT</text>
+  <text x="112.5" y="117" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#155E75">Extensão MV3 / URLs</text>
+  <text x="112.5" y="133" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">1 clique ou até 100 links</text>
+  <text x="112.5" y="147" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Deduplicação canônica</text>
+  <rect x="235" y="84" width="185" height="86" rx="9" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+  <text x="327.5" y="100" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="9.5" font-weight="700" fill="#64748B">WORKSPACE</text>
+  <text x="327.5" y="117" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Jobs Hub (/jobs)</text>
+  <text x="327.5" y="133" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Kanban &amp; Tabela (6 fases)</text>
+  <text x="327.5" y="147" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Fila SSE + HITL inline</text>
+  <rect x="450" y="84" width="200" height="86" rx="9" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+  <text x="550.0" y="100" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="9.5" font-weight="700" fill="#1D4ED8">LANGGRAPH</text>
+  <text x="550.0" y="117" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#1E3A8A">Agente 1 + Orchestrator</text>
+  <text x="550.0" y="133" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Busca RAG (pgvector)</text>
+  <text x="550.0" y="147" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Roteia 7 especialistas ATS</text>
+  <rect x="680" y="84" width="200" height="86" rx="9" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+  <text x="780.0" y="100" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="9.5" font-weight="700" fill="#1D4ED8">QUALITY LOOP</text>
+  <text x="780.0" y="117" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#1E3A8A">Agentes 2, 3 e 4</text>
+  <text x="780.0" y="133" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Redator + Antialucinação</text>
+  <text x="780.0" y="147" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">PDF + Auditor pdfplumber</text>
+  <rect x="20" y="248" width="225" height="110" rx="9" fill="#ECFDF5" stroke="#15803D" stroke-width="1.5"/>
+  <text x="132.5" y="264" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="9.5" font-weight="700" fill="#15803D">MEMORY</text>
+  <text x="132.5" y="281" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#14532D">CV Base + Memória RAG</text>
+  <text x="132.5" y="297" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">PostgreSQL 16 + pgvector</text>
+  <text x="132.5" y="311" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Embeddings fastembed ONNX</text>
+  <text x="132.5" y="325" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Agente 0: Curador RAG</text>
+  <rect x="275" y="248" width="290" height="110" rx="9" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <text x="420.0" y="264" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="9.5" font-weight="700" fill="#D97706">CONVERSATIONAL RAG</text>
+  <text x="420.0" y="281" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#92400E">Assistente de Carreira (/chat)</text>
+  <text x="420.0" y="297" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Aba 1: Recrutador &amp; Vagas (Tailoring)</text>
+  <text x="420.0" y="311" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Aba 2: Profile Coach (LinkedIn, Gupy...)</text>
+  <text x="420.0" y="325" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Sugestões vivas no Sino</text>
+  <rect x="595" y="248" width="285" height="110" rx="9" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.5"/>
+  <text x="737.5" y="264" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="9.5" font-weight="700" fill="#0E7490">OUTPUT</text>
+  <text x="737.5" y="281" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#155E75">Análise &amp; Entregáveis (/analysis)</text>
+  <text x="737.5" y="297" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Scorecard + Diff + Humano vs. Máquina</text>
+  <text x="737.5" y="311" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">PDF, DOCX, Markdown e ZIP em lote</text>
+  <text x="737.5" y="325" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Carta &amp; Mensagem com Humanizer</text>
+  <path d="M 205 127 L 235 127" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 420 127 L 450 127" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 650 127 L 680 127" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 132 248 L 132 208 L 550 208 L 550 170" fill="none" stroke="#0E7490" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+  <path d="M 245 303 L 275 303" fill="none" stroke="#0E7490" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+  <path d="M 327 248 L 327 170" fill="none" stroke="#D97706" stroke-width="1.6" marker-end="url(#arrow-amber)"/>
+  <path d="M 780 170 L 780 248" fill="none" stroke="#0E7490" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+  <rect x="188.2" y="198" width="63.6" height="17" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="220" y="210" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="9.5" font-weight="600" fill="#0E7490">RAG + CV</text>
+  <rect x="298.3" y="216" width="57.4" height="17" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="327" y="228" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="9.5" font-weight="600" fill="#D97706">Adaptar</text>
+  <rect x="742.0" y="198" width="76.0" height="17" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="780" y="210" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="9.5" font-weight="600" fill="#0E7490">Verificado</text>
+  <text x="450" y="388" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.5" font-weight="500" fill="#475569">100% Local-First (Docker Compose) • Cofre AES-256-GCM • Telemetria Nativa PG • Backup Completo &amp; Reset Seletivo</text>
+</svg>

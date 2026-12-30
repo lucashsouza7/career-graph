@@ -46,37 +46,7 @@ O CareerGraph resolve esse fluxo com um pipeline multiagente local construído c
 
 ## 3. Arquitetura de Sistema
 
-```mermaid
-flowchart TB
-    subgraph Client["Máquina do Usuário (Navegador)"]
-        EXT["Extensão do Navegador (MV3)<br/>Captura em 1 Clique + Ponte Localhost"]
-        UI["Interface Web Next.js (v5 Split Workbench)<br/>Setup, Vagas, Análise do CV, Memória, Configurações, Status, Add-on"]
-    end
-
-    subgraph API["Container Backend (FastAPI + Python 3.11)"]
-        REST["REST API + SSE W3C Nativo<br/>/api/v1/*"]
-        INGEST["Ingestão de Vagas + Deduplicação<br/>Detector ATS + Proxy SSRF Playwright"]
-        BATCH["Orquestrador Linear de Lotes<br/>Cancelamento por Item + HITL"]
-        GRAPH["Pipeline LangGraph<br/>Agentes 0 a 4 + Humanizer"]
-        POOL["LLM Factory e Pool de Chaves<br/>Cofre AES-256-GCM + Modelos ao Vivo"]
-        EXPORT["Motor de Exportação e Auditoria<br/>WeasyPrint PDF, DOCX, MD, ZIP, pdfplumber"]
-    end
-
-    subgraph Data["Infraestrutura Local (Docker Compose)"]
-        PG[("PostgreSQL 16 + pgvector<br/>Tabelas, Vetores RAG, Telemetria, Checkpoints")]
-        EMB["FastEmbed ONNX<br/>Embeddings Multilíngues Locais"]
-    end
-
-    EXT -->|"POST Localhost + Versão"| UI
-    UI <-->|"HTTP + SSE via /api/backend"| REST
-    REST --> INGEST
-    REST <--> BATCH
-    BATCH <--> GRAPH
-    GRAPH --> POOL
-    GRAPH <--> EMB
-    GRAPH <--> EXPORT
-    INGEST & BATCH & GRAPH & POOL <--> PG
-```
+![Arquitetura do Sistema CareerGraph](../assets/system-architecture-pt-br.svg)
 
 ---
 
@@ -89,10 +59,11 @@ A interface Web segue o design system `v5 Split Workbench`, com temas Light e Da
 | `/` | Roteamento inteligente: direciona novos usuários para `/setup` até que o LLM e o Currículo Base estejam prontos e, depois disso, abre `/jobs` como tela inicial. |
 | `/setup` | Setup guiado em 6 etapas: verificação de serviços locais, chaves de IA ou assistente do Ollama local, envio do Currículo Base, entrevista bilíngue de aprofundamento do perfil, guia da extensão do navegador e resumo final. |
 | `/jobs` | Central unificada de Vagas reunindo captura (até 100 URLs ou extensão), processamento linear em lote com cards HITL inline, exportação ZIP em massa, reordenação de prioridade, visualizações Kanban e Tabela agrupada por fase estilo Asana (`Na Fila`, `CV Pronto`, `Inscrito`, `Entrevista`, `Aprovado`, `Recusado`) e Inspetor da Vaga em 50% da tela com gerador de Carta de Apresentação e Mensagem ao Recrutador. |
+| `/chat` | Assistente de Carreira unificado com duas abas ancoradas em RAG: **Recrutador e Vagas** (respostas humanizadas a mensagens/triagem ou colar vaga para iniciar tailoring) e **Profile Coach** (otimização multi-plataforma via PDF enviado ou texto colado, zero scraping, alimentado por sugestões vivas no Sino de Notificações). |
 | `/analysis/[runId]` | Tela completa de Análise do CV com Scorecard do Recrutador, diff explicável O Que Mudou e Por Quê, comparador lado a lado Humano vs. Máquina (`pdfplumber`) e estúdio de Carta e Mensagem ao Recrutador. |
 | `/memory` | Gestor da Memória de Carreira bilíngue em `pgvector`, com busca por palavra-chave e semântica multilíngue, CRUD manual, tradução automática EN/PT-BR com barra de progresso e backup/restauração JSON sem segredos. |
 | `/settings` | Configurações de LLM e Cofre: chaves de provedores com colagem em lote e validação em tempo real, Fluxo de Prioridade de Consulta, monitor de Saúde das Chaves e bloqueio opcional do cofre com Argon2id. |
-| `/status` | Checagem ao vivo de PostgreSQL, `pgvector`, API Backend e Telemetria Nativa de IA, além de status de versão e scripts de atualização. |
+| `/status` | Checagem ao vivo de PostgreSQL, `pgvector`, API Backend e Telemetria Nativa de IA, além de status de versão e comandos copiáveis por SO (`./scripts/update.sh` / `.\scripts\update.ps1`). |
 | `/addon` | Detecção ao vivo da versão instalada da extensão, alertas de atualização e manual passo a passo para Chrome, Edge, Brave e Arc. |
 
 ---

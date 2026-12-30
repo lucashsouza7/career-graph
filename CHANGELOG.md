@@ -5,6 +5,22 @@
 All notable changes to CareerGraph are documented here in reverse chronological order.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [v0.13.0] - 2026-12-30
+
+### Added
+- Built the unified **Career Assistant** (`/chat`) with two RAG-grounded workspaces backed by your real Base CV and local `pgvector` career memory:
+  - **Recruiter & Jobs:** Free-form intent-routing chat supporting clipboard screenshot paste (`Cmd/Ctrl+V`), image and document attachments (PNG, JPEG, WebP, PDF, DOCX, MD, TXT), strict user-message language detection, verified RAG source citations, optimistic thinking feedback, and one-click **Launch CV Tailoring** whenever a job description is detected.
+  - **Profile Coach:** Open multi-platform profile coaching (LinkedIn, Gupy, Workday, Indeed, portfolios, or custom portals using strictly user-supplied files, screenshots, or pasted text with zero scraping), paired with the **My Consolidated Profile** sub-tab (auto-populated on Base CV upload in `/setup` and synced via LLM extraction into Headline, Summary, Experiences with dates, Education, Certifications, Skills, and Languages with one-click copy per section) and unified Notifications Bell alerts that open a fresh Coach thread.
+- Added **Full Workspace Backup & Restore** inside the Profile drawer for moving CareerGraph to a new computer, exporting Base CV, Consolidated Profile, RAG facts, jobs, tailored runs, chats, suggestions, AI telemetry, and optional **Argon2id + AES-256-GCM passphrase-encrypted** LLM API keys and routing (with show/hide password toggle, `Enter` submit, and automatic reload after import).
+- Added **Selective & Full Hard Reset** inside the Profile drawer Danger Zone (`POST /api/v1/system/reset`) with live item counts across 7 granular categories, a Select All full-reset option, a backup shortcut, and an explicit `RESET` confirmation gate.
+- Added a **Base CV Viewer** modal (`GET /api/v1/rag/base-cv`) in `/setup` Step 3 and `/memory` so you can inspect and copy the exact extracted Base CV text stored locally.
+- Rebuilt all 10 architecture and workflow diagrams across `README.md`, `README.pt-BR.md`, and `docs/architecture/*.md` as GitHub-safe Archify-standard SVGs in `docs/assets/`, verified with deterministic layout linting and rendered PNG visual inspection.
+- Added a **Local Development, Isolated Staging & Contributing** guide plus an automatic **Contributors** widget (`contrib.rocks`) in both READMEs, isolated Staging Docker image tags (`careergraph-backend:staging`, `careergraph-frontend:staging`) in `docker-compose.staging.yml`, and tracked `extension-staging/` (`localhost:3001`) in git with automated manifest security tests.
+
+### Changed
+- Updated the bilingual Tech Stack tables and reconciled all 10 project documentation files (`PRODUCT.md`, `ARCHITECTURE.md`, `DESIGN.md`, `SECURITY.md`, `BACKLOG.md`, `extension/README.md`, and `docs/architecture/*.md`) to remove retired Arize Phoenix, `next/font/google`, and `shadcn/ui` references.
+- Ordered `docs/ai-context/LESSONS_LEARNED.md` newest first and expanded EN/PT-BR UI coverage to `1,703` verified translation keys.
+
 ## [v0.12.0] - 2026-12-30
 
 ### Added
