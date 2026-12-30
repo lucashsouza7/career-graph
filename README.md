@@ -4,14 +4,14 @@
 
 CareerGraph is a local-first, open-source multi-agent application that tailors resumes to specific job postings and checks every exported file against a real PDF parser.
 
-> **Current Version:** App `v0.11.0` | Browser Extension `v0.2.3.1` | 100% Local-First & Open-Source
+> **Current Version:** App `v0.11.1` | Browser Extension `v0.2.3.1` | 100% Local-First & Open-Source
 
 ## Recent Releases
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| `v0.11.1` | 2026-12-29 | Replaced build-time `next/font/google` fetches with offline-safe CSS font stacks so `docker compose up --build` works reliably without external font network dependencies. |
 | `v0.11.0` | 2026-12-29 | Native PostgreSQL AI Telemetry (7-day auto-pruning & pagination) replacing Arize Phoenix, isolated Staging stack, Bulk Delete across all 6 `/jobs` stages, public-friendly health labels, Bulk-paste-only API keys, single `Save Routing` button, Ollama thinking-model fix, and bilingual release notes. |
 | `v0.10.0` | 2026-12-29 | `v5 Split Workbench` Web UI redesign, unified `/jobs` Hub, bilingual `/memory` translation, GitHub update checker, Runtime Humanizer, and Python dependency upgrades. |
-| `v0.9.0` | 2026-12-17 | Mini Application Tracker (`/tracker`), full bilingual `EN` / `PT-BR` Web UI with key-parity checks, and two-tier automated LLM evals. |
 
 See the full version history in [CHANGELOG.md](./CHANGELOG.md).
 

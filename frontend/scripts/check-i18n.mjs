@@ -154,5 +154,17 @@ function verifyTimestampFormatter() {
   console.log(`[OK] Local timestamp format verified: ${formatted}`);
 }
 
+function verifyOfflineSafeFonts() {
+  const layoutPath = path.resolve(__dirname, "../src/app/layout.tsx");
+  const source = readFileSync(layoutPath, "utf8");
+  assert.doesNotMatch(
+    source,
+    /next\/font\/google/,
+    "layout.tsx must not use next/font/google (breaks offline/Docker builds); define system font stacks in globals.css.",
+  );
+  console.log("[OK] Offline-safe CSS font configuration verified (zero next/font/google).");
+}
+
 verifyI18nParity();
 verifyTimestampFormatter();
+verifyOfflineSafeFonts();

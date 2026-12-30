@@ -34,6 +34,7 @@
 | `CG-012e` | Sprint 11 | Confirmed Bulk Delete across all 6 `/jobs` stages (`POST /api/v1/jobs/bulk-delete`, `extra="forbid"`, `1..200` UUIDs) in Kanban & Table views | `backend/tests/test_jobs_dedup.py` (`test_bulk_delete_jobs_deletes_selected_and_validates_payload`), `frontend` build | `backend`, `frontend` | 2026-12-29 |
 | `CG-012f` | Sprint 11 | Visual Eyes 6-page live browser audit (`/setup`, `/jobs`, `/memory`, `/settings`, `/status`, `/addon`) + `svg_layout_lint.py` on `frontend/src/app/icon.svg` | `svg_layout_lint.py`, Stage 4.3 Visual Eyes report (`docs/sprints/sprint-11/04_QA_AND_SECURITY_REPORT.md`) | `manual/stage-04` | 2026-12-29 |
 | `CG-012g` | Sprint 11 | Global `BL-` -> `CG-` ID migration across 66 repository files and merged GitHub PR titles | `pytest`, `check-i18n.mjs`, `humanizer_lint.py` | `backend`, `frontend` | 2026-12-29 |
+| `HF-011.1` | Hotfix `v0.11.1` | Offline-safe frontend CSS font stacks (zero `next/font/google` build-time external fetches) | `frontend/scripts/check-i18n.mjs` (`verifyOfflineSafeFonts`), `docker compose build frontend` | `frontend` | 2026-12-29 |
 
 ## Maintenance Rules
 1. **Stage 02 (Impact Check):** Before coding, list every `Feature ID` above sharing code, schemas, APIs, or UI with the upcoming sprint. Flag shared core paths for the Stage 05 HITL smoke check.
