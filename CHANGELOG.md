@@ -5,6 +5,12 @@
 All notable changes to CareerGraph are documented here in reverse chronological order.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [v0.13.1] - 2026-12-31
+
+### Fixed
+- Updated `frontend/Dockerfile` to run `deps` and `builder` stages natively on `--platform=$BUILDPLATFORM` while keeping the `runner` stage on the target architecture (`linux/amd64` and `linux/arm64`), eliminating Next.js 15 SWC `SIGILL` crashes under QEMU ARM64 emulation during multi-arch GHCR releases.
+- Added automated regression checks in `backend/tests/test_docker_multiarch.py` to keep `frontend/Dockerfile` build stages on `$BUILDPLATFORM`, preserve target-arch `runner` images, and guard against native runtime addons in `frontend/package.json`.
+
 ## [v0.13.0] - 2026-12-30
 
 ### Added

@@ -5,6 +5,12 @@
 Todas as mudanças relevantes do CareerGraph ficam registradas aqui em ordem cronológica reversa.
 Este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [v0.13.1] - 2026-12-31
+
+### Corrigido
+- Atualizamos o `frontend/Dockerfile` para executar os estágios `deps` e `builder` nativamente em `--platform=$BUILDPLATFORM`, mantendo o estágio `runner` na arquitetura alvo (`linux/amd64` e `linux/arm64`) e eliminando falhas `SIGILL` do compilador SWC do Next.js 15 sob emulação QEMU ARM64 nas releases multi-arch do GHCR.
+- Adicionamos testes automatizados de regressão em `backend/tests/test_docker_multiarch.py` para manter os estágios de build em `$BUILDPLATFORM`, preservar o `runner` na arquitetura alvo e alertar sobre módulos nativos em runtime no `frontend/package.json`.
+
 ## [v0.13.0] - 2026-12-30
 
 ### Adicionado

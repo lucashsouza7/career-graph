@@ -4,14 +4,14 @@
 
 O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos para cada vaga e valida cada arquivo exportado em um parser de PDF real.
 
-> **Versão Atual:** Aplicação `v0.13.0` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
+> **Versão Atual:** Aplicação `v0.13.1` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
 
 ## Versões Recentes
 | Versão | Data | Resumo |
 | :--- | :--- | :--- |
+| `v0.13.1` | 2026-12-31 | Corrigido o build Docker multi-arch (`linux/amd64` e `linux/arm64`) do frontend no GHCR executando `deps` e `builder` nativamente em `$BUILDPLATFORM` para eliminar falhas QEMU `SIGILL`, com testes automatizados de regressão. |
 | `v0.13.0` | 2026-12-30 | Assistente de Carreira RAG unificado (`/chat` com chat multimodal Recrutadores e Vagas + Coach de Perfil e Perfil Consolidado), Backup e Restauração com chaves criptografadas Argon2id + AES-256-GCM, Reset Seletivo e Hard Reset em 7 categorias, Visualizar CV, 10 diagramas Archify em SVG, Stack e docs atualizados e Staging comunitário (`extension-staging/`). |
 | `v0.12.0` | 2026-12-30 | ATS Orchestrator no LangGraph + 7 pares de especialistas em LangChain (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn e Genérico), auditoria dos Agentes 0 a 4 e agregação SQL de telemetria, modal de atualização sem Gatekeeper, imagens Docker multi-arch no GHCR (`ghcr.io`) e IDs `CG-XXX` alinhados por Sprint. |
-| `v0.11.1` | 2026-12-29 | Substituímos `next/font/google` por stacks de fonte CSS offline-safe para que `docker compose up --build` funcione com confiabilidade sem depender de rede externa de fontes. |
 
 Veja o histórico completo em [CHANGELOG.pt-BR.md](./CHANGELOG.pt-BR.md).
 
