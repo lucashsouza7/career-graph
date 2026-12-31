@@ -19,7 +19,7 @@
 - **Adversarial Verification Findings (3-State Verdicts):**
   - **`confirmed`:** None remaining (all 6 pre-launch security/CI findings `CG-AUDIT-01`..`06` remediated and covered by automated tests).
   - **`needs_validation`:** None.
-  - **`rejected`:** `git_privacy_hygiene.py audit` reported 7 false positives on Docker's non-root container user `/home/appuser` (zero real personal paths, emails, or LAN IPs in worktree).
+  - **`rejected`:** `git_privacy_hygiene.py audit` reported 7 false positives on Docker's non-root container user `/home/appuser` (zero real personal paths, emails, or LAN IPs in worktree); `CVE-2026-137940` (Pillow `13.0.0` Moderate `ImageMath` TIFF `SIGFPE` DoS, no upstream PyPI fix yet) verified unreachable (`0` `ImageMath` usages in `backend/app/`, TIFF uploads blocked) and explicitly documented via `--ignore-vuln CVE-2026-137940` in `.github/workflows/ci.yml` until `pillow>=13.1.0` releases.
 - **Unused Dependency & Dead Code Audit (`DF-002g`):** `PASS` — Verified all `28` direct backend deps and `4` direct frontend deps are active; removed `7` unreachable pre-Sprint-10 frontend components (`6,381` lines) and `513` dead i18n keys; pinned `backend/uv.lock` and `frontend/pnpm-lock.yaml`.
 - **GitHub Repository Settings Sync (`DF-002f` — `PUBLIC`):** `NO (settings aligned)` — All 4 required CI job names (`secret-scan`, `backend`, `frontend`, `extension`) remain unchanged; ruleset, Actions, General release immutability, Advanced Security, and GHCR Public + Write stay synced.
 - **Legal & Compliance Verdict (`DF-007`):** `PASS`

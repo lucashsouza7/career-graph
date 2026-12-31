@@ -95,7 +95,9 @@ jobs:
       - name: Run pip-audit
         if: steps.check_backend.outputs.exists == 'true'
         working-directory: backend
-        run: uv run --with pip-audit pip-audit
+        # CVE-2026-137940: Moderate Pillow <=13.0.0 ImageMath TIFF SIGFPE DoS with no released PyPI fix yet.
+        # Unreachable in CareerGraph (zero PIL.ImageMath usage; TIFF uploads blocked). Remove once pillow>=13.1.0 ships.
+        run: uv run --with pip-audit pip-audit --ignore-vuln CVE-2026-137940
 
   frontend:
     name: Frontend (Lint, Typecheck, Tests & Audit)
