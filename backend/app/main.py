@@ -11,11 +11,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.batches import router as batches_router
+from app.api.chat import router as chat_router
+from app.api.coach import router as coach_router
 from app.api.health import router as health_router
 from app.api.jobs import router as jobs_router
 from app.api.llm import router as llm_router
 from app.api.onboarding import router as onboarding_router
 from app.api.rag import router as rag_router
+from app.api.system import router as system_router
 from app.api.tailor import router as tailor_router
 from app.api.telemetry import router as telemetry_router
 from app.api.tracker import router as tracker_router
@@ -114,6 +117,9 @@ def create_app() -> FastAPI:
     app.include_router(batches_router)
     app.include_router(tracker_router)
     app.include_router(telemetry_router)
+    app.include_router(chat_router)
+    app.include_router(coach_router)
+    app.include_router(system_router)
     return app
 
 

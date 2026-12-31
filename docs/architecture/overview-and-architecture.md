@@ -46,37 +46,7 @@ CareerGraph solves this with a local multi-agent pipeline built on FastAPI, Lang
 
 ## 3. System Architecture
 
-```mermaid
-flowchart TB
-    subgraph Client["User Machine (Browser)"]
-        EXT["Browser Extension (MV3)<br/>1-Click Capture + Localhost Bridge"]
-        UI["Next.js Web UI (v5 Split Workbench)<br/>Setup, Jobs Hub, CV Analysis, Memory, Settings, Status, Add-on"]
-    end
-
-    subgraph API["Backend Container (FastAPI + Python 3.11)"]
-        REST["REST API + Native W3C SSE<br/>/api/v1/*"]
-        INGEST["Job Ingestion + Dedup<br/>ATS Detector + Playwright SSRF Proxy"]
-        BATCH["Linear Batch Orchestrator<br/>Per-Item Cancellation + HITL Wakeup"]
-        GRAPH["LangGraph Pipeline<br/>Agents 0 to 4 + Humanizer"]
-        POOL["LLM Factory & Key Pool<br/>AES-256-GCM Vault + Live Models"]
-        EXPORT["Export & Audit Engine<br/>WeasyPrint PDF, DOCX, MD, ZIP, pdfplumber"]
-    end
-
-    subgraph Data["Local Infrastructure (Docker Compose)"]
-        PG[("PostgreSQL 16 + pgvector<br/>Tables, RAG Vectors, Telemetry, Checkpoints")]
-        EMB["FastEmbed ONNX<br/>Multilingual Local Embeddings"]
-    end
-
-    EXT -->|"Localhost POST + Version Bridge"| UI
-    UI <-->|"HTTP + SSE via /api/backend"| REST
-    REST --> INGEST
-    REST <--> BATCH
-    BATCH <--> GRAPH
-    GRAPH --> POOL
-    GRAPH <--> EMB
-    GRAPH <--> EXPORT
-    INGEST & BATCH & GRAPH & POOL <--> PG
-```
+![CareerGraph System Architecture](../assets/system-architecture-en.svg)
 
 ---
 
@@ -89,10 +59,11 @@ The Web UI follows the `v5 Split Workbench` design system with Light and Dark th
 | `/` | Smart router: sends first-time users to `/setup` until LLM access and a Base CV are ready, then defaults to `/jobs`. |
 | `/setup` | Six-step guided setup: system readiness, API vault or local Ollama assistant, Base CV upload, bilingual profile deep-dive interview, browser extension install guide, and completion summary. |
 | `/jobs` | Unified Jobs Hub combining job capture (up to 100 URLs or browser extension), linear batch execution with inline HITL cards, bulk ZIP export, priority reordering, drag-and-drop Kanban and Asana-style grouped Table views across six stages (`Queue`, `CV Ready`, `Applied`, `Interview`, `Approved`, `Rejected`), and a 50% slide-over Job Inspector with Cover Letter and Recruiter Message generation. |
+| `/chat` | Unified Career Assistant with two RAG-grounded tabs: **Recruiter & Jobs** (draft grounded replies to recruiter messages/screening questions or paste a JD to launch CV tailoring) and **Profile Coach** (multi-platform profile review via user-supplied PDF or pasted text, zero scraping, fed by living Notifications Bell suggestions). |
 | `/analysis/[runId]` | Full CV Analysis panel with Recruiter Scorecard, explainable What Changed and Why diff, side-by-side Human vs. Machine (`pdfplumber`) view, and Cover Letter and Recruiter Message studio. |
 | `/memory` | Bilingual Career Memory manager backed by `pgvector` with keyword and cross-lingual semantic search, manual CRUD, automatic EN/PT-BR translation progress modal, and zero-secret JSON backup export and import. |
 | `/settings` | LLM and Vault settings: provider keys with bulk paste and live validation progress, Consultation Priority Flow routing, Key Health monitor, and optional Argon2id vault passphrase lock. |
-| `/status` | Live health checks for PostgreSQL, `pgvector`, Backend API, and Native AI Execution Telemetry, plus version status and one-click updater scripts. |
+| `/status` | Live health checks for PostgreSQL, `pgvector`, Backend API, and Native AI Execution Telemetry, plus version status and Gatekeeper-free OS-aware update commands (`./scripts/update.sh` / `.\scripts\update.ps1`). |
 | `/addon` | Live browser extension version detection, update guidance, and multi-browser installation instructions (Chrome, Edge, Brave, Arc). |
 
 ---

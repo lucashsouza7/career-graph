@@ -108,6 +108,27 @@ def _format_validation_error(exc: ValidationError) -> str:
     return f"Invalid backup format at '{loc_str}': {msg}"
 
 
+@router.get("/base-cv")
+async def get_active_base_cv(session: DbSession) -> dict[str, Any]:
+    """Return the active Base CV metadata and extracted plain text, or has_base_cv=False."""
+    cv_stmt = (
+        select(BaseCv).where(BaseCv.is_active.is_(True)).order_by(BaseCv.created_at.desc()).limit(1)
+    )
+    active_cv = (await session.execute(cv_stmt)).scalar_one_or_none()
+    if active_cv is None:
+        return {"has_base_cv": False}
+    return {
+        "has_base_cv": True,
+        "id": str(active_cv.id),
+        "filename": active_cv.filename,
+        "content_type": active_cv.content_type,
+        "file_size_bytes": active_cv.file_size_bytes,
+        "detected_language": active_cv.detected_language,
+        "created_at": _iso_utc(active_cv.created_at),
+        "raw_text": active_cv.raw_text,
+    }
+
+
 @router.get("/facts")
 async def list_rag_facts(
     session: DbSession,

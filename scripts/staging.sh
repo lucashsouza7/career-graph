@@ -50,7 +50,7 @@ if css_path.is_file():
         encoding="utf-8",
     )
 
-print("Generated untracked staging extension at ./extension-staging/")
+print("Synced staging extension at ./extension-staging/")
 EOF
 }
 
@@ -66,7 +66,7 @@ case "${ACTION}" in
     ;;
   extension)
     generate_staging_extension
-    echo "Load ./extension-staging/ via chrome://extensions -> Load unpacked (ignored by git)."
+    echo "Load ./extension-staging/ via chrome://extensions -> Load unpacked."
     ;;
   down)
     command -v docker >/dev/null 2>&1 || { echo "Error: 'docker' is required." >&2; exit 1; }

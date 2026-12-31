@@ -100,15 +100,37 @@ def render_prompt_template(
     return "\n\n".join(system_parts), "\n\n".join(human_parts)
 
 
+def _build_human_message(
+    user_prompt: str,
+    image_attachments: list[dict[str, str]] | None = None,
+) -> HumanMessage:
+    """Build a text-only or multimodal LangChain HumanMessage when images are attached."""
+    if not image_attachments:
+        return HumanMessage(content=user_prompt)
+    blocks: list[dict[str, Any]] = [{"type": "text", "text": user_prompt}]
+    for img in image_attachments:
+        mime = img["mime_type"]
+        b64 = img["data_base64"]
+        blocks.append(
+            {
+                "type": "image_url",
+                "image_url": {"url": f"data:{mime};base64,{b64}"},
+            }
+        )
+    return HumanMessage(content=blocks)
+
+
 async def invoke_structured_model_with_usage(
     chat_model: Any,
     system_prompt: str,
     user_prompt: str,
     schema: type[SchemaT],
     timeout_seconds: float = DEFAULT_LLM_TIMEOUT_SECONDS,
+    image_attachments: list[dict[str, str]] | None = None,
 ) -> tuple[SchemaT, TokenUsage]:
     """Invoke a chat model for a Pydantic schema and return (parsed_output, token_usage)."""
-    messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_prompt)]
+    human_msg = _build_human_message(user_prompt, image_attachments)
+    messages = [SystemMessage(content=system_prompt), human_msg]
     try:
         try:
             structured_model = chat_model.with_structured_output(schema, include_raw=True)
@@ -142,7 +164,7 @@ async def invoke_structured_model_with_usage(
         "Respond ONLY with valid JSON matching this schema (no markdown, no commentary): "
         f"{compact_schema}"
     )
-    raw_messages = [SystemMessage(content=json_hint), HumanMessage(content=user_prompt)]
+    raw_messages = [SystemMessage(content=json_hint), human_msg]
     raw_response = await asyncio.wait_for(
         chat_model.ainvoke(raw_messages),
         timeout=timeout_seconds,
@@ -158,6 +180,7 @@ async def invoke_structured_model(
     user_prompt: str,
     schema: type[SchemaT],
     timeout_seconds: float = DEFAULT_LLM_TIMEOUT_SECONDS,
+    image_attachments: list[dict[str, str]] | None = None,
 ) -> SchemaT:
     """Invoke a chat model for a Pydantic schema with JSON completion fallback."""
     parsed, usage = await invoke_structured_model_with_usage(
@@ -166,6 +189,7 @@ async def invoke_structured_model(
         user_prompt=user_prompt,
         schema=schema,
         timeout_seconds=timeout_seconds,
+        image_attachments=image_attachments,
     )
     _last_token_usage_var.set(usage)
     return parsed
@@ -185,6 +209,7 @@ async def run_structured_agent_call(
     timeout_seconds: float = DEFAULT_LLM_TIMEOUT_SECONDS,
     agent_name: str | None = None,
     operation: str | None = None,
+    image_attachments: list[dict[str, str]] | None = None,
 ) -> tuple[SchemaT, LlmExecutionMeta]:
     """Execute a structured agent LLM call through KeyPoolManager with telemetry recording."""
     if prompt_template is not None:
@@ -224,13 +249,16 @@ async def run_structured_agent_call(
         )
         token = _last_token_usage_var.set((None, None, None))
         try:
-            parsed = await invoke_structured_model(
-                chat_model=chat_model,
-                system_prompt=resolved_system,
-                user_prompt=resolved_user,
-                schema=schema,
-                timeout_seconds=resolved_timeout,
-            )
+            invoke_kwargs: dict[str, Any] = {
+                "chat_model": chat_model,
+                "system_prompt": resolved_system,
+                "user_prompt": resolved_user,
+                "schema": schema,
+                "timeout_seconds": resolved_timeout,
+            }
+            if image_attachments:
+                invoke_kwargs["image_attachments"] = image_attachments
+            parsed = await invoke_structured_model(**invoke_kwargs)
             captured_usage[0] = _last_token_usage_var.get()
         finally:
             _last_token_usage_var.reset(token)

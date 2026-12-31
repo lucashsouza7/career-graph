@@ -53,6 +53,7 @@ export const en = {
   "nav.setup": "Setup",
   "nav.onboarding": "Onboarding",
   "nav.jobs": "Jobs",
+  "nav.assistant": "Assistant",
   "nav.batches": "Batch Queue",
   "nav.tracker": "Tracker",
   "nav.memory": "Memory",
@@ -1773,6 +1774,259 @@ export const en = {
   "jobsHub.toastMinChars": "Paste at least {min} characters.",
   "jobsHub.toastEnterUrl": "Enter a valid job URL.",
   "jobsHub.toastBatchLimit": "Provide between 1 and 100 job URLs.",
+
+  // Career Assistant Workspace (/chat - Recruiter & Jobs + Profile Coach)
+  "assistant.title": "Career Assistant",
+  "assistant.subtitle":
+    "Two focused workspaces grounded in your real Base CV and local Career Memory.",
+  "assistant.tabRecruiter": "Recruiter & Jobs",
+  "assistant.tabCoach": "Profile Coach",
+  "assistant.tabListAria": "Assistant workspaces",
+  "assistant.ragBadge": "Grounded in Base CV + RAG Memory",
+  "assistant.zeroScrapingBadge": "Zero Scraping · PDF or Pasted Text Only",
+  "assistant.recruiterExplainTitle": "Not a generic chatbot: grounded in your real career history",
+  "assistant.recruiterExplainBody":
+    "Every reply pulls directly from your Base CV and local pgvector RAG Career Memory with zero fabrication. Use this workspace for specific recruiter messages, screening questions, or pasting a job description to launch CV tailoring directly.",
+  "assistant.coachExplainTitle": "Not a generic chatbot: evolves with your jobs and verified memory",
+  "assistant.coachExplainBody":
+    "Grounded in your Base CV and local pgvector RAG Career Memory with zero fabrication. Improve your overall profile across LinkedIn, Gupy, Workday, Indeed, portfolio, or custom sites using only your uploaded PDF or pasted text (zero scraping). New jobs and HITL answers continuously surface living suggestions in your Notifications Bell.",
+  "assistant.threadsTitle": "Conversations",
+  "assistant.newThreadBtn": "New Thread",
+  "assistant.creatingThread": "Creating...",
+  "assistant.deleteThreadAria": "Delete conversation {title}",
+  "assistant.threadsEmpty": "No conversations yet. Start a new thread to begin.",
+  "assistant.threadsLoadError": "Could not load conversations.",
+  "assistant.messagesLoadError": "Could not load messages for this conversation.",
+  "assistant.sendError": "Could not get a reply right now. Check your active AI provider and try again.",
+  "assistant.tailorLaunchError": "Could not launch CV tailoring. Check the pasted job description and try again.",
+  "assistant.uploadError": "Could not read this profile file. Use PDF, DOCX, Markdown, or TXT up to 10 MB.",
+  "assistant.modeLabel": "Reply Mode",
+  "assistant.modeRecruiterReply": "Recruiter Reply",
+  "assistant.modeScreeningQa": "Screening Q&A",
+  "assistant.modeJobTailor": "Paste JD -> Tailor",
+  "assistant.langLabel": "Output Language",
+  "assistant.langAuto": "Auto (match prompt)",
+  "assistant.recruiterEmptyTitle": "Start a grounded recruiter or job conversation",
+  "assistant.recruiterEmptyBody":
+    "Paste a recruiter message, a screening question, a screenshot, or a full job description. Replies cite real facts from your Career Memory and offer 1-click CV tailoring when a job description is detected.",
+  "assistant.recruiterPromptPlaceholder":
+    "Paste a recruiter message, screening question, job description, or screenshot (Cmd/Ctrl+V)...",
+  "assistant.sendBtn": "Send",
+  "assistant.sendingBtn": "Thinking...",
+  "assistant.thinkingBubble": "Thinking...",
+  "assistant.coachSubTabListAria": "Profile Coach views",
+  "assistant.coachSubTabChat": "Coach Chat",
+  "assistant.coachSubTabProfile": "My Consolidated Profile",
+  "assistant.citedMemoryLabel": "Cited Career Memory ({count})",
+  "assistant.launchTailorForJobBtn": "Launch CV Tailoring for this job",
+  "assistant.launchingTailorForJobBtn": "Launching CV Tailoring...",
+  "assistant.attachFileAria": "Attach image or file (up to 3)",
+  "assistant.attachFileBtn": "Attach",
+  "assistant.removeAttachmentAria": "Remove attachment {filename}",
+  "assistant.composerPasteHint":
+    "Tip: Press Cmd/Ctrl+V to paste screenshots (up to 5 MB) or use the paperclip to attach images, PDF, DOCX, MD, or TXT (max 3 files).",
+  "assistant.attachmentLimitError": "You can attach up to 3 files per message.",
+  "assistant.attachmentImageTooLarge": "Images must be 5 MB or smaller.",
+  "assistant.attachmentDocTooLarge": "Documents must be 10 MB or smaller.",
+  "assistant.attachmentUnsupported":
+    "Unsupported attachment type. Use PNG, JPEG, WebP, PDF, DOCX, MD, or TXT.",
+  "assistant.attachmentOnlyFallback": "Please review the attached file(s).",
+  "assistant.tailorCardTitle": "Launch CV Tailoring Directly",
+  "assistant.tailorCardDesc":
+    "Paste a full job description (at least 40 characters) to add it to your pipeline and start a tailored CV immediately.",
+  "assistant.tailorJobTitlePlaceholder": "Job title (optional)",
+  "assistant.tailorCompanyPlaceholder": "Company (optional)",
+  "assistant.tailorJobTextPlaceholder": "Paste the full job description here...",
+  "assistant.tailorLaunchBtn": "Launch CV Tailoring",
+  "assistant.tailorLaunchingBtn": "Starting tailoring...",
+  "assistant.tailorLaunchedTitle": "CV Tailoring Started",
+  "assistant.tailorLaunchedLink": "Track progress in Jobs",
+  "assistant.tailorMinChars": "Paste at least 40 characters of the job description.",
+  "assistant.coachPlatformLabel": "Target Platform",
+  "assistant.platform.linkedin": "LinkedIn",
+  "assistant.platform.gupy": "Gupy",
+  "assistant.platform.workday": "Workday",
+  "assistant.platform.indeed": "Indeed",
+  "assistant.platform.portfolio": "Portfolio",
+  "assistant.platform.custom": "Custom",
+  "assistant.coachSourceTitle": "Your Profile Source (Optional)",
+  "assistant.coachUploadBtn": "Upload PDF / DOCX / TXT",
+  "assistant.coachUploading": "Reading file...",
+  "assistant.coachPasteToggle": "Paste Profile Text",
+  "assistant.coachPastePlaceholder":
+    "Paste your current headline, About section, or profile text here...",
+  "assistant.coachSavePasteBtn": "Attach Pasted Text",
+  "assistant.coachSourceAttachedFile": "Attached file: {filename}",
+  "assistant.coachSourceAttachedText": "Profile text attached ({chars} chars)",
+  "assistant.coachSourceNone": "No profile snapshot attached yet. Coaching will still use your Base CV and RAG Memory.",
+  "assistant.coachEmptyTitle": "Review and strengthen your profile",
+  "assistant.coachEmptyBody":
+    "Tell the coach which platform(s) you want to improve (LinkedIn, Gupy, Workday, Indeed, portfolio, or any custom site), paste a screenshot or upload your profile PDF, and get grounded improvements.",
+  "assistant.coachPromptPlaceholder":
+    "Ask how to improve your profile on any platform, or paste a screenshot (Cmd/Ctrl+V)...",
+  "assistant.livingBannerTitle": "Living Profile Suggestions ({count})",
+  "assistant.livingBannerSubtitle":
+    "Generated from your recent jobs and HITL answers.",
+  "assistant.livingUsePrompt": "Apply in Coach",
+  "assistant.livingDismiss": "Dismiss",
+  "assistant.livingEvidence": "{count} signals",
+  "assistant.masterProfileTitle": "My Consolidated Profile",
+  "assistant.masterProfileSubtitle":
+    "Your unified profile data (Headline, Summary, Experiences with start/end dates, Education, Courses & Certifications, Skills, and Languages), kept up to date from your Base CV, RAG memory, and Coach updates, ready to copy to LinkedIn, Gupy, Workday, Indeed, or any portal.",
+  "assistant.masterProfileSyncBtn": "Sync with AI from CV + RAG",
+  "assistant.masterProfileSyncing": "Extracting with AI...",
+  "assistant.masterProfileSyncedToast":
+    "My Consolidated Profile synced from your Base CV and RAG Memory.",
+  "assistant.masterProfileSyncError":
+    "Could not sync My Consolidated Profile right now. Try again.",
+  "assistant.masterProfileLoadError":
+    "Could not load My Consolidated Profile.",
+  "assistant.masterProfileEmpty":
+    "Your Consolidated Profile has not been synced yet. Click Sync with AI from CV + RAG to assemble your Headline, Summary, Experiences, Education, Courses & Certifications, Skills, and Languages ready to copy into LinkedIn, Gupy, Workday, Indeed, or any portal.",
+  "assistant.masterProfileLastSynced": "Synced: {ts}",
+  "assistant.masterProfileHeadline": "Headline",
+  "assistant.masterProfileSummary": "Summary",
+  "assistant.masterProfileExperiences": "Experiences",
+  "assistant.masterProfileEducation": "Education",
+  "assistant.masterProfileCourses": "Courses & Certifications",
+  "assistant.masterProfileSkills": "Skills & Languages",
+  "assistant.masterProfileLanguagesLabel": "Languages",
+  "assistant.masterProfilePresent": "Present",
+  "assistant.masterProfileNoItems": "No items recorded yet.",
+  "assistant.roleUser": "You",
+  "assistant.roleAssistant": "CareerGraph Assistant",
+  "assistant.defaultRecruiterTitle": "Recruiter & Jobs Thread",
+  "assistant.defaultCoachTitle": "Profile Coach ({platform})",
+  "assistant.defaultCoachThreadTitle": "Profile Coach Session",
+  "assistant.mobileThreadsBtn": "Threads",
+
+  // Living Coach Suggestions in Notifications Bell
+  "notifications.coachSectionTitle": "Living Profile Suggestions",
+  "notifications.coachOpenInCoach": "Open in Profile Coach",
+  "notifications.coachDismiss": "Dismiss",
+  "notifications.coachEvidence": "{count} signals",
+  "notifications.coachBadgeJobTrend": "Job Trend",
+  "notifications.coachBadgeHitl": "New Memory",
+
+  // Profile Drawer: Computer Migration Backup & Danger Zone
+  "drawer.backupTitle": "Backup & Computer Migration",
+  "drawer.backupDesc":
+    "Export all CareerGraph data (Base CV, RAG memory, jobs, tailored CVs, outreach, chats, suggestions, and optional password-encrypted LLM API keys) to move to a new computer, or import a backup file on a new machine.",
+  "drawer.backupOpenBtn": "Export / Import Workspace Backup",
+  "drawer.dangerTitle": "Danger Zone",
+  "drawer.dangerDesc":
+    "Selectively clear specific data categories or run a full hard reset to return CareerGraph to a fresh install.",
+  "drawer.dangerResetBtn": "Selective / Full Hard Reset",
+
+  // Workspace Backup Modal
+  "backup.modalTitle": "Workspace Backup & Restore",
+  "backup.modalSubtitle":
+    "Move your CareerGraph workspace to another computer or restore a previous snapshot.",
+  "backup.securityNotice":
+    "Security note: API keys and model routing are only included when you enable encryption and set a Backup Password (AES-256-GCM + Argon2id). Keys are never stored in plaintext.",
+  "backup.tabExport": "Export Backup",
+  "backup.tabImport": "Import Backup",
+  "backup.exportDesc":
+    "Downloads a single JSON file containing your Base CV, RAG Career Memory, jobs, tailored CVs, outreach drafts, assistant threads, profile suggestions, and optional encrypted LLM API keys.",
+  "backup.includeLlmKeysLabel":
+    "Include LLM API keys & model routing (encrypted with password)",
+  "backup.includeLlmKeysHint":
+    "Encrypted inside the JSON file with AES-256-GCM + Argon2id using the Backup Password below. Never stored in plaintext.",
+  "backup.passphraseLabel": "Backup Password (min. 6 characters)",
+  "backup.showPassword": "Show password",
+  "backup.hidePassword": "Hide password",
+  "backup.passphrasePlaceholder": "Enter a strong password to encrypt API keys...",
+  "backup.passphraseTooShort":
+    "Enter a backup password with at least 6 characters.",
+  "backup.exportVaultLocked":
+    "Your local vault is locked. Unlock it in LLM & Vault before exporting encrypted API keys.",
+  "backup.exportBtn": "Download Workspace Backup (.json)",
+  "backup.exporting": "Preparing backup...",
+  "backup.exportSuccess": "Workspace backup downloaded.",
+  "backup.exportError": "Could not export workspace backup. Try again.",
+  "backup.importDesc":
+    "Select a CareerGraph workspace backup (.json, max 25 MB). RAG facts will be re-embedded locally automatically.",
+  "backup.importModeLabel": "Import Mode",
+  "backup.importModeMerge": "Merge with existing data",
+  "backup.importModeReplace": "Replace current workspace",
+  "backup.importFileLabel": "Backup File (.json)",
+  "backup.importSelectFile": "Choose .json backup file",
+  "backup.importEncryptedBadge":
+    "Encrypted LLM API keys & model routing detected in this backup",
+  "backup.importPassphraseLabel":
+    "Backup Password (required to decrypt API keys)",
+  "backup.importPassphrasePlaceholder":
+    "Enter the password used when exporting this backup...",
+  "backup.importPassphraseRequired":
+    "This backup includes encrypted API keys. Enter the backup password to restore.",
+  "backup.importInvalidPassphrase":
+    "Incorrect backup password.\nCould not decrypt the API keys and model routing.",
+  "backup.importBtn": "Import Workspace Backup",
+  "backup.importing": "Importing and re-indexing...",
+  "backup.importSuccess":
+    "Workspace restored. Imported {jobs} job(s), {facts} memory fact(s), and {chats} conversation(s).",
+  "backup.importSuccessReloading":
+    "Workspace restored ({jobs} job(s), {facts} fact(s), {chats} chat(s)). Refreshing page...",
+  "backup.importInvalidFile": "Please choose a valid CareerGraph JSON backup file.",
+  "backup.importTooLarge": "Backup file exceeds the 25 MB limit.",
+  "backup.importError": "Could not import backup file. Check the file format and try again.",
+
+  // Selective & Full Hard Reset Modal
+  "reset.modalTitle": "Selective & Full Hard Reset",
+  "reset.modalSubtitle":
+    "Choose exactly what to wipe from this machine. Checked items are permanently deleted.",
+  "reset.backupShortcut": "Need to save your data first? Export a workspace backup",
+  "reset.loadingPreview": "Loading live workspace counts...",
+  "reset.previewError": "Could not load current item counts.",
+  "reset.selectAllLabel": "Select All (Full Hard Reset)",
+  "reset.selectAllHint": "Wipes all local database data, vault keys, and browser preferences.",
+  "reset.cat.base_cv.title": "Base CV & Setup Progress",
+  "reset.cat.base_cv.desc": "Removes your uploaded Base CV and resets onboarding progress.",
+  "reset.cat.base_cv.countPresent": "1 Base CV stored",
+  "reset.cat.base_cv.countEmpty": "No Base CV stored",
+  "reset.cat.rag_memory.title": "Career Memory (RAG & Embeddings)",
+  "reset.cat.rag_memory.desc": "Deletes all verified career facts and local pgvector embeddings.",
+  "reset.cat.rag_memory.count": "{count} fact(s)",
+  "reset.cat.jobs_and_runs.title": "Jobs, Batches, Tailored CVs & Outreach",
+  "reset.cat.jobs_and_runs.desc": "Cancels active batches and deletes jobs, tailored resumes, outreach drafts, and exported files.",
+  "reset.cat.jobs_and_runs.count": "{jobs} job(s) · {runs} tailored CV(s) · {batches} batch(es)",
+  "reset.cat.chat_and_coach.title": "Career Chat & Profile Coach History",
+  "reset.cat.chat_and_coach.desc": "Deletes all assistant threads, messages, and living profile suggestions.",
+  "reset.cat.chat_and_coach.count": "{sessions} thread(s) · {messages} message(s) · {suggestions} suggestion(s)",
+  "reset.cat.telemetry.title": "AI Activity Telemetry Logs",
+  "reset.cat.telemetry.desc": "Clears local LLM token, latency, and provider routing logs.",
+  "reset.cat.telemetry.count": "{events} event(s)",
+  "reset.cat.llm_and_vault.title": "LLM API Keys, Vault Passphrase & Model Routing",
+  "reset.cat.llm_and_vault.desc": "Wipes encrypted keys, model routes, vault passphrase, and rotates master.key.",
+  "reset.cat.llm_and_vault.count": "{keys} key(s) · {routes} route(s)",
+  "reset.cat.browser_preferences.title": "Browser UI Preferences & Local Notifications",
+  "reset.cat.browser_preferences.desc": "Resets theme, language, default tailoring rules, and saved browser notifications.",
+  "reset.cat.browser_preferences.count": "Local browser storage",
+  "reset.warningSummary":
+    "This action permanently deletes the {count} selected category(ies) and cannot be undone.",
+  "reset.confirmLabel": "Type RESET to confirm",
+  "reset.confirmPlaceholder": "RESET",
+  "reset.submitBtn": "Permanently Reset Selected ({count})",
+  "reset.submittingBtn": "Resetting workspace...",
+  "reset.errorSelectOne": "Select at least one category to reset.",
+  "reset.errorSubmit": "Reset failed. Check backend logs and try again.",
+  "reset.successMessage": "Selected workspace data has been cleared.",
+
+  // Base CV Viewer Modal
+  "baseCvViewer.openBtn": "View Base CV",
+  "baseCvViewer.modalTitle": "Active Base CV",
+  "baseCvViewer.modalAria": "Active Base CV viewer",
+  "baseCvViewer.copyTextBtn": "Copy Text",
+  "baseCvViewer.copiedToast": "Base CV text copied to clipboard.",
+  "baseCvViewer.copyErrorToast": "Could not copy Base CV text.",
+  "baseCvViewer.loadError": "Could not load the active Base CV text.",
+  "baseCvViewer.notFound": "No active Base CV is stored yet.",
+  "baseCvViewer.emptyText": "No extracted text is available for this Base CV.",
+  "baseCvViewer.extractedTextLabel": "Extracted CV Text",
+  "baseCvViewer.filenameLabel": "Filename",
+  "baseCvViewer.languageLabel": "Language",
+  "baseCvViewer.sizeLabel": "Size",
+  "baseCvViewer.uploadedLabel": "Uploaded",
 } as const;
 
 export type TranslationKey = keyof typeof en;

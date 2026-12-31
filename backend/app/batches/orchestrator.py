@@ -273,16 +273,37 @@ class BatchOrchestrator:
         self._events.pop(batch_id, None)
         self._cancelled_batches.discard(batch_id)
 
-    async def shutdown(self) -> None:
-        """Cancel all active batch worker tasks cleanly on application shutdown."""
-        tasks = list(self._tasks.values())
-        for task in tasks:
-            task.cancel()
-        if tasks:
-            await asyncio.gather(*tasks, return_exceptions=True)
+    async def cancel_all_active_batches(self) -> int:
+        """Cancel all active batch workers and in-flight item tasks cleanly before a reset."""
+        active_batch_ids = list(self._tasks.keys())
+        for batch_id in active_batch_ids:
+            self._cancelled_batches.add(batch_id)
+            self.notify_batch(batch_id)
+
+        item_tasks = list(self._active_item_tasks.values())
+        for item_task in item_tasks:
+            if not item_task.done():
+                item_task.cancel()
+
+        worker_tasks = list(self._tasks.values())
+        for worker_task in worker_tasks:
+            if not worker_task.done():
+                worker_task.cancel()
+
+        all_tasks = [*item_tasks, *worker_tasks]
+        if all_tasks:
+            await asyncio.gather(*all_tasks, return_exceptions=True)
+
+        self._active_item_tasks.clear()
         self._tasks.clear()
         self._events.clear()
         self._cancelled_batches.clear()
+        self._cancelled_items.clear()
+        return len(active_batch_ids)
+
+    async def shutdown(self) -> None:
+        """Cancel all active batch worker tasks cleanly on application shutdown."""
+        await self.cancel_all_active_batches()
 
     async def _load_batch_and_items(
         self,

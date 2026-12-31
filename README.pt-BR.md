@@ -4,36 +4,25 @@
 
 O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos para cada vaga e valida cada arquivo exportado em um parser de PDF real.
 
-> **Versão Atual:** Aplicação `v0.12.0` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
+> **Versão Atual:** Aplicação `v0.13.0` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
 
 ## Versões Recentes
 | Versão | Data | Resumo |
 | :--- | :--- | :--- |
+| `v0.13.0` | 2026-12-30 | Assistente de Carreira RAG unificado (`/chat` com chat multimodal Recrutadores e Vagas + Coach de Perfil e Perfil Consolidado), Backup e Restauração com chaves criptografadas Argon2id + AES-256-GCM, Reset Seletivo e Hard Reset em 7 categorias, Visualizar CV, 10 diagramas Archify em SVG, Stack e docs atualizados e Staging comunitário (`extension-staging/`). |
 | `v0.12.0` | 2026-12-30 | ATS Orchestrator no LangGraph + 7 pares de especialistas em LangChain (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn e Genérico), auditoria dos Agentes 0 a 4 e agregação SQL de telemetria, modal de atualização sem Gatekeeper, imagens Docker multi-arch no GHCR (`ghcr.io`) e IDs `CG-XXX` alinhados por Sprint. |
 | `v0.11.1` | 2026-12-29 | Substituímos `next/font/google` por stacks de fonte CSS offline-safe para que `docker compose up --build` funcione com confiabilidade sem depender de rede externa de fontes. |
-| `v0.11.0` | 2026-12-29 | Telemetria Nativa de IA no PostgreSQL (paginação e limpeza automática em 7 dias) no lugar do Arize Phoenix, Staging isolado, exclusão em lote em todas as 6 fases de `/jobs`, rótulos amigáveis de saúde, Bulk Paste único para chaves, botão único `Salvar Roteamento`, correção para modelos Ollama *thinking* e releases bilíngues. |
 
 Veja o histórico completo em [CHANGELOG.pt-BR.md](./CHANGELOG.pt-BR.md).
 
-## Últimas Atualizações (`v0.12.0`, Sprint 12)
-- Adicionamos o **ATS Orchestrator** determinístico no LangGraph roteando cada vaga via `StateGraph.add_conditional_edges` para 7 pares de especialistas em LangChain `ChatPromptTemplate` (`gupy`, `workday`, `greenhouse`, `lever`, `ashby`, `linkedin` e `generic`) na escrita e auditoria ATS, com checagens determinísticas e 24 evals offline por plataforma sem chamadas extras de LLM.
-- Auditamos os Agentes 0 a 4 no backend: Agente 0 unificado no runner compartilhado, `escape_xml_delimiters` aplicado nos 5 agentes, piso de precisão RAG (`0.25` com garantia top-3) no Agente 1 e agregação SQL (`COUNT`/`SUM`/`AVG`/`GROUP BY`) no endpoint `/api/v1/telemetry/events`.
-- Redesenhamos o modal **Atualizar o CareerGraph** para remover o download de scripts pelo navegador e destacar a cópia em 1 clique do comando por SO (`./scripts/update.sh` ou `.\scripts\update.ps1`), eliminando alertas do macOS Gatekeeper e Windows SmartScreen.
-- Estendemos `.github/workflows/release.yml` para publicar imagens multi-arch (`linux/amd64`, `linux/arm64`) no `ghcr.io`, permitindo atualizar containers em ~15 segundos via `docker compose pull && docker compose up -d` com fallback automático para build local.
+## Últimas Atualizações (`v0.13.0`, Sprint 13)
+- Adicionamos o **Assistente de Carreira** unificado (`/chat`) com duas abas ancoradas no RAG: **Recrutadores e Vagas** (chat multimodal com prints/arquivos, detecção estrita do idioma da mensagem, citações verificadas e Adaptação de CV em 1 clique) e **Coach de Perfil** (otimização multiplataforma sem scraping, **Meu Perfil Consolidado** extraído por IA já no upload do CV Base e alertas padronizados no Sino).
+- Adicionamos **Backup e Restauração Completa** (com telemetria e opção de chaves/roteamento criptografados com Argon2id + AES-256-GCM e recarregamento automático no import), **Reset Seletivo e Hard Reset em 7 categorias** no drawer de Perfil e o modal **Visualizar CV** em `/setup` e `/memory`.
+- Recriamos todos os 10 diagramas em `README*.md` e `docs/architecture/*.md` como SVGs no padrão Archify em `docs/assets/`, atualizamos a Stack Técnica e todos os 10 documentos, isolamos as tags Docker de Staging (`careergraph-*:staging`), versionamos `extension-staging/` no Git e incluímos o guia de contribuição e o widget de Contribuidores.
 
 ## Como o CareerGraph Funciona
 
-```mermaid
-flowchart LR
-    EXT["Extensão do Navegador / URLs"] --> HUB["Central de Vagas (/jobs)"]
-    CV["Currículo Base + RAG Bilíngue (pgvector)"] --> A1["Agente 1: Analista de Vaga"]
-    HUB --> A1
-    A1 --> A2["Agente 2: Redator de CV ATS"]
-    A2 --> A3["Agente 3: Recrutador e Antialucinação"]
-    A3 -->|Ciclo de revisão| A2
-    A3 --> A4["Agente 4: Auditor de Parser (WeasyPrint + pdfplumber)"]
-    A4 --> OUT["Análise do CV (/analysis) + PDF/DOCX/MD/ZIP"]
-```
+![Como o CareerGraph Funciona](./docs/assets/how-careergraph-works-pt-br.svg)
 
 O CareerGraph executa cinco agentes especializados no LangGraph diretamente na sua máquina:
 
@@ -69,6 +58,7 @@ Abra `http://localhost:3000`. Na primeira execução, o sistema leva você ao Se
 | :--- | :--- |
 | Setup Guiado (assistente em 6 etapas) | `http://localhost:3000/setup` |
 | Central de Vagas (Captura, Lotes, Kanban e Tabela) | `http://localhost:3000/jobs` |
+| Assistente de Carreira (Chat Recrutador e Profile Coach) | `http://localhost:3000/chat` |
 | Análise do CV e Mensagens (por execução) | `http://localhost:3000/analysis/<runId>` |
 | Memória RAG Bilíngue e Backup JSON | `http://localhost:3000/memory` |
 | Configurações de IA, Cofre e Roteamento | `http://localhost:3000/settings` |
@@ -111,13 +101,33 @@ Validada em 12 portais e plataformas ATS: LinkedIn (vaga direta e busca em paine
 ## Stack Técnica (100% Open-Source)
 | Camada | Tecnologias |
 | :--- | :--- |
-| Backend | FastAPI (Python 3.11+), LangChain v1.x, LangGraph v1.x (`langgraph-checkpoint-postgres` v3.x), SQLAlchemy (async), Alembic |
-| Frontend | Next.js (App Router), React, TypeScript, Tailwind CSS, Lucide Icons, `pnpm` |
-| Extensão de Navegador | Vanilla JS/HTML/CSS Manifest V3 (sem dependências de build) |
-| Banco e RAG | PostgreSQL 16 + `pgvector`, `fastembed` (embeddings multilíngues locais via ONNX Runtime) |
+| Backend | FastAPI (Python 3.11+), Uvicorn, SQLAlchemy (async), `asyncpg`, `psycopg` v3, Alembic, Pydantic v2, `uv` |
+| IA e Multi-LLM | LangChain v1.x (`langchain-core`, `langchain-google-genai`, `langchain-openai`, `langchain-anthropic`, `langchain-ollama`), LangGraph v1.x (`langgraph-checkpoint-postgres` v3.x) |
+| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide Icons, `pnpm` |
+| Extensão de Navegador | Vanilla JS/HTML/CSS Manifest V3 (sem dependências de build; `extension/` para Produção e `extension-staging/` para Staging) |
+| Banco e RAG | PostgreSQL 16 + `pgvector` (HNSW 384d), `fastembed` (embeddings multilíngues locais via ONNX Runtime) |
 | Ingestão e Exportação | `httpx`, `beautifulsoup4`, `trafilatura`, `playwright`, `langdetect`, `WeasyPrint`, `Jinja2`, `python-docx`, `pdfplumber` |
-| Observabilidade | Logs estruturados em JSON (`stdout`/`stderr` com `correlation_id` e redação de segredos/PII) + telemetria nativa de IA no PostgreSQL (`/status#telemetry` e `/analysis/[runId]`) |
-| Execução | Docker Compose multi-arquitetura (`linux/amd64` e `linux/arm64` para macOS, Windows e Linux) |
+| Segurança | `cryptography` (cofre criptografado AES-256-GCM), `argon2-cffi` (senha Argon2id opcional), proxy SSRF com IP pinning |
+| Observabilidade e QA | Logs JSON estruturados (`correlation_id` + redação de segredos/PII), telemetria nativa de IA no PostgreSQL (`/status#telemetry`), `pytest`, `pytest -m eval`, `Ruff`, `DeepEval` local opcional |
+| Execução e Distribuição | Docker Compose multi-arquitetura (`linux/amd64`, `linux/arm64`), imagens automatizadas no `ghcr.io` e overlay isolado de Staging (`docker-compose.staging.yml`) |
+
+## Desenvolvimento Local, Staging Isolado e Como Contribuir
+O CareerGraph foi pensado para que qualquer pessoa da comunidade possa fazer fork, testar melhorias com segurança em ambiente isolado e enviar Pull Requests sem tocar nos seus dados pessoais de Produção (`localhost:3000`).
+
+1. **Faça um Fork e Clone** o repositório no GitHub, depois crie uma branch (`git checkout -b feat/sua-melhoria`).
+2. **Suba o Staging Isolado** nas portas `3001` (Web) e `8001` (API), com volumes Docker separados e imagens `:staging` isoladas:
+   ```bash
+   # macOS / Linux
+   ./scripts/staging.sh up
+
+   # Windows PowerShell
+   .\scripts\staging.ps1 up
+   ```
+3. **Carregue a Extensão de Staging:** Carregue a pasta `extension-staging/` em `chrome://extensions` (*Load unpacked*) para capturar vagas direto em `http://localhost:3001`.
+4. **Valide e Abra um Pull Request:** Execute `pytest`, `pytest -m eval` e `pnpm test`, envie sua branch para o seu fork e abra um Pull Request apontando para `main`. O GitHub Actions valida o PR automaticamente e todos os PRs aprovados entram na lista de Contribuidores abaixo.
+
+## Contribuidores
+[![Contribuidores](https://contrib.rocks/image?repo=lucashsouza7/career-graph)](https://github.com/lucashsouza7/career-graph/graphs/contributors)
 
 ## Feedback, Bugs e Sugestões de Melhoria
 Encontrou algum erro, falha de extração em um portal de vagas ou tem uma ideia de melhoria para o CareerGraph? Abra um relato diretamente na [guia de Issues do GitHub](https://github.com/lucashsouza7/career-graph/issues) ou fale comigo pelo [LinkedIn (Lucas Souza)](https://www.linkedin.com/in/lucashfsouza/).

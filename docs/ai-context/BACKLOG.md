@@ -6,12 +6,6 @@
 
 ## Approved Pre-1.0.0 Roadmap (Sprint Packages)
 
-### Sprint 13: RAG Career Chat & Open Multi-Platform Profile Coach
-| Sprint | ID | Title & User Value (Humanized) | Depends On | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| Sprint 13 | CG-013a | **RAG-Grounded Recruiter & Job Chat Workspace:** Add a direct chat screen connected to your Base CV and `pgvector` career memory where you can paste recruiter messages or screening questions to draft grounded, humanized replies, or paste a job description to launch CV tailoring directly from the conversation. | CG-010e, CG-012a | READY |
-| Sprint 13 | CG-013b | **Open Multi-Platform Profile Coach Chat & Living Notifications:** Build an open profile optimization chat workspace where you can review and improve your profile for any hiring platform (LinkedIn, Gupy, Workday, Indeed, portfolios, or custom portals using strictly user-supplied PDFs or pasted text, zero unauthorized scraping) and automatically receive living profile update suggestions in the Notifications Bell as new jobs and HITL answers reveal recurring requirements. | CG-012a | READY |
-
 ### Sprint 14: Impeccable Bilingual Visual QA & UX Copy Polish
 | Sprint | ID | Title & User Value (Humanized) | Depends On | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -29,6 +23,12 @@
 
 | Sprint | ID | Merged | Summary | Status |
 | :--- | :--- | :--- | :--- | :--- |
+| Sprint 13 | CG-013f | 2026-12-30 | Isolated Staging Docker image tags (`careergraph-backend:staging`, `careergraph-frontend:staging`) in `docker-compose.staging.yml`, tracked `extension-staging/` (`:3001`) in git for contributors, and parametrized `test_extension_manifest.py` across both extensions. | DONE |
+| Sprint 13 | CG-013e | 2026-12-30 | Updated bilingual Tech Stack tables, reconciled all 10 project documentation files removing retired references, added the Contributor Staging guide and `contrib.rocks` widget in `README*.md`, and ordered `LESSONS_LEARNED.md` newest first. | DONE |
+| Sprint 13 | CG-013d | 2026-12-30 | Rebuilt all 10 architecture and workflow diagrams across `README*.md` and `docs/architecture/*.md` as GitHub-safe Archify SVGs in `docs/assets/` verified with `svg_layout_lint.py` and rendered PNG Visual Eyes inspection. | DONE |
+| Sprint 13 | CG-013c | 2026-12-30 | Added Profile Full Workspace Backup & Restore (computer migration `.json` with telemetry and optional Argon2id + AES-256-GCM passphrase-encrypted LLM keys & routing, password eye toggle, `Enter` submit, and auto-reload on import), 7-category Selective & Full Hard Reset with typed `RESET` gate, and Base CV Viewer modal (`GET /api/v1/rag/base-cv`) in `/setup` and `/memory`. | DONE |
+| Sprint 13 | CG-013b | 2026-12-30 | Built Open Multi-Platform Profile Coach inside `/chat` (conversational platform discovery, zero scraping, LLM-extracted **My Consolidated Profile** sub-tab auto-populated on Base CV upload & synced from Base CV + RAG, and unified Notifications Bell suggestions opening a fresh Coach thread). | DONE |
+| Sprint 13 | CG-013a | 2026-12-30 | Built RAG-Grounded Recruiter & Job Chat inside unified `/chat` with free-form intent detection, clipboard screenshot paste (`Cmd/Ctrl+V`), multimodal image/document attachments, strict user-message language detection, optimistic thinking UX, verified RAG citations, and 1-click Launch CV Tailoring. | DONE |
 | Sprint 12 | CG-012e | 2026-12-30 | Sprint-aligned `CG-009a`..`CG-015b` backlog ID renumbering across 37 repository files and merged GitHub PR titles (`#11`, `#13`), with the `Sprint` column placed before `ID` in `BACKLOG.md`. | DONE |
 | Sprint 12 | CG-012d | 2026-12-30 | Automated multi-architecture (`linux/amd64`, `linux/arm64`) GHCR Docker image publishing in `.github/workflows/release.yml` plus pull-first `docker-compose.yml` and `scripts/update.{sh,ps1}` for ~15-second updates with automatic local-build fallback. | DONE |
 | Sprint 12 | CG-012c | 2026-12-30 | Gatekeeper-free `UpdateConfirmModal` removing browser script downloads and promoting one-click OS-aware copyable commands (`./scripts/update.sh` / `.\scripts\update.ps1`) with an OS switcher across EN and PT-BR (`1497` keys). | DONE |

@@ -305,6 +305,37 @@ class LocalVault:
         )
         return self.status()
 
+    async def reset_to_fresh_auto_key(self, session: AsyncSession) -> dict[str, Any]:
+        """Rotate master.key (0600), clear in-memory cache, and reinitialize auto_key mode."""
+        self._active_key = None
+        self._initialized = False
+        self._mode = "auto_key"
+
+        key_path = self._master_key_path()
+        if key_path.exists():
+            key_path.unlink(missing_ok=True)
+
+        self._active_key = self._load_or_create_master_key()
+        config = await session.get(VaultConfig, 1)
+        if config is None:
+            config = VaultConfig(id=1, mode="auto_key")
+            session.add(config)
+        else:
+            config.mode = "auto_key"
+            config.kdf_salt = None
+            config.check_nonce = None
+            config.check_ciphertext = None
+        self._initialized = True
+        await session.flush()
+        log_event(
+            logger,
+            logging.INFO,
+            "vault.reset_completed",
+            mode=self._mode,
+            unlocked=self.unlocked,
+        )
+        return self.status()
+
 
 _vault_instance: LocalVault | None = None
 

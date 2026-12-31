@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 580" width="780" height="503" role="img" aria-label="Arquitetura do Sistema CareerGraph">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0E7490"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#D97706"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="580" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="0" y="0" width="900" height="60" rx="14" fill="#FFFFFF"/>
+  <rect x="0" y="46" width="900" height="14" fill="#FFFFFF"/>
+  <line x1="0" y1="60" x2="900" y2="60" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="20" y="16" width="5" height="28" rx="2.5" fill="#0E7490"/>
+  <text x="36" y="32" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Arquitetura do Sistema CareerGraph</text>
+  <text x="36" y="49" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" font-weight="500" fill="#475569">3 containers Docker (Frontend, Backend, PostgreSQL+pgvector) + Extensão MV3 local</text>
+  <rect x="20" y="76" width="860" height="118" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="32" y="95" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#475569">1. Máquina do Usuário (Navegador)</text>
+  <rect x="36" y="106" width="255" height="74" rx="9" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.5"/>
+  <text x="163.5" y="129" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#155E75">Extensão MV3 Local</text>
+  <text x="163.5" y="145" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">extension/ (:3000) + staging (:3001)</text>
+  <text x="163.5" y="159" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Captura 1 clique + Bridge versão</text>
+  <rect x="372" y="106" width="492" height="74" rx="9" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+  <text x="618.0" y="129" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#1E3A8A">Web UI Next.js (v5 Split Workbench • EN/PT-BR • Light/Dark)</text>
+  <text x="618.0" y="145" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">/setup • /jobs • /chat (Recrutador &amp; Coach) • /analysis</text>
+  <text x="618.0" y="159" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">/memory • /settings • /status • /addon • Perfil (Backup &amp; Reset)</text>
+  <rect x="20" y="224" width="860" height="194" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="32" y="243" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#475569">2. Backend (FastAPI • Non-root)</text>
+  <rect x="36" y="254" width="260" height="66" rx="9" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+  <text x="166.0" y="277" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">REST API + SSE W3C</text>
+  <text x="166.0" y="293" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">/api/v1/{health,llm,jobs,chat,system}</text>
+  <rect x="320" y="254" width="260" height="66" rx="9" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+  <text x="450.0" y="277" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Ingestão + Dedup + ATS</text>
+  <text x="450.0" y="293" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Proxy SSRF + Playwright + 12 ATS</text>
+  <rect x="604" y="254" width="260" height="66" rx="9" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+  <text x="734.0" y="277" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Orquestrador Linear</text>
+  <text x="734.0" y="293" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">1 vaga por vez + cancelamento real</text>
+  <rect x="36" y="338" width="260" height="66" rx="9" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+  <text x="166.0" y="361" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#1E3A8A">LangGraph &amp; Assistente</text>
+  <text x="166.0" y="377" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Agentes 0–4 + 7 ATS + Chat + Humanizer</text>
+  <rect x="320" y="338" width="260" height="66" rx="9" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <text x="450.0" y="361" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#92400E">Multi-LLM &amp; Cofre</text>
+  <text x="450.0" y="377" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">KeyPool + AES-256-GCM + Ollama</text>
+  <rect x="604" y="338" width="260" height="66" rx="9" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.5"/>
+  <text x="734.0" y="361" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#155E75">Exportação &amp; Backup</text>
+  <text x="734.0" y="377" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">WeasyPrint, DOCX, ZIP, JSON Backup</text>
+  <rect x="20" y="448" width="860" height="114" rx="10" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="32" y="467" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#475569">3. Infraestrutura Local (Docker Compose • Volumes Persistentes)</text>
+  <rect x="36" y="478" width="412" height="70" rx="9" fill="#ECFDF5" stroke="#15803D" stroke-width="1.5"/>
+  <text x="242.0" y="501" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#14532D">PostgreSQL 16 + pgvector (Rede Interna)</text>
+  <text x="242.0" y="517" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">CVs, Vetores RAG (384d), Vagas, Runs, Chats,</text>
+  <text x="242.0" y="531" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">Telemetria (7d), Cofre e Checkpoints LangGraph</text>
+  <rect x="472" y="478" width="392" height="70" rx="9" fill="#ECFDF5" stroke="#15803D" stroke-width="1.5"/>
+  <text x="668.0" y="501" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="700" fill="#14532D">FastEmbed ONNX &amp; Volumes</text>
+  <text x="668.0" y="517" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">/data/models (embeddings locais gratuitos)</text>
+  <text x="668.0" y="531" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="10.2" font-weight="500" fill="#475569">/data/secrets/master.key (0600) + /data/exports</text>
+  <path d="M 291 143 L 372 143" fill="none" stroke="#0E7490" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+  <path d="M 618 180 L 618 208 L 268 208 L 268 254" fill="none" stroke="#0E7490" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+  <path d="M 240 404 L 240 478" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 668 404 L 668 478" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <rect x="296.1" y="118" width="69.8" height="17" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="331" y="130" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="9.5" font-weight="600" fill="#0E7490">Localhost</text>
+  <rect x="365.5" y="198" width="169.0" height="17" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="450" y="210" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="9.5" font-weight="600" fill="#0E7490">/api/backend (HTTP + SSE)</text>
+</svg>

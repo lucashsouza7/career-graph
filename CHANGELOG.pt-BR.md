@@ -5,6 +5,22 @@
 Todas as mudanças relevantes do CareerGraph ficam registradas aqui em ordem cronológica reversa.
 Este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [v0.13.0] - 2026-12-30
+
+### Adicionado
+- Construído o **Assistente de Carreira** unificado (`/chat`) com dois espaços ancorados no seu Currículo Base real e na memória local `pgvector`:
+  - **Recrutadores e Vagas:** Chat livre com detecção automática de intenção, colagem direta de prints (`Cmd/Ctrl+V`), anexos de imagens e documentos (PNG, JPEG, WebP, PDF, DOCX, MD, TXT), detecção estrita do idioma da mensagem enviada, citações verificadas da memória RAG, resposta otimista com estado de pensamento e botão de 1 clique **Iniciar Adaptação de CV** ao detectar uma vaga.
+  - **Coach de Perfil:** Otimização aberta de perfil para qualquer plataforma (LinkedIn, Gupy, Workday, Indeed, portfólio ou site próprio usando apenas arquivos, prints ou texto enviados por você, sem scraping), acompanhada da sub-aba **Meu Perfil Consolidado** (preenchida automaticamente no envio do Currículo Base em `/setup` e sincronizada via extração por IA em Título, Resumo, Experiências com datas, Formação, Certificações, Competências e Idiomas com cópia em 1 clique por seção) e alertas padronizados no Sino de Notificações que abrem uma nova conversa no Coach.
+- Adicionado **Backup e Restauração Completa do Workspace** no drawer de Perfil para migração de computador, exportando Currículo Base, Perfil Consolidado, fatos RAG, vagas, execuções, conversas, sugestões, telemetria de IA e, opcionalmente, chaves de API e roteamento **criptografados com senha via Argon2id + AES-256-GCM** (com botão de exibir/ocultar senha, envio via `Enter` e recarregamento automático após importar).
+- Adicionado **Reset Seletivo e Hard Reset Completo** na Zona de Perigo do drawer de Perfil (`POST /api/v1/system/reset`) com contagens ao vivo em 7 categorias individuais, opção Selecionar Tudo, atalho para backup e confirmação explícita digitando `RESET`.
+- Adicionado o modal **Visualizar CV** (`GET /api/v1/rag/base-cv`) na Etapa 3 de `/setup` e em `/memory` para consultar e copiar o texto exato extraído do Currículo Base salvo localmente.
+- Recriados todos os 10 diagramas de arquitetura e fluxo em `README.md`, `README.pt-BR.md` e `docs/architecture/*.md` como SVGs no padrão Archify em `docs/assets/`, validados por lint de layout e inspeção visual em PNG.
+- Adicionados o guia **Desenvolvimento Local, Staging Isolado e Como Contribuir** e o widget automático de **Contribuidores** (`contrib.rocks`) nos READMEs, tags Docker isoladas (`careergraph-backend:staging`, `careergraph-frontend:staging`) em `docker-compose.staging.yml` e `extension-staging/` (`localhost:3001`) versionada no Git com testes automatizados de segurança de manifesto.
+
+### Alterado
+- Atualizadas as tabelas bilíngues de Stack Técnica e revisados todos os 10 documentos do projeto (`PRODUCT.md`, `ARCHITECTURE.md`, `DESIGN.md`, `SECURITY.md`, `BACKLOG.md`, `extension/README.md` e `docs/architecture/*.md`), removendo referências aposentadas a Arize Phoenix, `next/font/google` e `shadcn/ui`.
+- Reordenado `docs/ai-context/LESSONS_LEARNED.md` do mais recente para o mais antigo e ampliada a cobertura bilíngue da interface para `1.703` chaves verificadas em EN e PT-BR.
+
 ## [v0.12.0] - 2026-12-30
 
 ### Adicionado

@@ -11,21 +11,7 @@ Este documento detalha como o CareerGraph captura vagas, gerencia múltiplos pro
 
 Portais de emprego variam entre APIs públicas de ATS, páginas HTML estáticas, aplicações JavaScript (SPA) e portais fechados por login. O CareerGraph trata todos esses cenários de forma ética, sem automatizar logins, ler cookies ou burlar CAPTCHAs.
 
-```mermaid
-flowchart TD
-    SRC["Entrada da Vaga<br/>Extensão do Navegador (1 Clique) ou URLs em Lote (até 100)"] --> NORM["Normalização de URL e Deduplicação<br/>Remove parâmetros de rastreio + checa banco"]
-    NORM -->|Duplicata encontrada| DUP["Ignora Duplicata (409 / Alerta)<br/>Direciona para a vaga já salva"]
-    NORM -->|Nova vaga| PATH{"Origem da Captura"}
-
-    PATH -->|Extensão do Navegador| EXT_TEXT["Texto Visível da Aba + Metadados<br/>Extratores Universais + 12 Portais"]
-    PATH -->|URL Pública| L1["Camada 1: Redirecionamento Seguro contra SSRF<br/>APIs Públicas de ATS / httpx + Trafilatura"]
-    L1 -->|Texto completo extraído| ATS["Detector de Plataforma ATS<br/>12 Perfis de Regras + Trava de Idioma"]
-    L1 -->|SPA / JS vazio| L2["Camada 2: Chromium Headless<br/>Playwright via SsrfValidatingProxy"]
-    L2 -->|DOM renderizado extraído| ATS
-    L2 -->|Parede de login ou bloqueio| USE_EXT["Orienta Usar a Extensão do Navegador<br/>Nenhum card vazio é salvo"]
-    EXT_TEXT --> ATS
-    ATS --> QUEUE["Salva em Vagas: Fase Na Fila<br/>Pronta para Adaptação Individual ou em Lote"]
-```
+![Fluxo Ético de Captura, Deduplicação e Detecção ATS](../assets/job-ingestion-flow-pt-br.svg)
 
 ### 1.1 Caminhos de Captura e Controle de Duplicatas
 
@@ -53,25 +39,7 @@ flowchart TD
 
 Ao capturar uma ou várias vagas, todas entram na fase **Na Fila** sem gastar tokens nem exibir perguntas antecipadas. A adaptação e as perguntas Human-in-the-Loop (HITL) só rodam quando você clica em **Adaptar CV** (vaga única) ou **Adaptar Selecionadas** (lote de até 25 vagas). Ambos usam o mesmo `BatchOrchestrator`, garantindo progresso ao vivo, perguntas e cancelamento idênticos.
 
-```mermaid
-flowchart TD
-    START["Adaptar CV / Adaptar Selecionadas<br/>Fila Linear (1 Vaga por Vez)"] --> A1["Agente 1: Analista de Vaga<br/>Busca Semântica Cross-Lingual no pgvector"]
-    A1 --> GAP{"Faltam Requisitos<br/>Prioritários no Perfil?"}
-
-    GAP -->|Sim| HITL["Card HITL Inline em /jobs<br/>Perguntas Bilíngues EN/PT-BR"]
-    HITL -->|Usuário responde| A0["Agente 0: Curador de Memória<br/>Extrai Fatos Bilíngues + Checa Conflitos"]
-    A0 --> RAG[("PostgreSQL + pgvector<br/>Disponível Imediatamente para a Próxima Vaga")]
-    RAG --> ORCH["Nó ATS Orchestrator<br/>Roteador Determinístico por Plataforma"]
-    HITL -->|Usuário clica em Pular Perguntas| ORCH
-    GAP -->|Não| ORCH
-
-    ORCH -->|Rota Condicional| A2["Agente 2: Subagente Redator Especialista<br/>writer_gupy | writer_workday | writer_greenhouse<br/>writer_lever | writer_ashby | writer_linkedin | writer_generic"]
-    A2 --> A3["Agente 3: Auditor Recrutador<br/>Rubrica da Plataforma + Nota (0 a 100) + Antialucinação"]
-    A3 -->|Precisa revisão dentro do limite| ORCH
-    A3 -->|Aprovado| A4["Agente 4: Subagente Auditor Especialista<br/>auditor_gupy | auditor_workday | auditor_greenhouse<br/>auditor_lever | auditor_ashby | auditor_linkedin | auditor_generic"]
-
-    A4 --> DONE["WeasyPrint PDF + DOCX + Markdown<br/>Move para CV Pronto"]
-```
+![Pipeline Multiagente LangGraph e 7 Especialistas ATS](../assets/multi-agent-pipeline-pt-br.svg)
 
 ### 2.1 Papel de Cada Agente e Subagente
 
@@ -106,20 +74,7 @@ O CareerGraph integra seis provedores de IA sob uma única fábrica LangChain (`
 
 ### 3.1 Circuit Breaker por `(Chave, Modelo)`
 
-```mermaid
-flowchart TD
-    REQ["Chamada do Agente<br/>(provedor, modelo)"] --> POOL["KeyPoolManager<br/>Busca chaves saudáveis para (provedor, modelo)"]
-    POOL --> CHECK{"Existe chave<br/>elegível?"}
-    CHECK -->|Sim| CALL["Executa LLM (max_retries=0)<br/>Timeout explícito"]
-    CALL -->|Sucesso| OK["Marca ACTIVE e Retorna Resposta"]
-    CALL -->|429 / Cota Esgotada| MARK_MODEL["Marca apenas (key_id, model_name) em Cooldown ou Esgotada<br/>Outros modelos da mesma chave continuam ativos"]
-    CALL -->|401 / 403 Inválida| MARK_KEY["Marca chave como INVALID_KEY no provedor"]
-    MARK_MODEL --> POOL
-    MARK_KEY --> POOL
-    CHECK -->|Não| OLLAMA{"Ollama Local está no<br/>Fluxo de Prioridade?"}
-    OLLAMA -->|Sim| LOCAL["Executa Localmente no Ollama"]
-    OLLAMA -->|Não| ERR["Retorna Erro Claro na Interface"]
-```
+![Multi-LLM Key Pool e Circuit Breaker por (Chave, Modelo)](../assets/multi-llm-key-pool-pt-br.svg)
 
 Garantias operacionais do pool:
 
@@ -138,4 +93,4 @@ cd career-graph
 docker compose up --build
 ```
 
-Abra `http://localhost:3000` para concluir o Setup Guiado em 6 etapas, acompanhe a saúde dos serviços em `http://localhost:3000/status` e inspecione traces locais de IA em `http://localhost:6006`.
+Abra `http://localhost:3000` para concluir o Setup Guiado em 6 etapas, acompanhe a saúde dos serviços e a Telemetria Nativa de IA em `http://localhost:3000/status`, ou suba o Staging isolado em `http://localhost:3001` via `./scripts/staging.sh up`.
