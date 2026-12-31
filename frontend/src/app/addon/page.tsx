@@ -17,7 +17,7 @@ import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 import { fetchVersionStatus } from "@/lib/version-status";
 
-const DEFAULT_LATEST_EXTENSION_VERSION = "0.2.3.1";
+const DEFAULT_LATEST_EXTENSION_VERSION = "1.0.0";
 const REPO_UPDATE_COMMAND = "./scripts/update.sh";
 const CHROME_EXTENSIONS_URL = "chrome://extensions";
 

@@ -20,24 +20,18 @@ export const ptBr: Record<TranslationKey, string> = {
   "common.copy": "Copiar",
   "common.copied": "Copiado!",
   "common.close": "Fechar",
-  "common.enabled": "Ativado",
   "common.disabled": "Desativado",
   "common.enable": "Ativar",
   "common.disable": "Desativar",
   "common.unknown": "Desconhecido",
   "common.auto": "Automático",
-  "common.none": "Nenhum",
   "common.footerPrivacy":
     "Privacidade local-first: currículos, memória RAG e chaves de API ficam na sua máquina.",
-  "common.footerPrivacyJobs":
-    "Privacidade local-first: currículos, vagas, memória RAG e chaves de API ficam na sua máquina.",
   "common.backendUnreachable":
     "Não foi possível conectar à API do backend. Verifique se o container backend está em execução.",
-  "common.requestFailed": "A requisição falhou com status {status}.",
   "common.downloadPdf": "Baixar PDF",
   "common.downloadDocx": "Baixar DOCX",
   "common.downloadMd": "Baixar Markdown",
-  "common.openDeliveryPanel": "Abrir Painel de Entrega",
   "common.openLlmVault": "Abrir LLM e Cofre",
   "common.level.conservative": "Conservador",
   "common.level.balanced": "Equilibrado",
@@ -48,28 +42,23 @@ export const ptBr: Record<TranslationKey, string> = {
   "common.ats.generic": "ATS Genérico",
 
   // Top Navigation
-  "nav.subtitle": "Motor local multiagente de currículos",
   "nav.primaryAria": "Navegação principal",
   "nav.status": "Status do Sistema",
   "nav.addon": "Extensão",
   "nav.setup": "Início",
-  "nav.onboarding": "Onboarding",
   "nav.jobs": "Vagas",
   "nav.assistant": "Assistente",
-  "nav.batches": "Fila em Lote",
-  "nav.tracker": "Candidaturas",
   "nav.memory": "Memória",
   "nav.settings": "LLM e Cofre",
   "nav.languageSwitcherAria": "Alternar idioma da interface",
 
-  // Environment Banner / Staging Badge
-  "shell.stagingBadge": "STAGING",
-  "shell.stagingTooltip":
-    "Ambiente Staging isolado (portas 3001/8001). Os dados são totalmente separados da Produção.",
-  "shell.stagingAria": "Ambiente Staging isolado ativo",
+  // Environment Banner / Development Badge
+  "shell.developmentBadge": "DEVELOPMENT",
+  "shell.developmentTooltip":
+    "Ambiente Development isolado (portas 3001/8001). Os dados são totalmente separados da Produção.",
+  "shell.developmentAria": "Ambiente Development isolado ativo",
 
   // System Status Dashboard (/)
-  "status.sectionAria": "Status do Sistema",
   "status.title": "Status do Sistema",
   "status.badge.ok": "OK",
   "status.badge.degraded": "Degradado",
@@ -132,110 +121,10 @@ export const ptBr: Record<TranslationKey, string> = {
   "status.backendDownSuffix": "e clique em Atualizar.",
   "status.correlationId": "ID de Correlação:",
   "status.lastChecked": "Última verificação:",
-  "status.healthUnreachable": "Não foi possível acessar /api/health",
-  "status.onboardingTitle": "Onboarding de Carreira",
-  "status.onboardingDesc":
-    "Envie seu currículo base, responda às perguntas do Agente 0 e resolva conflitos de fatos para montar sua memória RAG local.",
-  "status.openOnboarding": "Abrir Assistente de Onboarding",
-  "status.llmVaultLink": "LLM e Cofre",
 
   // Application Tracker (/tracker)
-  "tracker.title": "Painel de Candidaturas",
-  "tracker.subtitle":
-    "Acompanhe cada currículo adaptado da geração até a entrevista.",
-  "tracker.viewModeAria": "Modo de visualização de candidaturas",
-  "tracker.viewTable": "Tabela",
-  "tracker.viewKanban": "Kanban",
-  "tracker.kpi.total": "Total",
-  "tracker.kpi.generated": "Gerado",
-  "tracker.kpi.applied": "Candidatado",
-  "tracker.kpi.interview": "Entrevista",
-  "tracker.kpi.rejected": "Rejeitado",
-  "tracker.status.generated": "Gerado",
-  "tracker.status.applied": "Candidatado",
-  "tracker.status.interview": "Entrevista",
-  "tracker.status.rejected": "Rejeitado",
-  "tracker.searchPlaceholder": "Buscar cargo, empresa ou notas...",
-  "tracker.searchAria": "Buscar candidaturas",
-  "tracker.filterStatusAria": "Filtrar por status da candidatura",
-  "tracker.filterStatusAll": "Todos os Status",
-  "tracker.filterAtsAria": "Filtrar por plataforma ATS",
-  "tracker.filterAtsAll": "Todas as Plataformas ATS",
-  "tracker.filterBatchAria": "Filtrar por lote",
-  "tracker.filterBatchAll": "Todos os Lotes",
-  "tracker.batchOption": "Lote {shortId} ({count} vagas)",
-  "tracker.loading": "Carregando candidaturas...",
-  "tracker.loadError": "Não foi possível carregar as candidaturas.",
-  "tracker.updateError": "Não foi possível atualizar o status da candidatura.",
-  "tracker.notesError": "Não foi possível salvar as notas.",
-  "tracker.notesUpdated": "Notas salvas.",
-  "tracker.statusUpdated": "Movido para {status}.",
-  "tracker.emptyAll":
-    "Nenhum currículo adaptado concluído ainda. Gere um currículo em Vagas ou Fila em Lote para vê-lo aqui.",
-  "tracker.emptyFiltered": "Nenhuma candidatura corresponde aos filtros ativos.",
-  "tracker.col.job": "Vaga / Empresa",
-  "tracker.col.ats": "ATS",
-  "tracker.col.batch": "Lote",
-  "tracker.col.lang": "Idioma",
-  "tracker.col.score": "Nota",
-  "tracker.col.status": "Status",
-  "tracker.col.updated": "Atualizado",
-  "tracker.col.actions": "Ações",
-  "tracker.untitledJob": "Vaga sem título",
-  "tracker.unknownCompany": "Empresa não informada",
-  "tracker.singleRun": "Individual",
-  "tracker.deliveryLink": "Entrega",
-  "tracker.notesAdd": "Adicionar notas",
-  "tracker.notesEdit": "Editar notas",
-  "tracker.notesLabel": "Notas",
-  "tracker.notesPlaceholder":
-    "Anote link do portal, contato do recrutador, datas de entrevista ou lembretes...",
-  "tracker.notesCounter": "{count} / 2.000",
-  "tracker.notesTooLong": "As notas devem ter no máximo 2.000 caracteres.",
-  "tracker.appliedAt": "Candidatura em: {ts}",
-  "tracker.statusSelectAria": "Atualizar status da candidatura para {job}",
-  "tracker.kanbanEmpty": "Nenhuma candidatura nesta etapa.",
-  "tracker.scoreBadge": "{score}/100",
-  "tracker.hasCoverLetter": "Carta",
-  "tracker.hasRecruiterMsg": "Mensagem",
 
   // Onboarding Wizard (/onboarding)
-  "onboarding.progressAria": "Progresso do onboarding",
-  "onboarding.title": "Assistente de Onboarding",
-  "onboarding.subtitle":
-    "Monte sua memória local de carreira em quatro etapas com o Agente 0.",
-  "onboarding.stepOf": "Etapa {step} de 4",
-  "onboarding.stepsAria": "Etapas do onboarding",
-  "onboarding.step1Label": "1. Verificar LLM",
-  "onboarding.step2Label": "2. Currículo Base",
-  "onboarding.step3Label": "3. Entrevista de Lacunas",
-  "onboarding.step4Label": "4. Conflitos e Conclusão",
-  "onboarding.modelUsed": "Modelo usado:",
-  "onboarding.ollamaFallbackBadge": "Fallback local do Ollama usado",
-  "onboarding.loadError": "Não foi possível carregar o status do onboarding.",
-  "onboarding.step1Title": "Etapa 1: Verificar Provedor LLM",
-  "onboarding.step1Desc":
-    "O Agente 0 precisa de uma chave de API ativa ou de uma rota local do Ollama antes de extrair fatos do seu currículo.",
-  "onboarding.badgeReady": "Pronto",
-  "onboarding.badgeActionNeeded": "Ação necessária",
-  "onboarding.vaultLockedPrefix": "Seu cofre local está bloqueado. Desbloqueie em",
-  "onboarding.vaultLockedLink": "LLM e Cofre",
-  "onboarding.vaultLockedSuffix":
-    "para que o Agente 0 possa ler suas chaves criptografadas.",
-  "onboarding.activeProviderModel": "Provedor e Modelo Ativos",
-  "onboarding.localOllamaFallback": "Fallback Local do Ollama",
-  "onboarding.ollamaFallbackEnabled": "Ativado ({model})",
-  "onboarding.indexedRagMemory": "Memória RAG Indexada",
-  "onboarding.atomicFactCount": "{count} fato atômico",
-  "onboarding.atomicFactsCount": "{count} fatos atômicos",
-  "onboarding.pendingConflictSuffix": " · {count} conflito pendente",
-  "onboarding.pendingConflictsSuffix": " · {count} conflitos pendentes",
-  "onboarding.continueToBaseCv": "Continuar para Currículo Base",
-  "onboarding.configureInLlmVault": "Configurar em LLM e Cofre",
-  "onboarding.recheckStatus": "Verificar Novamente",
-  "onboarding.step2Title": "Etapa 2: Enviar Currículo Base",
-  "onboarding.step2Desc":
-    "Envie seu currículo em PDF, DOCX, Markdown ou texto puro (máx. 10 MB). O Agente 0 extrai fatos verificados de carreira e os indexa localmente na sua Memória de Carreira.",
   "onboarding.unsupportedFormat":
     "Formato não suportado. Escolha um arquivo .pdf, .docx, .md ou .txt.",
   "onboarding.emptyFile":
@@ -247,27 +136,14 @@ export const ptBr: Record<TranslationKey, string> = {
   "onboarding.uploadFailed": "Não foi possível enviar e indexar o currículo.",
   "onboarding.uploadSuccess":
     "{factsCount} fatos atômicos indexados de {filename} e {questionsCount} perguntas geradas.",
-  "onboarding.conflictsDetected":
-    "{count} conflito(s) de fatos detectado(s) em relação à sua memória atual.",
-  "onboarding.reviewConflicts": "Revisar Conflitos",
-  "onboarding.baseCvFileLabel":
-    "Arquivo do Currículo Base (.pdf, .docx, .md, .txt; máx. 10 MB)",
   "onboarding.selectedFile": "Selecionado:",
-  "onboarding.extractingFacts": "Extraindo fatos com o Agente 0...",
   "onboarding.uploadAndIndex": "Enviar e Indexar Currículo",
-  "onboarding.continueToInterview": "Continuar para Entrevista",
   "onboarding.activeBaseCv": "Currículo Base Ativo",
   "onboarding.filename": "Arquivo",
   "onboarding.detectedLanguage": "Idioma Detectado",
   "onboarding.fileSize": "Tamanho",
   "onboarding.uploadedAt": "Enviado em",
   "onboarding.extractedFactsTitle": "Fatos Atômicos Extraídos ({count})",
-  "onboarding.noFactsYet":
-    "Nenhum fato de carreira indexado ainda. Envie seu currículo base acima para começar.",
-  "onboarding.notePrefix": "Nota:",
-  "onboarding.step3Title": "Etapa 3: Entrevista de Lacunas (Agente 0)",
-  "onboarding.step3Desc":
-    "Preencha métricas, escopo ou detalhes técnicos ausentes para manter seus futuros currículos precisos.",
   "onboarding.completedProgress": "{done} / {total} concluídas",
   "onboarding.enterAnswerOrSkip":
     "Digite uma resposta ou clique em Pular Pergunta.",
@@ -277,42 +153,21 @@ export const ptBr: Record<TranslationKey, string> = {
   "onboarding.answerSavedWithConflicts":
     "Resposta salva: {count} novo(s) fato(s) indexado(s), {conflicts} conflito(s) marcado(s) para revisão.",
   "onboarding.newlyExtractedFacts": "Novos fatos extraídos ({count}):",
-  "onboarding.newConflictsDetected": "{count} novo(s) conflito(s) detectado(s).",
-  "onboarding.goToConflicts": "Ir para Resolução de Conflitos",
-  "onboarding.noQuestionsYet":
-    "Nenhuma pergunta de entrevista ativa ainda. Envie seu currículo base na Etapa 2 para iniciar a entrevista.",
-  "onboarding.goToBaseCvUpload": "Ir para Envio do Currículo Base",
-  "onboarding.continueToStep4": "Continuar para Etapa 4",
   "onboarding.qShort": "P{num}",
   "onboarding.answeredTag": "(Respondida)",
   "onboarding.skippedTag": "(Pulada)",
   "onboarding.questionOf": "Pergunta {current} de {total}",
-  "onboarding.answered": "Respondida",
-  "onboarding.skipped": "Pulada",
-  "onboarding.whyAgentAsked": "Por que o Agente 0 perguntou:",
   "onboarding.yourAnswer": "Sua Resposta",
   "onboarding.answerPlaceholder":
     "Compartilhe números concretos, ferramentas, tamanho do time ou resultados...",
   "onboarding.updateAnswer": "Atualizar Resposta",
   "onboarding.saveAnswer": "Salvar Resposta",
   "onboarding.skipQuestion": "Pular Pergunta",
-  "onboarding.continueToConflicts": "Continuar para Conflitos",
-  "onboarding.step4Title": "Etapa 4: Resolução de Conflitos e Conclusão",
-  "onboarding.step4Desc":
-    "Resolva quaisquer fatos conflitantes detectados pelo Agente 0 e conclua o onboarding.",
   "onboarding.refreshConflicts": "Atualizar Conflitos",
   "onboarding.resolveFailed": "Não foi possível resolver o conflito.",
   "onboarding.resolvedKeepOld": "Fato existente mantido.",
   "onboarding.resolvedReplace": "Fato existente substituído pelo novo.",
   "onboarding.resolvedKeepBoth": "Ambos os fatos mantidos na memória RAG.",
-  "onboarding.completeFailed": "Não foi possível concluir o onboarding.",
-  "onboarding.completeSuccess":
-    "Onboarding concluído. {count} fatos atômicos prontos para adaptação de currículos.",
-  "onboarding.similarity": "{pct} de similaridade",
-  "onboarding.detected": "Detectado em {ts}",
-  "onboarding.recently": "recentemente",
-  "onboarding.source": "Origem: {source}",
-  "onboarding.agent0Note": "Nota do Agente 0:",
   "onboarding.existingFact": "Fato Existente",
   "onboarding.newCandidateFact": "Novo Fato Candidato",
   "onboarding.contextNoteLabel": "Nota de Contexto Opcional (para Manter Ambos)",
@@ -320,318 +175,41 @@ export const ptBr: Record<TranslationKey, string> = {
   "onboarding.keepExisting": "Manter Existente",
   "onboarding.replaceWithNew": "Substituir pelo Novo",
   "onboarding.keepBoth": "Manter Ambos",
-  "onboarding.ragMemoryReady": "Memória RAG Pronta: {count} fato(s) atômico(s) indexado(s)",
-  "onboarding.completedBadge": "Concluído",
-  "onboarding.completedAt": "Concluído em {ts}.",
-  "onboarding.zeroConflicts": "Nenhum conflito pendente.",
-  "onboarding.finishing": "Concluindo...",
-  "onboarding.finishOnboarding": "Concluir Onboarding",
-  "onboarding.searchTitle": "Prévia de Busca RAG Multilíngue",
-  "onboarding.searchDesc":
-    "Teste a busca semântica em inglês ou português nos seus fatos de carreira indexados.",
-  "onboarding.searchQueryLabel": "Consulta de Busca (EN ou PT)",
-  "onboarding.searchQueryPlaceholder":
-    'ex.: "Python backend leadership" ou "liderança técnica em Python"',
-  "onboarding.topK": "Top K",
-  "onboarding.searchMemory": "Buscar Memória",
-  "onboarding.searchEmptyError": "Digite uma consulta em inglês ou português.",
-  "onboarding.searchFailed": "A busca RAG falhou.",
-  "onboarding.noSearchMatches":
-    "Nenhum fato encontrado. Envie um currículo ou responda às perguntas primeiro.",
   "onboarding.matchBadge": "{pct} compatível",
 
   // Job Ingestion (/jobs)
-  "jobs.formAria": "Ingestão de URL de Vaga",
-  "jobs.title": "Ingestão de Vagas e Inspetor ATS",
-  "jobs.subtitle":
-    "Cole qualquer URL pública de vaga, ou o texto diretamente, para extrair requisitos, detectar regras de ATS e definir o idioma do currículo.",
-  "jobs.useUrlInstead": "Usar URL pública de vaga",
-  "jobs.pasteTextInstead": "Colar texto da vaga diretamente",
-  "jobs.publicUrlLabel": "URL Pública da Vaga",
-  "jobs.ingestBtn": "Capturar Vaga",
-  "jobs.ingestingBtn": "Capturando...",
-  "jobs.urlHelper":
-    "Tenta APIs públicas de ATS e HTML estático primeiro, usa Chromium headless para SPAs e pausa de forma segura se houver login ou CAPTCHA.",
-  "jobs.jobTitleOptional": "Cargo (opcional)",
-  "jobs.companyOptional": "Empresa (opcional)",
-  "jobs.locationOptional": "Localização (opcional)",
-  "jobs.jobDescLabel": "Texto da Descrição da Vaga",
-  "jobs.jobDescPlaceholder":
-    "Cole a descrição completa da vaga aqui (mínimo de 40 caracteres)...",
-  "jobs.charsProgress": "{current} / {max} caracteres",
-  "jobs.charsCount": "{count} caracteres",
-  "jobs.saveJobText": "Salvar Texto da Vaga",
-  "jobs.minCharsError": "Cole pelo menos {min} caracteres da descrição da vaga.",
-  "jobs.maxCharsError": "A descrição da vaga excede o limite de {max} caracteres.",
-  "jobs.saveManualError": "Não foi possível salvar a descrição colada.",
-  "jobs.saveManualSuccess":
-    "Descrição salva e idioma alvo do currículo detectado.",
-  "jobs.enterUrlError": "Informe uma URL pública de vaga antes de capturar.",
-  "jobs.maxUrlError": "A URL excede o limite de {max} caracteres.",
-  "jobs.ingestError": "Não foi possível capturar esta URL de vaga.",
-  "jobs.blockedNotice":
-    "A leitura automática foi pausada porque este site exige login ou verificação antibot. Cole o texto da vaga abaixo para continuar.",
-  "jobs.ingestedVia": "Vaga capturada via {layer} ({ats}).",
-  "jobs.fallbackAria": "Fallback de Colagem Manual",
-  "jobs.fallbackTitle": "Leitura Automática Pausada: Colagem Manual Necessária",
-  "jobs.fallbackDefaultReason":
-    "Este site exige login ou verificação antibot.",
-  "jobs.fallbackExplanation":
-    "O CareerGraph nunca automatiza logins nem burla CAPTCHAs. Copie a descrição no seu navegador e cole abaixo para manter o perfil ATS detectado ({ats}).",
-  "jobs.pastedJobDescLabel": "Descrição da Vaga Colada",
-  "jobs.saveFallbackBtn": "Salvar Descrição Manual",
-  "jobs.saveFallbackError": "Não foi possível salvar a descrição manual.",
-  "jobs.saveFallbackSuccess":
-    "Descrição manual salva e detecção de idioma atualizada.",
-  "jobs.activeJobAria": "Detalhes da Vaga Selecionada",
-  "jobs.untitledJob": "Vaga sem título",
-  "jobs.companyLocationUnspecified": "Empresa e localização não informadas",
-  "jobs.resolvedUrl": "URL resolvida:",
-  "jobs.ingestedAt": "Capturada em:",
   "jobs.atsPrefix": "ATS: {ats}",
-  "jobs.jobLanguage": "Idioma da Vaga: {lang}",
-  "jobs.targetCvLanguage": "Idioma do Currículo: {lang}",
-  "jobs.languageOverrideTitle": "Substituição de idioma detectada:",
-  "jobs.languageOverrideFallback":
-    "A vaga está em {jobLang}, mas solicita currículo em {targetLang}.",
-  "jobs.atsRulesTitle": "Perfil de Regras ATS: {name}",
-  "jobs.strictSingleColumn": "Layout estrito de coluna única",
-  "jobs.standardLayout": "Layout padrão suportado",
-  "jobs.keywordStrategy": "Estratégia de Palavras-Chave",
-  "jobs.parserNotes": "Notas do Parser",
-  "jobs.layoutRules": "Regras de Layout",
-  "jobs.cleanDescTitle": "Prévia da Descrição Limpa",
-  "jobs.recentJobsAria": "Vagas Capturadas Recentemente",
-  "jobs.recentJobsTitle": "Vagas Capturadas Recentemente",
-  "jobs.recentJobsSubtitle":
-    "Selecione qualquer vaga para inspecionar regras ATS, idioma alvo ou concluir a colagem manual.",
-  "jobs.loadJobsError": "Não foi possível carregar as vagas recentes.",
-  "jobs.loadJobDetailError": "Não foi possível carregar os detalhes da vaga.",
-  "jobs.deleteJobError": "Não foi possível excluir a vaga.",
-  "jobs.loadingRecent": "Carregando vagas recentes...",
-  "jobs.noRecentJobs":
-    "Nenhuma vaga capturada ainda. Cole uma URL pública acima para começar.",
-  "jobs.jobFromHost": "Vaga de {host}",
-  "jobs.manualPasteJob": "Vaga Colada Manualmente",
-  "jobs.cvLangBadge": "CV: {lang}",
-  "jobs.pasteTextBtn": "Colar Texto",
-  "jobs.inspectBtn": "Inspecionar",
-  "jobs.deleteAria": "Excluir {title}",
-  "jobs.status.ingested": "Capturada",
-  "jobs.status.needs_manual_paste": "Precisa Colar",
-  "jobs.status.failed": "Falhou",
-  "jobs.layer.layer1_api": "Camada 1: API Pública",
-  "jobs.layer.layer1_html": "Camada 1: HTML Estático",
-  "jobs.layer.layer2_playwright": "Camada 2: Navegador Headless",
-  "jobs.layer.browser_extension": "Extensão do Navegador",
-  "jobs.layer.manual_paste": "Colagem Manual",
-  "jobs.layer.blocked": "Pausada (Colagem Manual)",
-  "jobs.placeholderTitle": "Engenheiro Backend Sênior",
-  "jobs.placeholderCompany": "Acme Corp",
-  "jobs.placeholderLocation": "Remoto",
-  "jobs.placeholderFallbackTitle": "Engenheiro de Software Sênior",
-  "jobs.placeholderFallbackCompany": "Nome da empresa",
-  "jobs.placeholderFallbackLocation": "Remoto / Híbrido",
 
   // Tailor Panel (inside /jobs)
-  "tailor.panelAria": "Pipeline de Adaptação de Currículo",
-  "tailor.title": "Adaptar Currículo e Exportar ATS",
-  "tailor.subtitle":
-    "Executa o pipeline de 4 etapas sobre seu Currículo Base e sua Memória de Carreira, valida cada afirmação e audita o PDF exportado.",
-  "tailor.runBtn": "Adaptar Currículo",
-  "tailor.runningBtn": "Adaptando Currículo...",
-  "tailor.levelLabel": "Nível de Adaptação:",
-  "tailor.levelAria": "Nível de Adaptação",
-  "tailor.levelDesc.conservative":
-    "Alinhamento leve de palavras-chave mantendo sua redação original.",
-  "tailor.levelDesc.balanced":
-    "Adapta resumo e tópicos à vaga usando fatos verificados do currículo e do RAG.",
-  "tailor.levelDesc.aggressive":
-    "Maximiza densidade de palavras-chave ATS e foco dos tópicos sem inventar experiências.",
-  "tailor.runningStatus":
-    "Executando o pipeline de 4 etapas (análise da vaga, redação do currículo, revisão de recrutador e precisão, e auditoria do PDF). Isso pode levar até um minuto conforme seu provedor ou modelo Ollama.",
-  "tailor.savedRuns": "Execuções salvas:",
-  "tailor.latestRunPill": "Mais recente ({level})",
-  "tailor.runNumberPill": "Execução #{num} ({level})",
-  "tailor.loadingHistory": "Carregando histórico de adaptações...",
-  "tailor.noRunsYet":
-    "Nenhum currículo adaptado para esta vaga ainda. Escolha o nível e clique em Adaptar Currículo para gerar PDF, DOCX e Markdown prontos para ATS.",
-  "tailor.latestRunHeader": "Última Execução de Adaptação",
-  "tailor.levelPill": "Nível: {level}",
   "tailor.targetPill": "Alvo: {lang}",
   "tailor.status.completed": "Concluído",
   "tailor.status.failed": "Falhou",
   "tailor.status.running": "Em execução",
   "tailor.recruiterScore": "Nota do Recrutador",
-  "tailor.revisions": "Revisões: {count}",
   "tailor.antiHallucination": "Antialucinação",
   "tailor.passedZeroIssues": "APROVADO (0 alertas)",
   "tailor.flaggedIssues": "ALERTA ({count} pendência(s))",
   "tailor.groundedSubtext": "Baseado no Currículo Base e na memória RAG",
   "tailor.reviewFlaggedSubtext": "Revise os pontos sinalizados abaixo",
-  "tailor.atsParserAudit": "Auditoria de Leitura ATS",
   "tailor.passed": "APROVADO",
   "tailor.needsReview": "REVISAR",
   "tailor.pagesWords": "{pages} página(s) · {words} palavras",
-  "tailor.hallucinationNotes": "Notas de antialucinação ({count})",
-  "tailor.parserAuditNotes": "Notas da auditoria do PDF ({count})",
-  "tailor.matchedKeywords": "Palavras-Chave Atendidas",
   "tailor.noneListed": "Nenhuma listada.",
   "tailor.missingGaps": "Lacunas Não Cobertas",
-  "tailor.noMajorGaps": "Nenhuma lacuna relevante detectada.",
   "tailor.recruiterFeedback": "Feedback do Recrutador",
-  "tailor.keyChanges": "Principais Alterações",
   "tailor.agentExecution": "Execução dos Agentes",
   "tailor.ollamaFallback": "Fallback Ollama",
-  "tailor.exports": "Exportações",
   "tailor.agent.agent_1": "Agente 1 (Analista)",
   "tailor.agent.agent_2": "Agente 2 (Redator)",
   "tailor.agent.agent_3": "Agente 3 (Recrutador)",
   "tailor.agent.agent_4": "Agente 4 (Auditor)",
-  "tailor.errVaultLocked":
-    "Seu cofre de chaves de API está bloqueado. Desbloqueie na página LLM e Cofre antes de adaptar um currículo.",
-  "tailor.errNoBaseCv":
-    "Envie seu Currículo Base no Onboarding antes de adaptar um currículo.",
-  "tailor.errKeysExhausted":
-    "Todas as chaves LLM configuradas estão esgotadas ou indisponíveis. Verifique LLM e Cofre ou inicie o Ollama local.",
-  "tailor.errTimeout":
-    "O pipeline de adaptação excedeu o tempo limite. Verifique seu provedor LLM ou o container Ollama e tente novamente.",
-  "tailor.errLoadHistory":
-    "Não foi possível acessar o backend para carregar o histórico.",
-  "tailor.errGeneric": "A solicitação de adaptação falhou com status {status}.",
 
   // Batch Queue (/batches)
-  "batches.title": "Fila em Lote e Linha do Tempo ao Vivo",
-  "batches.subtitle":
-    "Enfileire até 25 vagas em ordem sequencial. Novos fatos aprendidos em uma vaga são reaproveitados automaticamente nas demais.",
-  "batches.recentBatches": "Lotes Recentes",
-  "batches.createAria": "Criar novo lote",
-  "batches.newBatchTitle": "Novo Lote Linear",
-  "batches.jobsSelected": "{count} / {max} vagas selecionadas",
-  "batches.jobUrlsLabel": "URLs das Vagas (uma por linha)",
-  "batches.urlCount": "{count} URL(s)",
-  "batches.attachCaptured":
-    "Ou anexe vagas capturadas recentemente ({count} disponíveis)",
-  "batches.capturedJobFallback": "Vaga Capturada",
-  "batches.tailoringLevel": "Nível de Adaptação",
-  "batches.targetLangOverride": "Sobrescrever Idioma do Currículo",
-  "batches.autoMatchPosting": "Automático (seguir idioma da vaga)",
-  "batches.candidateNameOverride": "Nome do Candidato (opcional)",
-  "batches.candidateNamePlaceholder": "Usa o nome do Currículo Base se vazio",
-  "batches.startingBatch": "Iniciando Lote...",
-  "batches.startBatch": "Iniciar Lote Linear",
-  "batches.startBatchCount": "Iniciar Lote Linear ({count})",
-  "batches.errNoSelection":
-    "Cole pelo menos uma URL de vaga ou anexe uma vaga capturada antes de iniciar.",
-  "batches.errTooMany":
-    "Um lote aceita no máximo {max} vagas. Remova {excess} item(ns) e tente novamente.",
-  "batches.errVaultLocked":
-    "Seu Cofre LLM está bloqueado. Desbloqueie primeiro para que o worker execute os agentes.",
-  "batches.errNoBaseCv":
-    "Envie seu Currículo Base primeiro para que o CareerGraph tenha uma base verificada.",
-  "batches.goToOnboarding": "Ir para Onboarding",
-  "batches.errCreateFailed":
-    "Não foi possível criar o lote. Verifique as URLs e tente novamente.",
-  "batches.startedSuccess": "Lote iniciado com {count} vaga(s).",
-  "batches.timelineAria": "Linha do tempo do lote ativo",
-  "batches.loadingTimeline": "Carregando linha do tempo do lote...",
-  "batches.noBatchSelected": "Nenhum lote selecionado ainda",
-  "batches.noBatchHint":
-    "Cole URLs de vagas acima ou anexe vagas capturadas para iniciar uma fila linear.",
-  "batches.cvLangTag": "Idioma CV: {lang}",
-  "batches.keyPoolResetTag": "Pool de Chaves Resetado: {count} chave(s)",
-  "batches.sse.connected": "Ao vivo",
-  "batches.sse.reconnecting": "Reconectando (polling)",
-  "batches.sse.closed": "Stream concluído",
-  "batches.sse.connecting": "Conectando...",
-  "batches.startedAt": "Início: {ts}",
-  "batches.finishedAt": "Fim: {ts}",
-  "batches.downloadAllZip": "Baixar Tudo (ZIP)",
-  "batches.cancelling": "Cancelando...",
-  "batches.cancelRemaining": "Cancelar Restante da Fila",
-  "batches.globalProgress":
-    "Progresso Global: {processed} / {total} finalizadas ({completed} concluídas{skipped}{failed})",
-  "batches.skippedPart": ", {count} puladas",
-  "batches.failedPart": ", {count} com falha",
-  "batches.jobPosition": "Vaga #{pos}",
-  "batches.skipping": "Pulando...",
-  "batches.skipJob": "Pular Vaga",
-  "batches.recruiterScoreBadge": "Nota do Recrutador: {score}/100",
-  "batches.tailoredCvReady": "Currículo adaptado pronto",
-  "batches.ragFactLearned":
-    "{count} novo(s) fato(s) salvo(s) na memória RAG para as demais vagas desta fila.",
-  "batches.status.queued": "Na fila",
-  "batches.status.running": "Em execução",
-  "batches.status.ingesting": "Capturando",
-  "batches.status.analyzing": "Analisando",
-  "batches.status.waiting_hitl": "Aguardando Resposta",
-  "batches.status.writing": "Redigindo CV",
-  "batches.status.evaluating": "Revisão do Recrutador",
-  "batches.status.auditing": "Auditoria de Fatos",
-  "batches.status.completed": "Concluído",
-  "batches.status.completed_with_errors": "Concluído com Erros",
-  "batches.status.skipped": "Pulada",
-  "batches.status.failed": "Falhou",
-  "batches.status.cancelled": "Cancelado",
 
   // Inline HITL Card (inside /batches)
-  "hitl.manualPasteAria": "Colagem manual de vaga necessária",
-  "hitl.manualPasteBadge": "Ação Necessária · Colagem Manual",
-  "hitl.manualPasteDefaultReason":
-    "A extração automática foi bloqueada por este portal. Cole a descrição da vaga abaixo para continuar.",
-  "hitl.minCharsError": "Cole pelo menos {min} caracteres da descrição da vaga.",
-  "hitl.maxCharsError": "A descrição deve ter no máximo {max} caracteres.",
-  "hitl.answerRequiredError":
-    "Responda cada pergunta ou marque como pulada antes de retomar.",
-  "hitl.maxAnswerError": "Cada resposta deve ter no máximo {max} caracteres.",
-  "hitl.jobDescMinLabel": "Descrição da Vaga (mínimo de {min} caracteres)",
-  "hitl.charsShort": "{count} caract.",
-  "hitl.pastePlaceholder": "Cole a descrição completa da vaga do seu navegador...",
-  "hitl.submitting": "Enviando...",
-  "hitl.submitResume": "Enviar e Retomar",
-  "hitl.questionsAria": "Perguntas complementares necessárias",
-  "hitl.gapCheckBadge": "Ação Necessária · Checagem de Lacunas",
-  "hitl.gapCheckDesc":
-    "Esta vaga pede competências ainda não encontradas no seu Currículo Base ou memória RAG. Suas respostas são salvas na memória RAG e reaproveitadas nas próximas vagas.",
-  "hitl.noPendingQuestions":
-    "Nenhuma pergunta pendente. Retome para continuar adaptando esta vaga.",
-  "hitl.questionSkillBadge": "Pergunta {num} · {skill}",
-  "hitl.skipCheckbox": "Não tenho / Pular",
-  "hitl.whyMatters": "Por que importa: {rationale}",
-  "hitl.skippedPlaceholder": "Marcada como pulada para esta competência.",
-  "hitl.answerPlaceholder":
-    "Compartilhe projetos concretos, ferramentas, escopo ou resultados mensuráveis...",
-  "hitl.savingToRag": "Salvando no RAG...",
-  "hitl.saveResume": "Salvar e Retomar",
-  "hitl.conflictAria": "Resolução de conflito na memória RAG necessária",
-  "hitl.conflictBadge": "Ação Necessária · Conflito na Memória RAG",
-  "hitl.conflictDesc":
-    "Sua resposta sobrepõe um fato existente na memória RAG. Escolha como conciliar cada item antes de retomar.",
-  "hitl.noPendingConflicts":
-    "Nenhum conflito pendente. Clique em Aplicar e Retomar para continuar.",
-  "hitl.conflictTitle": "Conflito {num}",
-  "hitl.similarityPct": "Similaridade {pct}%",
-  "hitl.existingRagFact": "Fato Existente no RAG",
-  "hitl.newCandidateFact": "Novo Fato Candidato",
-  "hitl.resolutionLegend": "Escolha de resolução para o conflito {num}",
-  "hitl.keepOld": "Manter Antigo",
-  "hitl.replace": "Substituir",
-  "hitl.keepBoth": "Manter Ambos",
-  "hitl.contextNoteOptional": "Nota de contexto (opcional)",
-  "hitl.contextNotePlaceholder": "ex.: Cargos ou períodos diferentes",
-  "hitl.applying": "Aplicando...",
-  "hitl.applyResume": "Aplicar e Retomar",
-  "hitl.requiredSkillFallback": "Competência exigida",
-  "hitl.questionFallback": "Descreva sua experiência com este requisito.",
-  "hitl.existingFactFallback": "Fato de carreira existente",
-  "hitl.newFactFallback": "Novo fato da sua resposta",
-  "hitl.conflictReasonFallback": "Possível sobreposição ou contradição detectada.",
 
   // Delivery Panel (/delivery/[runId])
-  "delivery.loading": "Carregando painel de entrega...",
   "delivery.backToJobs": "Voltar para Vagas",
-  "delivery.backToBatches": "Voltar para Fila em Lote",
-  "delivery.backToTracker": "Voltar para Candidaturas",
   "delivery.unableTitle": "Não foi possível abrir o Painel de Entrega",
   "delivery.unavailableFallback": "Os dados desta adaptação não estão disponíveis.",
   "delivery.summaryAria": "Resumo da entrega",
@@ -715,7 +293,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "delivery.recruiterMsgTitle": "Mensagem ao Recrutador",
   "delivery.recruiterMsgDesc":
     "Mensagem curta e direta para recrutadores ou gestores da vaga.",
-  "delivery.selectLanguage": "Selecione o idioma...",
   "delivery.outreachLangAria": "Idioma de {title}",
   "delivery.generating": "Gerando...",
   "delivery.regenerate": "Gerar Novamente",
@@ -724,7 +301,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "delivery.downloadMdShort": "Baixar .md",
   "delivery.outreachEmptyHint":
     "Selecione um idioma acima e clique em Gerar quando precisar de {kind}.",
-  "delivery.chooseLanguageError": "Escolha um idioma para este rascunho antes de gerar.",
   "delivery.errNotFound": "Esta execução de adaptação não foi encontrada.",
   "delivery.errVaultLocked":
     "Seu cofre de chaves de API está bloqueado. Desbloqueie em LLM e Cofre antes de gerar rascunhos.",
@@ -751,8 +327,6 @@ export const ptBr: Record<TranslationKey, string> = {
     "Baixa todos os fatos ativos e o texto do Currículo Base em um arquivo JSON portável. Segredos do Cofre ficam fora.",
   "memory.exporting": "Exportando...",
   "memory.exportJson": "Baixar Backup (.json)",
-  "memory.closeImport": "Fechar Importação",
-  "memory.importJson": "Importar JSON",
   "memory.activeBaseCv": "Currículo Base Ativo:",
   "memory.uploadedAt": "Enviado em {ts}",
   "memory.storedFactsCount": "{count} fato(s) salvo(s)",
@@ -807,7 +381,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "memory.editFactSubtitle":
     "As alterações são reindexadas automaticamente na sua Memória de Carreira local.",
   "memory.categoryLabel": "Categoria",
-  "memory.categoryPlaceholder": "Escolha uma categoria ou digite outra",
   "memory.factContentLabel": "Conteúdo do Fato ({count}/4000)",
   "memory.factContentPlaceholder":
     "Exemplo: Reduzi a latência p99 da API em 42% ao migrar consultas PostgreSQL para índices compostos.",
@@ -817,7 +390,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "memory.saveFact": "Salvar Fato",
   "memory.storedFactsAria": "Fatos Armazenados",
   "memory.semanticMatches": 'Exibindo {count} resultado(s) semântico(s) para "{query}"',
-  "memory.loadingFacts": "Carregando fatos armazenados...",
   "memory.emptyAll":
     "Nenhum fato de carreira salvo ainda. Envie um Currículo Base no Setup, adicione um fato manualmente ou restaure um backup JSON.",
   "memory.emptyFiltered": "Nenhum fato corresponde à busca ou filtro atual.",
@@ -826,7 +398,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "memory.showingCount": "Exibindo {shown} de {total} fatos",
   "memory.contentCounter": "Conteúdo ({count}/4000)",
   "memory.saveChanges": "Salvar Alterações",
-  "memory.updatedAt": "Atualizado em {ts}",
   "memory.contextPrefix": "Contexto: {note}",
   "memory.deleteConfirm": "Excluir este fato?",
   "memory.errLoadFacts": "Não foi possível carregar os fatos RAG.",
@@ -836,10 +407,8 @@ export const ptBr: Record<TranslationKey, string> = {
   "memory.errCategoryContentRequired":
     "Informe a categoria e o conteúdo do fato.",
   "memory.errSaveFact": "Não foi possível salvar o fato.",
-  "memory.factSaved": "Fato salvo e indexado localmente.",
   "memory.errEditEmpty": "A categoria e o conteúdo do fato não podem ficar vazios.",
   "memory.errUpdateFact": "Não foi possível atualizar o fato.",
-  "memory.factUpdated": "Fato atualizado e reindexado localmente.",
   "memory.errDeleteFact": "Não foi possível excluir o fato.",
   "memory.factDeleted": "Fato removido da memória.",
   "memory.translatingTitle": "Traduzindo Memórias de Carreira",
@@ -886,7 +455,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "keyHealth.allProviders": "Todos os Provedores",
   "keyHealth.resetCooldowns": "Resetar Cooldowns",
   "keyHealth.resetAll": "Resetar Tudo",
-  "keyHealth.loadingMatrix": "Carregando matriz de saúde das chaves...",
   "keyHealth.emptyMatrix":
     "Nenhuma chave configurada para este filtro. Adicione chaves na aba Chaves de API e Provedores para acompanhar a saúde por modelo.",
   "keyHealth.col.provider": "Provedor",
@@ -921,8 +489,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "settings.tab.health": "Saúde das Chaves",
   "settings.tab.vault": "Segurança do Cofre",
   "settings.vaultLockedAction": "Desbloquear no Cofre",
-  "settings.privacyBanner":
-    "As chaves de API são criptografadas localmente com AES-256-GCM e ficam na sua máquina.",
   "settings.vaultLockedBanner":
     "O cofre local está bloqueado. Desbloqueie na aba Segurança do Cofre antes de adicionar, testar ou alterar chaves de API.",
   "settings.errLoadVault": "Não foi possível carregar o status do cofre.",
@@ -971,10 +537,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "settings.autoModeSuccess":
     "Modo Chave Automática restaurado. Chaves recriptografadas com a chave mestre local.",
   "settings.section2Aria": "Chaves de API e Provedores",
-  "settings.section2Title": "Chaves de API e Provedores",
-  "settings.section2Desc":
-    "Adicione uma ou mais chaves por provedor para failover automático ou conecte-se ao Ollama local.",
-  "settings.stopBatchTest": "Parar ({current}/{total})",
   "settings.testAll": "Testar Todas ({count})",
   "settings.resetKeyPool": "Resetar Pool",
   "settings.providersTabAria": "Provedores LLM",
@@ -986,28 +548,21 @@ export const ptBr: Record<TranslationKey, string> = {
   "settings.testOllamaBtn": "Testar Conexão",
   "settings.ollamaTestHelper":
     "Verifica modelos instalados via /api/tags e executa um prompt curto de teste.",
-  "settings.verifiedModel": "Modelo verificado:",
   "settings.discoveredModels":
     "Modelos locais instalados (clique para definir como padrão):",
   "settings.selectedOllamaNotice":
     "Ollama ({model}) selecionado no Roteamento. Clique em Salvar Roteamento para aplicar.",
   "settings.errOllamaTest": "O teste de conexão com o Ollama falhou.",
-  "settings.label": "Rótulo",
-  "settings.labelPlaceholder": "Pessoal 1",
-  "settings.priority": "Prioridade",
   "settings.addKey": "Adicionar e Validar",
   "settings.addNKeys": "Adicionar {count} chave(s)",
-  "settings.labelPrefix": "Prefixo do Rótulo",
   "settings.bulkKeysLabel": "Chaves de API (uma por linha)",
   "settings.bulkKeysCount": "{count} chave(s)",
   "settings.noKeysForProvider":
     "Nenhuma chave salva para {provider} ainda. Adicione uma chave acima para usar este provedor.",
-  "settings.col.label": "Rótulo",
   "settings.col.maskedKey": "Chave Mascarada",
   "settings.col.priority": "Prioridade",
   "settings.col.health": "Saúde",
   "settings.col.actions": "Ações",
-  "settings.editLabelAria": "Editar rótulo da chave",
   "settings.replaceKeyAria": "Substituir chave de API (opcional)",
   "settings.replaceKeyPlaceholder": "Rotacionar chave (deixe vazio para manter)",
   "settings.editPriorityAria": "Editar prioridade da chave",
@@ -1017,9 +572,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "settings.testing": "Testando...",
   "settings.test": "Testar",
   "settings.errResetPool": "Não foi possível resetar o pool de chaves.",
-  "settings.errLabelKeyRequired": "Informe uma chave de API.",
-  "settings.errSaveKey": "Não foi possível salvar a chave de API.",
-  "settings.keySaved": "Chave {key} salva para {provider}.",
   "settings.keyTestPassed": "Chave {key} ({model}) verificada.",
   "settings.errBulkEmpty": "Cole pelo menos uma chave de API (uma por linha).",
   "settings.errBulkSave": "Não foi possível salvar as chaves coladas.",
@@ -1028,30 +580,16 @@ export const ptBr: Record<TranslationKey, string> = {
   "settings.errUpdateKey": "Não foi possível atualizar a chave {key}.",
   "settings.errDeleteKey": "Não foi possível excluir a chave {key}.",
   "settings.keyDeleted": "Chave {key} excluída.",
-  "settings.errLabelEmpty": "O rótulo não pode ficar vazio.",
   "settings.errPriorityRange":
     "A prioridade deve ser um número inteiro entre 1 e 10000.",
   "settings.keyUpdated": "Chave {key} atualizada.",
   "settings.keyUpdatedRotated":
     "Chave {key} atualizada e nova chave criptografada.",
-  "settings.batchTestSummary":
-    "{tested} de {total} chaves de {provider} testadas{stopped}: {active} ativa(s), {failed} com falha.",
-  "settings.stoppedEarly": " (interrompido)",
   "settings.section3Aria": "Roteamento de Modelos",
   "settings.section3Title": "Roteamento de Modelos",
   "settings.section3Desc":
     "Defina um provedor e modelo dinâmico padrão para todas as etapas, ou personalize etapas específicas.",
   "settings.saveRouting": "Salvar Roteamento",
-  "settings.defaultProvider": "Provedor Padrão",
-  "settings.defaultModel": "Modelo Padrão",
-  "settings.fallbackTitle": "Fallback Automático para Ollama Local",
-  "settings.fallbackDesc":
-    "Mantém os fluxos rodando localmente se todas as chaves em nuvem falharem ou atingirem o limite de cota.",
-  "settings.fallbackCheckbox":
-    "Usar Ollama local quando todas as chaves em nuvem falharem ou esgotarem a cota",
-  "settings.fallbackModelLabel": "Modelo de Fallback do Ollama (opcional)",
-  "settings.fallbackModelHelper":
-    "Deixe vazio para usar qwen3:14b quando o fallback for acionado.",
   "settings.azureEndpoint": "Endpoint Azure OpenAI (HTTPS)",
   "settings.azureApiVersion": "Versão da API Azure",
   "settings.githubModelsUrl": "URL Base GitHub Models (HTTPS)",
@@ -1100,10 +638,6 @@ export const ptBr: Record<TranslationKey, string> = {
   // Profile / Default Rules & Setup Slide-Over Drawer
   "drawer.title": "Perfil e Regras Padrão",
   "drawer.subtitle": "Status do ambiente, preferências e atualizações",
-  "drawer.readinessTitle": "Status do Ambiente",
-  "drawer.backendLabel": "Backend e Banco",
-  "drawer.vaultLink": "LLM e Cofre",
-  "drawer.onboardingLink": "Currículo Base e Onboarding",
   "drawer.defaultRulesTitle": "Regras Padrão",
   "drawer.tailoringLevelLabel": "Nível de Adaptação Padrão",
   "drawer.cvLanguageLabel": "Idioma Padrão do Currículo",
@@ -1114,10 +648,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "drawer.autoCheckHint":
     "Consulta GitHub Releases (somente leitura) com cache de 6 horas.",
   "drawer.versionTitle": "Versão e Atualizações",
-  "drawer.shortcutsTitle": "Atalhos de Configuração",
-  "drawer.shortcutOnboarding": "Currículo Base e Onboarding (Agente 0)",
-  "drawer.shortcutSettings": "Chaves LLM, Roteamento e Cofre",
-  "drawer.shortcutStatus": "Visão Geral do Sistema",
 
   // Version & Update Status (CG-010d)
   "version.cardTitle": "Versão e Atualizações",
@@ -1131,7 +661,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "version.status.disabled": "Verificação pausada",
   "version.status.rateLimited": "Limite de API atingido",
   "version.status.loading": "Verificando versão...",
-  "version.updateCommandLabel": "Comando de atualização",
   "version.viewRelease": "Ver notas da versão",
   "version.checkedAt": "Verificado em",
   "version.offlineHint":
@@ -1187,30 +716,16 @@ export const ptBr: Record<TranslationKey, string> = {
   "notifications.extensionUpdateAction": "Atualizar Extensão",
   "notifications.emptyTitle": "Você não possui notificações",
   "notifications.emptyBody": "Nenhuma notificação no momento.",
-  "notifications.sortTestDec08Title": "Alerta não lido (08 dez)",
-  "notifications.sortTestDec08Body":
-    "Notificação não lida mais recente. Deve aparecer no topo da lista.",
-  "notifications.sortTestDec05Title": "Alerta não lido anterior (05 dez)",
-  "notifications.sortTestDec05Body":
-    "Notificação não lida mais antiga. Deve ficar acima das lidas de 07 dez e 06 dez.",
-  "notifications.sortTestDec07Title": "Atualização lida (07 dez)",
-  "notifications.sortTestDec07Body":
-    "Notificação já lida de 07 dez. Deve aparecer abaixo de todos os itens não lidos.",
-  "notifications.sortTestDec06Title": "Atualização lida arquivada (06 dez)",
-  "notifications.sortTestDec06Body":
-    "Notificação lida mais antiga de 06 dez. Deve aparecer por último na lista.",
 
   // System Status Page (/status)
   "status.pageSubtitle":
     "Acompanhe os serviços locais, verificações de saúde e atualizações da aplicação.",
   "status.healthSectionTitle": "Saúde dos Serviços Locais",
-  "status.openExternal": "Abrir",
 
   // Browser Extension / Add-on (/addon)
   "addon.title": "Extensão do Navegador",
   "addon.subtitle":
     "Capture vagas em 1 clique direto do seu navegador para o CareerGraph.",
-  "addon.comingSoonBadge": "Extensão Local",
   "addon.statusCardTitle": "Status da Extensão ao Vivo",
   "addon.statusCardAria": "Status ao vivo da extensão do navegador",
   "addon.recheckBtn": "Verificar Extensão",
@@ -1242,7 +757,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "addon.placeholderTitle": "Instalação Local no Navegador",
   "addon.placeholderDesc":
     "Carregue a pasta extension/ sem pacote em qualquer navegador baseado em Chromium. Depois de fixá-la na barra, capture qualquer vaga aberta direto para o CareerGraph.",
-  "addon.viewSetupStepsBtn": "Ver Passos de Instalação no Setup Guiado",
   "addon.highlightsTitle": "O que a extensão local oferece",
   "addon.highlight1":
     "Captura em 1 clique direto da aba ativa do navegador que você já está lendo.",
@@ -1309,9 +823,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.vaultPassphrasePlaceholder": "Digite a senha",
   "setup.vaultUnlockBtn": "Desbloquear Cofre",
   "setup.vaultUnlocking": "Desbloqueando...",
-  "setup.connectedSummary": "Conectado: {provider} / {model}",
-  "setup.changeProviderBtn": "Trocar Provedor de IA",
-  "setup.cancelChangeBtn": "Manter Provedor Atual",
   "setup.tabCloud": "Chave de API em Nuvem (Mais rápido)",
   "setup.tabOllama": "Ollama Local (100% Gratuito e Offline)",
   "setup.freeTierTag": "Plano gratuito",
@@ -1319,17 +830,11 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.modelLabel": "Modelo Padrão",
   "setup.azureEndpointLabel": "Endpoint Azure OpenAI (HTTPS)",
   "setup.azureApiVersionLabel": "Versão da API Azure",
-  "setup.connectedVerified": "Conectado e Verificado ({provider} / {model})",
   "setup.errModelRequired": "Informe o nome do modelo antes de continuar.",
-  "setup.errKeyTestFailed":
-    "A chave foi salva, mas o teste de conexão falhou: {message}",
   "setup.ollamaUrlLabel": "URL Base do Ollama",
-  "setup.ollamaDetectBtn": "Detectar e Testar Ollama Local",
   "setup.ollamaDetecting": "Detectando modelos locais...",
   "setup.ollamaDiscoveredModels": "Modelos Locais Detectados",
   "setup.ollamaModelInputLabel": "Modelo Ollama Selecionado",
-  "setup.ollamaUseDefaultBtn": "Usar Ollama como Padrão",
-  "setup.ollamaSaving": "Salvando rota do Ollama...",
   "setup.ollamaConnectedSuccess": "Ollama definido como padrão ({model}).",
   "setup.ollama.connectedSuccess": "Ollama conectado e verificado ({model}).",
   "setup.modelsEmptyPlaceholder":
@@ -1339,8 +844,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.modelsRefreshFailed":
     "Não foi possível atualizar os modelos de {provider}. Verifique se há pelo menos uma chave de API válida salva.",
   "setup.modelUpdatedSuccess": "Modelo padrão definido para {model}.",
-  "setup.keys.duplicateSingleSkipped":
-    "Esta chave de API já está salva para {provider} e foi ignorada.",
   "setup.keys.duplicatesBulkSkipped":
     "{count} chave(s) duplicada(s) para {provider} foram descartadas antes da validação.",
   "setup.validationModal.titleRunning": "Validando chaves de API...",
@@ -1356,17 +859,10 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.validationModal.doneBtn": "Concluir",
   "setup.validationModal.refreshingModels":
     "Atualizando modelos disponíveis para {provider}...",
-  "setup.keyLabelOptional": "Rótulo da Chave (opcional)",
-  "setup.keyLabelPlaceholder": "Pessoal 1",
-  "setup.bulkPrefixPlaceholder": "Chave em Lote",
   "setup.bulkKeysPlaceholder": "Cole uma chave de API por linha...",
   "setup.addingKeys": "Adicionando chaves...",
-  "setup.bulkAddedSuccess":
-    "{count} chave(s) adicionada(s) para {provider} no pool.",
   "setup.poolTitle": "Pool de Chaves Configuradas",
   "setup.poolCountBadge": "{count} chave(s)",
-  "setup.testAllKeysBtn": "Testar Todas as Chaves ({count})",
-  "setup.testingProgress": "Testando {current} de {total}...",
   "setup.stopTestingBtn": "Parar",
   "setup.deleteAllFailedBtn": "Excluir Todas com Falha ({count})",
   "setup.deletingFailed": "Excluindo com falha...",
@@ -1375,12 +871,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.poolStatusVerified": "Verificada",
   "setup.poolStatusError": "Erro",
   "setup.poolDeleteKeyAria": "Excluir chave {key}",
-  "setup.modelInfoAria": "Sobre o Modelo Padrão",
-  "setup.modelInfoTitle": "Como funciona o Modelo Padrão",
-  "setup.modelInfoExactId":
-    "O nome do modelo deve corresponder exatamente ao ID de modelo da API na documentação do provedor (por exemplo, gemini-3.5-flash-lite).",
-  "setup.modelInfoLiveFetch":
-    "Assim que você adicionar uma chave de API para um provedor, o CareerGraph busca a lista ao vivo de modelos disponíveis diretamente na API desse provedor (nunca fixa em código).",
   "setup.modelsLiveBadge": "API ao vivo",
   "setup.modelsRefreshBtn": "Atualizar modelos",
   "setup.modelsRefreshing": "Atualizando...",
@@ -1428,10 +918,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.ollamaModalRunHintLinux":
     "Execute bash {filename} no seu terminal. Ao terminar, clique em Redetectar Ollama.",
   "setup.ollamaModalAfterInstallBtn": "Concluí a instalação, Redetectar Ollama",
-  "setup.poolTestAllSummary":
-    "{tested} de {total} chaves testadas: {verified} verificada(s), {failed} com falha.",
-  "setup.poolTestAllStopped":
-    "Teste interrompido após {tested} de {total} chaves: {verified} verificada(s), {failed} com falha.",
   "setup.poolDeletedFailedSuccess":
     "{count} chave(s) com falha removida(s) do pool.",
   "setup.poolDeleteFailedError":
@@ -1470,19 +956,8 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.priorityApplying": "Aplicando...",
   "setup.prioritySavedSuccess":
     "Fluxo de prioridade salvo. Motor principal definido como {provider}.",
-  "setup.errKeyInvalid":
-    "A chave foi salva, mas o provedor a rejeitou como inválida ou não autorizada.",
-  "setup.errKeyRateLimited":
-    "A chave foi salva, mas o provedor retornou limite de requisições. Tente novamente em instantes.",
-  "setup.errKeyQuota":
-    "A chave foi salva, mas a cota está esgotada para este modelo.",
-  "setup.errKeyConnection":
-    "A chave foi salva, mas o teste de conexão não conseguiu acessar o provedor.",
   "setup.errCompleteSetup":
     "Não foi possível finalizar o onboarding agora. Tente novamente.",
-  "setup.advancedSettingsHint":
-    "Precisa de várias chaves ou cofre protegido por senha?",
-  "setup.openAdvancedSettings": "Abrir Configurações Avançadas",
   "setup.continueToCv": "Continuar para Currículo Base",
   "setup.step3Title": "Enviar Currículo Base e Indexar RAG Local",
   "setup.step3Desc":
@@ -1546,13 +1021,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.feedbackBody":
     "Se encontrar qualquer problema ou quiser sugerir uma melhoria, fale diretamente com o mantenedor pelo GitHub Issues.",
   "setup.feedbackCta": "Abrir GitHub Issues",
-  "setup.extensionTipTitle":
-    "Opcional: Instale a Extensão de 1 Clique para Navegador",
-  "setup.extensionTipBody":
-    "Capture vagas direto do LinkedIn, Greenhouse, Lever ou Workday para o CareerGraph. Abra chrome://extensions, ative o Modo do Desenvolvedor, clique em Carregar sem compactação e selecione a pasta extension/.",
-  "setup.openTrackerCta": "Abrir Painel de Candidaturas",
   "setup.openJobsCta": "Abrir Vagas",
-  "setup.tailorFirstJobCta": "Importar Sua Primeira Vaga",
 
   // Hub Unificado de Vagas (/jobs)
   "jobsHub.title": "Vagas",
@@ -1573,7 +1042,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "jobsHub.searchPlaceholder": "Buscar cargo, empresa ou notas...",
   "jobsHub.atsAll": "Todos os ATS",
   "jobsHub.clearFilters": "Limpar filtros",
-  "jobsHub.bulkSelected": "{count} na fila selecionadas",
   "jobsHub.bulkTailorBtn": "Adaptar Selecionadas ({count})",
   "jobsHub.bulkClear": "Limpar seleção",
   "jobsHub.bulkStarting": "Iniciando lote...",
@@ -1594,7 +1062,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "jobsHub.columnEmpty": "Nenhuma vaga aqui",
   "jobsHub.colRoleCompany": "Vaga e Empresa",
   "jobsHub.colAts": "ATS",
-  "jobsHub.colStage": "Fase",
   "jobsHub.colScore": "Nota",
   "jobsHub.colUpdated": "Atualizado",
   "jobsHub.colActions": "Ações",
@@ -1608,32 +1075,16 @@ export const ptBr: Record<TranslationKey, string> = {
   "jobsHub.retryBtn": "Tentar novamente",
   "jobsHub.modalTitle": "Adicionar Vagas ao Pipeline",
   "jobsHub.tabJobs": "Vagas",
-  "jobsHub.tabSingle": "Vaga Única",
-  "jobsHub.tabBatch": "Várias Vagas (Lote)",
   "jobsHub.tabExtension": "Extensão do Navegador",
-  "jobsHub.singleModeUrl": "Por URL Pública",
-  "jobsHub.singleModePaste": "Colar Descrição",
-  "jobsHub.urlLabel": "URL da Vaga",
-  "jobsHub.urlPlaceholder": "https://boards.greenhouse.io/empresa/jobs/12345",
-  "jobsHub.descLabel": "Descrição da Vaga",
   "jobsHub.descPlaceholder":
     "Cole o texto completo da vaga aqui (mínimo de 40 caracteres)...",
   "jobsHub.fieldTitle": "Cargo (opcional)",
   "jobsHub.fieldCompany": "Empresa (opcional)",
-  "jobsHub.fieldLocation": "Localidade (opcional)",
-  "jobsHub.saveAndTailorCheck": "Salvar e adaptar currículo imediatamente",
-  "jobsHub.singleSubmit": "Adicionar Vaga",
-  "jobsHub.singleSubmitTailor": "Adicionar e Adaptar",
-  "jobsHub.singleSaving": "Salvando vaga...",
   "jobsHub.batchUrlsLabel": "URLs das Vagas (uma por linha, até 100)",
   "jobsHub.batchUrlsPlaceholder":
     "https://jobs.lever.co/empresa/...\nhttps://boards.greenhouse.io/empresa/...",
   "jobsHub.batchUrlCount": "{count} / 100 URLs",
   "jobsHub.batchLevelLabel": "Nível de Adaptação",
-  "jobsHub.batchLangLabel": "Idioma do Currículo",
-  "jobsHub.batchLangAuto": "Detectar pela vaga",
-  "jobsHub.batchStartBtn": "Iniciar Lote ({count})",
-  "jobsHub.batchStartingBtn": "Iniciando Lote...",
   "jobsHub.extTitle": "Captura em 1 Clique de Qualquer Portal",
   "jobsHub.extBody":
     "Capture vagas direto do LinkedIn, Greenhouse, Lever, Gupy, Workday e outros portais. As vagas capturadas entram automaticamente em Na Fila.",
@@ -1721,8 +1172,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "jobsHub.bulkQueueBtn": "Adicionar {count} na Fila",
   "jobsHub.bulkQueueingBtn": "Importando para a Fila...",
   "jobsHub.toastBulkAdded": "{added} vaga(s) adicionada(s) na Fila.",
-  "jobsHub.toastBulkAddedWithDupes":
-    "{added} vaga(s) adicionada(s) na Fila ({duplicates} duplicada(s) ignorada(s)).",
   "jobsHub.toastBulkAllDupes":
     "Todas as {duplicates} vaga(s) já estavam no seu fluxo.",
   "jobsHub.toastBulkDupesSkipped":
@@ -1760,28 +1209,17 @@ export const ptBr: Record<TranslationKey, string> = {
   "jobsHub.drawerNoDescription": "Nenhum texto de descrição salvo ainda.",
   "jobsHub.drawerDeleteBtn": "Excluir Vaga",
   "jobsHub.drawerUpdatedAt": "Atualizado em {timestamp}",
-  "jobsHub.toastJobAdded": "Vaga adicionada em Na Fila.",
-  "jobsHub.toastJobNeedsPaste":
-    "O portal bloqueou a captura. Cole a descrição no inspetor.",
-  "jobsHub.toastTailorDone": "Currículo adaptado e movido para CV Pronto.",
   "jobsHub.tableStagePrefix": "Fase:",
   "jobsHub.selectAllBtn": "Selecionar tudo",
   "jobsHub.deselectAllBtn": "Desmarcar",
   "jobsHub.moveUp": "Mover para cima",
   "jobsHub.moveDown": "Mover para baixo",
   "jobsHub.selectReadyJobAria": "Selecionar currículo pronto para exportar ZIP",
-  "jobsHub.bulkReadySelected": "{count} pronto(s) selecionado(s)",
   "jobsHub.bulkDownloadZipBtn": "Baixar ZIP ({count})",
   "jobsHub.bulkDownloadingZip": "Gerando ZIP...",
   "jobsHub.toastBulkZipSuccess": "ZIP baixado com {count} currículo(s) adaptado(s).",
   "jobsHub.toastBulkZipError": "Não foi possível exportar os currículos selecionados em ZIP.",
-  "jobsHub.detailsBtn": "Detalhes",
-  "jobsHub.drawerTabOverview": "Resumo",
   "jobsHub.drawerTabOutreach": "Carta e Mensagem",
-  "jobsHub.drawerTabScorecard": "Avaliação e Mudanças",
-  "jobsHub.drawerTabAts": "Leitura ATS",
-  "jobsHub.drawerDeliveryLoading": "Carregando avaliação e textos...",
-  "jobsHub.drawerDeliveryError": "Não foi possível carregar os detalhes desta adaptação.",
   "jobsHub.drawerOutreachAuto": "Auto",
   "jobsHub.toastTailorError": "Não foi possível adaptar o CV: {reason}",
   "jobsHub.toastStageUpdated": "Movido para {stage}.",
@@ -1806,7 +1244,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "jobsHub.toastBatchCompleted": "Lote concluído.",
   "jobsHub.toastHitlResolved": "Salvo. O lote está retomando.",
   "jobsHub.toastMinChars": "Cole pelo menos {min} caracteres.",
-  "jobsHub.toastEnterUrl": "Informe uma URL de vaga válida.",
   "jobsHub.toastBatchLimit": "Informe entre 1 e 100 URLs de vagas.",
 
   // Assistente de Carreira (/chat - Recrutadores e Vagas + Coach de Perfil)
@@ -1841,10 +1278,6 @@ export const ptBr: Record<TranslationKey, string> = {
     "Não foi possível iniciar a adaptação do CV. Revise o texto da vaga e tente novamente.",
   "assistant.uploadError":
     "Não foi possível ler este arquivo de perfil. Use PDF, DOCX, Markdown ou TXT até 10 MB.",
-  "assistant.modeLabel": "Modo de Resposta",
-  "assistant.modeRecruiterReply": "Responder Recrutador",
-  "assistant.modeScreeningQa": "Perguntas de Triagem",
-  "assistant.modeJobTailor": "Colar Vaga -> Adaptar",
   "assistant.langLabel": "Idioma da Resposta",
   "assistant.langAuto": "Auto (mesmo do pedido)",
   "assistant.recruiterEmptyTitle":
@@ -1863,7 +1296,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "assistant.launchTailorForJobBtn": "Iniciar Adaptação de CV para esta vaga",
   "assistant.launchingTailorForJobBtn": "Iniciando Adaptação de CV...",
   "assistant.attachFileAria": "Anexar imagem ou arquivo (até 3)",
-  "assistant.attachFileBtn": "Anexar",
   "assistant.removeAttachmentAria": "Remover anexo {filename}",
   "assistant.composerPasteHint":
     "Dica: Pressione Cmd/Ctrl+V para colar prints (até 5 MB) ou use o clipe para anexar imagens, PDF, DOCX, MD ou TXT (máx. 3 arquivos).",
@@ -1874,26 +1306,10 @@ export const ptBr: Record<TranslationKey, string> = {
   "assistant.attachmentUnsupported":
     "Tipo de anexo não suportado. Use PNG, JPEG, WebP, PDF, DOCX, MD ou TXT.",
   "assistant.attachmentOnlyFallback": "Analise o(s) arquivo(s) anexado(s).",
-  "assistant.tailorCardTitle": "Iniciar Adaptação de Currículo Direto",
-  "assistant.tailorCardDesc":
-    "Cole a descrição completa da vaga (mínimo de 40 caracteres) para adicionar ao pipeline e iniciar um currículo adaptado imediatamente.",
-  "assistant.tailorJobTitlePlaceholder": "Cargo (opcional)",
-  "assistant.tailorCompanyPlaceholder": "Empresa (opcional)",
-  "assistant.tailorJobTextPlaceholder": "Cole a descrição completa da vaga aqui...",
-  "assistant.tailorLaunchBtn": "Iniciar Adaptação de CV",
-  "assistant.tailorLaunchingBtn": "Iniciando adaptação...",
   "assistant.tailorLaunchedTitle": "Adaptação de CV Iniciada",
   "assistant.tailorLaunchedLink": "Acompanhar progresso em Vagas",
   "assistant.tailorMinChars":
     "Cole pelo menos 40 caracteres da descrição da vaga.",
-  "assistant.coachPlatformLabel": "Plataforma Alvo",
-  "assistant.platform.linkedin": "LinkedIn",
-  "assistant.platform.gupy": "Gupy",
-  "assistant.platform.workday": "Workday",
-  "assistant.platform.indeed": "Indeed",
-  "assistant.platform.portfolio": "Portfólio",
-  "assistant.platform.custom": "Personalizado",
-  "assistant.coachSourceTitle": "Fonte do Seu Perfil (Opcional)",
   "assistant.coachUploadBtn": "Enviar PDF / DOCX / TXT",
   "assistant.coachUploading": "Lendo arquivo...",
   "assistant.coachPasteToggle": "Colar Texto do Perfil",
@@ -1910,12 +1326,6 @@ export const ptBr: Record<TranslationKey, string> = {
     "Conte ao coach em qual(is) plataforma(s) deseja melhorar (LinkedIn, Gupy, Workday, Indeed, portfólio ou qualquer site), cole um print ou envie o PDF do perfil para receber melhorias fundamentadas.",
   "assistant.coachPromptPlaceholder":
     "Peça sugestões para seu perfil em qualquer plataforma ou cole um print (Cmd/Ctrl+V)...",
-  "assistant.livingBannerTitle": "Sugestões Contínuas de Perfil ({count})",
-  "assistant.livingBannerSubtitle":
-    "Geradas a partir das suas vagas recentes e respostas salvas.",
-  "assistant.livingUsePrompt": "Aplicar no Coach",
-  "assistant.livingDismiss": "Dispensar",
-  "assistant.livingEvidence": "{count} sinais",
   "assistant.masterProfileTitle": "Meu Perfil Consolidado",
   "assistant.masterProfileSubtitle":
     "Seus dados unificados de perfil (Título Profissional, Resumo, Experiências com datas de início e fim, Formação Acadêmica, Cursos e Certificações, Competências e Idiomas), mantidos atualizados a partir do seu Currículo Base, memória RAG e ajustes no Coach, prontos para copiar no LinkedIn, Gupy, Workday, Indeed ou qualquer portal.",
@@ -1942,17 +1352,11 @@ export const ptBr: Record<TranslationKey, string> = {
   "assistant.roleUser": "Você",
   "assistant.roleAssistant": "Assistente CareerGraph",
   "assistant.defaultRecruiterTitle": "Recrutadores e Vagas",
-  "assistant.defaultCoachTitle": "Coach de Perfil ({platform})",
   "assistant.defaultCoachThreadTitle": "Sessão do Coach de Perfil",
   "assistant.mobileThreadsBtn": "Conversas",
 
   // Sugestões Contínuas do Coach no Sino de Notificações
-  "notifications.coachSectionTitle": "Sugestões Contínuas de Perfil",
   "notifications.coachOpenInCoach": "Abrir no Coach de Perfil",
-  "notifications.coachDismiss": "Dispensar",
-  "notifications.coachEvidence": "{count} sinais",
-  "notifications.coachBadgeJobTrend": "Tendência de Vagas",
-  "notifications.coachBadgeHitl": "Nova Memória",
 
   // Gaveta de Perfil: Backup para Migração de Computador e Zona de Perigo
   "drawer.backupTitle": "Backup e Migração de Computador",
@@ -2011,8 +1415,6 @@ export const ptBr: Record<TranslationKey, string> = {
     "Senha do backup incorreta.\nNão foi possível descriptografar as chaves de API e o roteamento.",
   "backup.importBtn": "Importar Backup do Workspace",
   "backup.importing": "Importando e reindexando...",
-  "backup.importSuccess":
-    "Workspace restaurado. Importadas {jobs} vaga(s), {facts} fato(s) de memória e {chats} conversa(s).",
   "backup.importSuccessReloading":
     "Workspace restaurado ({jobs} vaga(s), {facts} fato(s), {chats} conversa(s)). Atualizando página...",
   "backup.importInvalidFile":
@@ -2027,7 +1429,6 @@ export const ptBr: Record<TranslationKey, string> = {
     "Escolha exatamente o que apagar desta máquina. Os itens marcados serão excluídos permanentemente.",
   "reset.backupShortcut":
     "Precisa salvar seus dados antes? Exporte um backup do workspace",
-  "reset.loadingPreview": "Carregando contagens atuais do workspace...",
   "reset.previewError": "Não foi possível carregar as contagens atuais.",
   "reset.selectAllLabel": "Selecionar Tudo (Reset Completo)",
   "reset.selectAllHint":
@@ -2075,7 +1476,6 @@ export const ptBr: Record<TranslationKey, string> = {
   "reset.errorSelectOne": "Selecione pelo menos uma categoria para resetar.",
   "reset.errorSubmit":
     "Falha ao executar o reset. Verifique os logs do backend e tente novamente.",
-  "reset.successMessage": "Os dados selecionados do workspace foram limpos.",
 
   // Modal Visualizador do Currículo Base
   "baseCvViewer.openBtn": "Visualizar CV",
