@@ -1,4 +1,4 @@
-"""Security and structure validation for local Manifest V3 browser extensions (prod & staging)."""
+"""Security and structure validation for local Manifest V3 browser extensions (prod & dev)."""
 
 from __future__ import annotations
 
@@ -22,10 +22,10 @@ EXTENSION_TARGETS = (
         id="extension-prod",
     ),
     pytest.param(
-        REPO_ROOT / "extension-staging",
+        REPO_ROOT / "extension-development",
         {"http://localhost:3001/*", "http://127.0.0.1:3001/*"},
         ("http://localhost:3001", "http://127.0.0.1:3001"),
-        id="extension-staging",
+        id="extension-development",
     ),
 )
 

@@ -1,0 +1,19 @@
+name: careergraph-development
+
+services:
+  backend:
+    image: careergraph-backend:development
+    ports: !override
+      - "${BIND_HOST:-127.0.0.1}:8001:8000"
+    environment:
+      APP_ENV: development
+
+  frontend:
+    image: careergraph-frontend:development
+    build:
+      args:
+        NEXT_PUBLIC_APP_ENV: development
+    ports: !override
+      - "${BIND_HOST:-127.0.0.1}:3001:3000"
+    environment:
+      NEXT_PUBLIC_APP_ENV: development

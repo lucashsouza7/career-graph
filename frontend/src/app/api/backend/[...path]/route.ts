@@ -22,6 +22,27 @@ const ALLOWED_PREFIXES = [
   "api/v1/system",
 ] as const;
 const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const ALLOWED_LOCAL_ORIGINS = new Set([
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:3001",
+  "http://127.0.0.1:3001",
+]);
+
+function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) {
+    return true;
+  }
+  const normalized = origin.trim().replace(/\/+$/, "").toLowerCase();
+  if (ALLOWED_LOCAL_ORIGINS.has(normalized)) {
+    return true;
+  }
+  return (
+    normalized.startsWith("chrome-extension://") ||
+    normalized.startsWith("moz-extension://")
+  );
+}
 
 type RouteContext = {
   params: Promise<{ path: string[] }>;
@@ -57,6 +78,31 @@ async function proxyRequest(
   context: RouteContext,
 ): Promise<Response> {
   const correlationId = resolveCorrelationId(request.headers.get("x-correlation-id"));
+
+  if (
+    MUTATING_METHODS.has(request.method.toUpperCase()) &&
+    !isAllowedOrigin(request.headers.get("origin"))
+  ) {
+    logEvent("WARN", "backend_proxy.origin_blocked", correlationId, {
+      method: request.method,
+      reason: "forbidden_origin",
+    });
+
+    return NextResponse.json(
+      {
+        error: "forbidden_origin",
+        message: "Cross-origin mutating requests are not allowed.",
+      },
+      {
+        status: 403,
+        headers: {
+          "X-Correlation-ID": correlationId,
+          "Cache-Control": "no-store",
+        },
+      },
+    );
+  }
+
   const { path } = await context.params;
   const joinedPath = isAllowedPath(path ?? []);
 

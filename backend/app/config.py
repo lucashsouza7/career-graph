@@ -8,7 +8,7 @@ from pathlib import Path
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DEFAULT_APP_VERSION = "0.11.1"
+DEFAULT_APP_VERSION = "1.0.0"
 
 
 def _read_canonical_version() -> str:
@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     @classmethod
     def _normalize_app_env(cls, value: object) -> str:
         cleaned = str(value or "").strip().lower()
-        return "staging" if cleaned == "staging" else "production"
+        return "development" if cleaned == "development" else "production"
 
 
 @lru_cache(maxsize=1)

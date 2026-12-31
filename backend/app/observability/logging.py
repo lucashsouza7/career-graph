@@ -22,7 +22,8 @@ SECRET_VALUE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"Bearer\s+[A-Za-z0-9._~+/=-]+", re.IGNORECASE),
     re.compile(r"AIza[0-9A-Za-z_-]{16,}"),
     re.compile(r"sk-[A-Za-z0-9_-]{16,}"),
-    re.compile(r"ghp_[A-Za-z0-9]{16,}"),
+    re.compile(r"github_pat_[A-Za-z0-9_]{16,}"),
+    re.compile(r"gh[pousr]_[A-Za-z0-9]{16,}"),
 )
 
 _correlation_id_ctx: ContextVar[str] = ContextVar("correlation_id", default="system")

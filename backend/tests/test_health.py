@@ -32,8 +32,8 @@ async def test_liveness_returns_ok_environment_and_correlation_header(test_app) 
     assert "timestamp" in body
 
 
-async def test_liveness_reflects_staging_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("APP_ENV", "STAGING")
+async def test_liveness_reflects_development_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_ENV", "DEVELOPMENT")
     get_settings.cache_clear()
     try:
         app = create_app()
@@ -42,7 +42,7 @@ async def test_liveness_reflects_staging_environment(monkeypatch: pytest.MonkeyP
             response = await client.get("/api/v1/health")
 
         assert response.status_code == 200
-        assert response.json()["environment"] == "staging"
+        assert response.json()["environment"] == "development"
     finally:
         monkeypatch.delenv("APP_ENV", raising=False)
         get_settings.cache_clear()
