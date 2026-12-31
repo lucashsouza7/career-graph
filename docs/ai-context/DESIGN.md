@@ -107,7 +107,7 @@ All components follow `https://component.gallery/` anatomy and `https://www.chec
   - **Live i18n Rule:** Toasts store `{ key, params }` (never pre-translated strings) so toggling `EN <-> PT-BR` updates active toasts immediately with zero mixed-language text.
 - **UX Performance Budgets (`CLS = 0`):**
   - Dimension-matched skeleton blocks for async widgets (Status metrics, Key Health rows, Batch SSE timeline, Delivery PDF/diff panes, Tracker Kanban/table, Extension popup fields).
-  - Immediate visual feedback (`< 100ms`) on every click, copy, filter, and SSE state change; zero layout shift during font hydration (`next/font` `size-adjust`) or async status loads.
+  - Immediate visual feedback (`< 100ms`) on every click, copy, filter, and SSE state change; zero layout shift during font hydration or async status loads.
 - **i18n & Locale Resilience (`EN` / `PT-BR`):**
   - All nav links, tabs, buttons, status pills, and table headers MUST tolerate `25%–35%` string expansion (`PT-BR` vs `EN`) with zero clipping, overlap, or forced horizontal overflow (`min-w-0`, `flex-wrap`, non-fixed button widths).
   - 100% key parity enforced via `frontend/scripts/check-i18n.mjs`; zero mixed-language strings; all timestamps displayed in local browser timezone as `YYYY-MM-DD HH:MM:SS <TZ>`.
@@ -126,7 +126,7 @@ All components follow `https://component.gallery/` anatomy and `https://www.chec
 
 | Surface | Active? | Viewport / Container | Platform-Specific Constraints |
 | :--- | :---: | :--- | :--- |
-| **Web App (Next.js App Router)** | `[x]` | `375px` (mobile), `768px` (tablet), `1280px+` (desktop) | Responsive shell across all 8 routes; zero page-level horizontal overflow; `next/font` self-hosted fonts; static anti-FOUC theme script |
+| **Web App (Next.js App Router)** | `[x]` | `375px` (mobile), `768px` (tablet), `1280px+` (desktop) | Responsive shell across all active routes; zero page-level horizontal overflow; offline-safe CSS custom property font stacks; static anti-FOUC theme script |
 | **Browser Extension (Manifest V3)** | `[x]` | Popup `380px–420px` + Icons `16/32/48/128px` | Zero-build local HTML/CSS/JS; `system-ui` stack; zero `innerHTML`; crisp toolbar icons on Light & Dark browser chrome |
 | **Mobile App (iOS / Android)** | `[ ]` | Native screens + safe areas | *(Inactive — extend here if a mobile app is added later)* |
 | **Desktop App** | `[ ]` | Resizable `>= 960px` | *(Inactive — extend here if a desktop wrapper is added later)* |

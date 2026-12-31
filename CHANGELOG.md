@@ -5,6 +5,25 @@
 All notable changes to CareerGraph are documented here in reverse chronological order.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [v1.0.0] - 2026-12-31
+
+### Added
+- Published CareerGraph's first public General Availability release (`v1.0.0`) under the official [MIT License](./LICENSE) (`Copyright (c) 2026 Lucas Souza`), with bilingual legal and privacy notices ([LEGAL_NOTICE.md](./LEGAL_NOTICE.md) and [LEGAL_NOTICE.pt-BR.md](./LEGAL_NOTICE.pt-BR.md)), full 499-package open-source attributions ([THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)), and Maintainer-Driven governance ([CONTRIBUTING.md](./CONTRIBUTING.md)).
+- Published bilingual browser extension documentation and dedicated independent changelogs ([extension/README.md](./extension/README.md), [extension/README.pt-BR.md](./extension/README.pt-BR.md), [extension/CHANGELOG.md](./extension/CHANGELOG.md), [extension/CHANGELOG.pt-BR.md](./extension/CHANGELOG.pt-BR.md), and [extension-development/CHANGELOG.md](./extension-development/CHANGELOG.md)), promoting the browser extension to `v1.0.0` on its own independent SemVer track.
+- Added automated `Origin` CSRF protection on mutating requests across both FastAPI middleware and the Next.js `/api/backend/*` proxy (allowing localhost and browser extension origins while rejecting foreign web origins with HTTP `403`), HTTP security headers in `frontend/next.config.ts`, and `github_pat_` / `gh[pousr]_` log redaction.
+- Added `backend/tests/test_version_parity_and_governance.py` verifying independent App and Extension version parity, required legal artifacts, bilingual cross-links, Markdown link integrity, SVG XSS safety, loopback Compose bindings, and Origin CSRF protection.
+- Pinned reproducible dependency lockfiles (`backend/uv.lock` and `frontend/pnpm-lock.yaml`).
+
+### Changed
+- Renamed the isolated non-production environment globally from `staging` to `development` (`docker-compose.development.yml`, `scripts/development.sh`, `scripts/development.ps1`, `extension-development/`, `APP_ENV=development`, and the amber `DEVELOPMENT` UI header badge).
+- Bound Docker Compose host ports strictly to `${BIND_HOST:-127.0.0.1}` by default across Production and Development stacks so local workspaces are never exposed on shared Wi-Fi or LAN networks.
+- Upgraded `README.md` and `README.pt-BR.md` with top status badges, pull-first `docker compose up` Quick Start, full Key Capabilities (including `/chat`, Encrypted Backup, and Selective Hard Reset), optional environment overrides table, project layout, and legal footer.
+- Hardened `.github/workflows/ci.yml` (`pull-requests: read` on `secret-scan`, `uv run --with pip-audit pip-audit` auditing all backend packages, and `pnpm build` in `frontend`), `.github/workflows/release.yml` (`created=true` Docker build guard, `$RUNNER_TEMP`, atomic `gh release create --target`, and OCI `MIT` image labels), and `.github/dependabot.yml` (`docker` ecosystem and Conventional Commit prefixes).
+
+### Removed
+- Removed 7 unreachable pre-Sprint-10 legacy frontend components (6,381 lines of dead code) and 513 unused i18n keys, leaving 1,190 verified active EN/PT-BR keys.
+- Pruned 17 merged local branches and 15 merged remote branches to keep repository history clean for public launch.
+
 ## [v0.14.0] - 2026-12-31
 
 ### Added

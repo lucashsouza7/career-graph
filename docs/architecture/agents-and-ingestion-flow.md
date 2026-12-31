@@ -90,7 +90,7 @@ Key operational guarantees:
 ```bash
 git clone https://github.com/lucashsouza7/career-graph.git
 cd career-graph
-docker compose up --build
+docker compose up
 ```
 
-Open `http://localhost:3000` to finish the six-step Guided Setup, inspect live health and native AI Execution Telemetry at `http://localhost:3000/status`, or launch isolated Staging at `http://localhost:3001` via `./scripts/staging.sh up`.
+Open `http://localhost:3000` to finish the six-step Guided Setup, inspect live health and native AI Execution Telemetry at `http://localhost:3000/status`, or launch isolated Development at `http://localhost:3001` via `./scripts/development.sh up`.

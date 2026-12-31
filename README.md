@@ -2,57 +2,63 @@
 
 # CareerGraph
 
-CareerGraph is a local-first, open-source multi-agent application that tailors resumes to specific job postings and checks every exported file against a real PDF parser.
+![Version](https://img.shields.io/badge/version-1.0.0-0F172A)
+![License: MIT](https://img.shields.io/badge/License-MIT-15803D)
+[![CI: CareerGraph](https://github.com/lucashsouza7/career-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/lucashsouza7/career-graph/actions/workflows/ci.yml)
+![Docker: Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2563EB)
+![Privacy: 100% Local-First](https://img.shields.io/badge/Privacy-100%25%20Local--First-0E7490)
 
-> **Current Version:** App `v0.14.0` | Browser Extension `v0.2.3.1` | 100% Local-First & Open-Source
+CareerGraph is a local-first, open-source multi-agent application that tailors resumes, cover letters, and recruiter outreach to specific job postings and checks every exported file against a real PDF parser.
+
+> **Current Version:** App `v1.0.0` | Browser Extension `v1.0.0` | 100% Local-First & Open-Source
 
 ## Recent Releases
 | Version | Date | Summary |
 | :--- | :--- | :--- |
-| `v0.14.0` | 2026-12-31 | Full EN/PT-BR Light and Dark visual QA across Desktop, Tablet, and Mobile (9 responsive fixes), unified unread-first Notifications Bell sorting with automated CI guard, plain-language copy polish across 1,703 keys and both browser extensions, plus public-repo security hardening (`SECURITY.md`, grouped `.github/dependabot.yml`, and Prod/Staging CI extension checks). |
+| `v1.0.0` | 2026-12-31 | General Availability `v1.0.0` (App + independent Browser Extension `v1.0.0` with dedicated changelogs): MIT `LICENSE`, bilingual `LEGAL_NOTICE*.md`, 499-package `THIRD_PARTY_NOTICES.md`, Maintainer-Driven `CONTRIBUTING.md`, global `staging` to `development` rename, loopback `127.0.0.1` Docker defaults, `Origin` CSRF guard + HTTP security headers, hardened CI/Release (`pip-audit`, `pnpm build`, `created=true` GHCR guard), pinned lockfiles, and 6,381 lines of dead frontend code removed. |
+| `v0.14.0` | 2026-12-31 | Full EN/PT-BR Light and Dark visual QA across Desktop, Tablet, and Mobile (9 responsive fixes), unified unread-first Notifications Bell sorting with automated CI guard, plain-language copy polish across UI and extensions, plus public-repo security hardening (`SECURITY.md`, grouped `.github/dependabot.yml`, and CI extension checks). |
 | `v0.13.1` | 2026-12-31 | Fixed multi-arch (`linux/amd64` and `linux/arm64`) GHCR frontend Docker builds by running `deps` and `builder` natively on `$BUILDPLATFORM` to avoid QEMU SWC `SIGILL` crashes, with automated regression tests. |
-| `v0.13.0` | 2026-12-30 | Unified RAG Career Assistant (`/chat` with Recruiter & Jobs multimodal chat + Profile Coach & Consolidated Profile), computer-migration Backup/Restore with optional Argon2id + AES-256-GCM encrypted API keys, 7-category Selective/Full Hard Reset, Base CV Viewer, 10 Archify SVGs, updated Tech Stack & docs, and community Staging setup (`extension-staging/`). |
 
 See the full version history in [CHANGELOG.md](./CHANGELOG.md).
-
-## Latest Updates (`v0.14.0`, Sprint 14)
-- Completed live Light/Dark and EN/PT-BR visual and responsive QA across all 8 active routes and overlays (`1280px`, `768px`, and `375px`), resolving 9 layout, truncation, and mobile/tablet overflow issues.
-- Unified Notifications Bell ordering across App Version, Extension, and Profile Coach alerts (unread always first, then newest timestamp) with full bulk selection and an automated CI guard (`check-i18n.mjs`).
-- Polished all 1,703 EN/PT-BR UI keys and both Prod/Staging browser extensions to remove internal technical jargon, added root `SECURITY.md` and grouped `.github/dependabot.yml`, and extended the CI extension security job to validate both `extension/` and `extension-staging/`.
 
 ## How CareerGraph Works
 
 ![How CareerGraph Works](./docs/assets/how-careergraph-works-en.svg)
 
-CareerGraph runs five specialized LangGraph agents locally on your machine:
+CareerGraph runs five specialized LangGraph agents locally on your machine, paired with a deterministic ATS Orchestrator routing to 7 platform specialist pairs (`Gupy`, `Workday`, `Greenhouse`, `Lever`, `Ashby`, `LinkedIn`, and `Generic`):
 
 | Agent | Role |
 | :--- | :--- |
 | Agent 0 (Knowledge Curator) | Interviews you during Guided Setup to fill career metric gaps and resolves conflicting RAG facts before overwriting memory. |
 | Agent 1 (Job Analyst) | Extracts requirements, detects the target CV language, and queries cross-lingual `pgvector` RAG (`fastembed` ONNX) before asking new questions. |
-| Agent 2 (ATS CV Writer) | Rewrites resume content strictly from verified Base CV and RAG facts, with zero invented skills or metrics. |
+| Agent 2 (ATS CV Writer) | Rewrites resume content strictly from verified Base CV and RAG facts via platform specialist playbooks, with zero invented skills or metrics. |
 | Agent 3 (Recruiter & Evaluator) | Scores job alignment, blocks unsupported claims, and triggers bounded revisions when needed. |
 | Agent 4 (AI-First Parser Auditor) | Renders ATS-safe PDF (`WeasyPrint`), DOCX (`python-docx`), and Markdown files, then verifies text extraction via `pdfplumber`. |
 
 ## Key Capabilities
-- Capture jobs in one click with the local Manifest V3 browser extension (`extension/`), or paste up to 100 public job links directly in `/jobs` with automatic duplicate detection. When a portal requires login or blocks bots, CareerGraph directs you to the extension instead of bypassing protections.
-- Ask once and remember across jobs using a local cross-lingual `pgvector` memory (`/memory`) with on-demand English and Portuguese translation, keyword and semantic search, and zero-secret JSON export/import.
-- Route across multiple LLM providers (Google Gemini, OpenAI, Anthropic Claude, GitHub Models, Azure OpenAI, and local Ollama) with live model discovery, per-`(key, model)` failover, a Consultation Priority Flow, and an AES-256-GCM encrypted local vault (optional Argon2id passphrase).
-- Run single jobs or sequential batches inside `/jobs` with live SSE progress, inline Human-in-the-Loop question cards, per-item Skip or real task Cancel controls, and one-click bulk ZIP downloads.
-- Review every tailored resume in `/analysis/[runId]` with the Recruiter Scorecard, structured "What Changed & Why" diff, side-by-side "Human vs. Machine" PDF vs. `pdfplumber` comparison, and humanized Cover Letter (PDF/TXT/MD + Copy) and Recruiter Message (Copy) drafts.
-- Stay up to date automatically with non-blocking GitHub Release checks and extension version alerts in the Notifications Bell, `/status`, `/addon`, and Profile drawer.
-- Verify RAG retrieval, grounding, ATS round-trip fidelity, and i18n parity automatically via `pytest -m eval` and `pnpm test`.
+
+| Area | What It Does |
+| :--- | :--- |
+| 1-Click Job Capture & Deduplication | Capture jobs from any open tab with the local Manifest V3 browser extension (`extension/`), or paste up to 100 public job links directly in `/jobs` with canonical URL deduplication. When a portal requires login or blocks bots, CareerGraph directs you to the extension instead of bypassing protections. |
+| Unified Jobs Hub & Batch Tailoring | Manage up to 25-job sequential batches inside `/jobs` with Kanban and Asana-style grouped Table views across 6 stages, live SSE progress, inline Human-in-the-Loop question cards, per-item Skip or Cancel controls, confirmed bulk delete, and one-click bulk ZIP downloads. |
+| Career Assistant & Profile Coach (`/chat`) | Chat with your verified Base CV and career memory in two RAG-grounded tabs: **Recruiter & Jobs** (multimodal screenshot paste `Cmd/Ctrl+V`, file attachments, and 1-click Launch CV Tailoring) and **Profile Coach** (multi-platform profile review without scraping, plus **My Consolidated Profile** with 1-click section copy and Bell suggestions). |
+| Explainable CV Analysis (`/analysis/[runId]`) | Inspect the Recruiter Scorecard, structured "What Changed & Why" diff, side-by-side "Human vs. Machine" PDF vs. `pdfplumber` comparison, per-run AI telemetry, and humanized Cover Letter (PDF/TXT/MD + Copy) and Recruiter Message (Copy) drafts. |
+| Cross-Lingual Memory & Encrypted Backup | Ask once and reuse facts across EN and PT-BR jobs in `/memory` (`pgvector` + local `fastembed` ONNX). Move computers safely with **Full Workspace Backup & Restore** (optional Argon2id + AES-256-GCM passphrase-encrypted LLM keys) and 7-category **Selective & Full Hard Reset**. |
+| Multi-LLM Routing & Local Vault | Connect Google Gemini, OpenAI, Anthropic Claude, GitHub Models, Azure OpenAI, and local Ollama with live model discovery, per-`(key, model)` failover, Consultation Priority Flow, and AES-256-GCM encryption at rest (optional Argon2id passphrase). |
+| Native Telemetry, Updates & Quality Gates | Monitor native PostgreSQL AI execution telemetry (`/status#telemetry`), receive non-blocking GitHub Release and extension update alerts in the Notifications Bell, and verify RAG, grounding, ATS round-trip fidelity, and i18n parity via `pytest -m eval` and `pnpm test`. |
 
 ## Quick Start (Zero `.env` Required)
-Requires only Docker Desktop (macOS/Windows) or Docker Engine + Compose (Linux).
+Requires only Docker Desktop (macOS/Windows) or Docker Engine + Compose (Linux). Pre-built multi-architecture images (`linux/amd64`, `linux/arm64`) pull automatically from GHCR in seconds.
 
 ```bash
 git clone https://github.com/lucashsouza7/career-graph.git
 cd career-graph
-docker compose up --build
+docker compose up
 ```
 
-Open `http://localhost:3000`. First-time users land directly on Guided Setup (`/setup`); once setup is complete, `/` routes straight to the Jobs Hub (`/jobs`).
+*(To build images locally from source instead of pulling pre-built GHCR images, run `docker compose up --build`.)*
+
+Open `http://localhost:3000`. First-time users land directly on Guided Setup (`/setup`); once setup is complete, `/` routes straight to the Jobs Hub (`/jobs`). By default, Docker binds ports strictly to `127.0.0.1` so your local workspace is never exposed on shared Wi-Fi or LAN networks.
 
 | Surface / Endpoint | Local URL |
 | :--- | :--- |
@@ -81,17 +87,27 @@ docker compose exec backend pytest -m eval -v
 .\scripts\update.ps1
 ```
 
+## Optional Environment Overrides
+Zero `.env` setup is required. All overrides below are optional:
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `BIND_HOST` | `127.0.0.1` | Host network interface for Docker port bindings (loopback-only by default). |
+| `FRONTEND_PORT` / `BACKEND_PORT` | `3000` / `8000` | Local host ports for Web UI and FastAPI backend. |
+| `UPDATE_CHECK_ENABLED` | `true` | Set to `false` to disable read-only GitHub Release update checks. |
+| `OLLAMA_DEFAULT_BASE_URL` | `http://host.docker.internal:11434` | Local Ollama endpoint reachable from the backend container. |
+
 ## Recommended Workflow: 1-Click Local Browser Extension
-The fastest and most reliable way to capture job postings is the local Manifest V3 browser extension (`extension/`, currently `v0.2.3.1`). Many job boards hide listings behind logins or split-pane layouts; capturing from the active tab you are already reading produces clean text while keeping the canonical URL for deduplication.
+The fastest and most reliable way to capture job postings is the local Manifest V3 browser extension (`extension/`, `v1.0.0`). Many job boards hide listings behind logins or split-pane layouts; capturing from the active tab you are already reading produces clean text while keeping the canonical URL for deduplication.
 
 ### Install in Chrome, Edge, Brave, or Arc (No Build Step)
 1. Start CareerGraph locally with `docker compose up`.
-2. Open your browser's extensions page (`chrome://extensions`, `edge://extensions`, or `brave://extensions`).
+2. Open your browser's extensions page (`chrome://extensions`, `edge://extensions`, `brave://extensions`, or `arc://extensions`).
 3. Turn on **Developer mode** in the top-right corner.
 4. Click **Load unpacked** and select the `extension/` folder inside this repository.
 5. Pin **CareerGraph: 1-Click Job Capture** to your toolbar.
 
-Click the extension icon on any open job posting, adjust Title, Company, or Location if needed, and click **Save to CareerGraph**. The posting is saved quietly to your queue so you can keep browsing without opening extra tabs. See [extension/README.md](./extension/README.md) for full details.
+Click the extension icon on any open job posting, adjust Title, Company, or Location if needed, and click **Save to CareerGraph**. See [extension/README.md](./extension/README.md) ([Português](./extension/README.pt-BR.md)) for full setup, update steps, and verified portals.
 
 ### Extension Security & Verified Portals
 The extension requests only `activeTab` and `scripting`, locks `host_permissions` and `content_scripts` strictly to `http://localhost:3000/*` and `http://127.0.0.1:3000/*`, never touches cookies or credentials, contains zero remote URLs or `innerHTML` calls, and is verified on every push in CI.
@@ -104,27 +120,42 @@ Verified across 12 job portals and ATS platforms: LinkedIn (view and split-pane 
 | Backend | FastAPI (Python 3.11+), Uvicorn, SQLAlchemy (async), `asyncpg`, `psycopg` v3, Alembic, Pydantic v2, `uv` |
 | AI & Multi-LLM | LangChain v1.x (`langchain-core`, `langchain-google-genai`, `langchain-openai`, `langchain-anthropic`, `langchain-ollama`), LangGraph v1.x (`langgraph-checkpoint-postgres` v3.x) |
 | Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide Icons, `pnpm` |
-| Browser Extension | Vanilla JS/HTML/CSS Manifest V3 (zero build dependencies; `extension/` for Prod, `extension-staging/` for Staging) |
+| Browser Extension | Vanilla JS/HTML/CSS Manifest V3 (zero build dependencies; `extension/` for Prod, `extension-development/` for Development) |
 | Database & RAG | PostgreSQL 16 + `pgvector` (384-dim HNSW), `fastembed` (local ONNX multilingual embeddings) |
 | Ingestion & Export | `httpx`, `beautifulsoup4`, `trafilatura`, `playwright`, `langdetect`, `WeasyPrint`, `Jinja2`, `python-docx`, `pdfplumber` |
-| Security | `cryptography` (AES-256-GCM encrypted vault), `argon2-cffi` (optional Argon2id passphrase), SSRF IP-pinning proxy |
+| Security | `cryptography` (AES-256-GCM encrypted vault), `argon2-cffi` (optional Argon2id passphrase), SSRF IP-pinning proxy, Origin CSRF guard |
 | Observability & QA | Structured JSON logs (`correlation_id` + PII/secret redaction), native PostgreSQL AI telemetry (`/status#telemetry`), `pytest`, `pytest -m eval`, `Ruff`, optional local `DeepEval` |
-| Runtime & Distribution | Multi-arch Docker Compose (`linux/amd64`, `linux/arm64`), automated `ghcr.io` images, and isolated Staging overlay (`docker-compose.staging.yml`) |
+| Runtime & Distribution | Multi-arch Docker Compose (`linux/amd64`, `linux/arm64`), automated `ghcr.io` images, and isolated Development overlay (`docker-compose.development.yml`) |
 
-## Local Development, Isolated Staging & Contributing
-CareerGraph is built so anyone in the community can fork, test ideas safely in isolation, and submit Pull Requests without touching their daily Production resumes (`localhost:3000`).
+## Project Layout
+```text
+career-graph/
+├── backend/                  # FastAPI API, LangGraph agents, vault, key pool, ingestion, export, evals
+├── frontend/                 # Next.js 15 App Router UI (EN/PT-BR, Light/Dark, v5 Split Workbench)
+├── extension/                # Production Manifest V3 local browser extension (localhost:3000)
+├── extension-development/    # Isolated Development Manifest V3 browser extension (localhost:3001)
+├── scripts/                  # Cross-OS update (update.{sh,ps1}) and Development (development.{sh,ps1}) CLIs
+├── docs/
+│   ├── architecture/         # Public bilingual architecture & multi-agent workflow guides
+│   ├── assets/               # Archify SVG architecture and workflow diagrams
+│   └── ai-context/           # Compact AI-first source of truth & regression matrix
+├── docker-compose.yml        # Production local stack (loopback-bound 127.0.0.1:3000 / :8000)
+├── docker-compose.development.yml # Isolated Development overlay (127.0.0.1:3001 / :8001)
+└── .github/workflows/        # Free CI (ci.yml) & bilingual post-merge Release + GHCR (release.yml)
+```
 
-1. **Fork & Clone** the repository on GitHub, then create a feature branch (`git checkout -b feat/your-idea`).
-2. **Start Isolated Staging** on ports `3001` (Web) and `8001` (API) with separate Docker volumes and isolated `:staging` images:
-   ```bash
-   # macOS / Linux
-   ./scripts/staging.sh up
+## Local Development & Governance
+CareerGraph is free to use and fork under the [MIT License](./LICENSE) and follows a **maintainer-driven** governance model (see [CONTRIBUTING.md](./CONTRIBUTING.md)). You can test customizations safely in your own fork using the isolated Development stack (`localhost:3001` / `8001`, separate Docker volumes, `:development` image tags, and `extension-development/`):
 
-   # Windows PowerShell
-   .\scripts\staging.ps1 up
-   ```
-3. **Load the Staging Extension:** Load `extension-staging/` via `chrome://extensions` (`Load unpacked`) to capture jobs straight into `http://localhost:3001`.
-4. **Verify & Open a Pull Request:** Run `pytest`, `pytest -m eval`, and `pnpm test`, push your branch to your fork, and open a Pull Request targeting `main`. GitHub Actions runs automated checks automatically, and merged PRs appear in the Contributors list below.
+```bash
+# macOS / Linux
+./scripts/development.sh up
+
+# Windows PowerShell
+.\scripts\development.ps1 up
+```
+
+Please open a [GitHub Issue](https://github.com/lucashsouza7/career-graph/issues) first before investing time in a Pull Request intended for upstream `main`.
 
 ## Contributors
 [![Contributors](https://contrib.rocks/image?repo=lucashsouza7/career-graph)](https://github.com/lucashsouza7/career-graph/graphs/contributors)
@@ -132,12 +163,13 @@ CareerGraph is built so anyone in the community can fork, test ideas safely in i
 ## Feedback, Bugs & Feature Suggestions
 Found a bug, an extraction issue on a job board, or have an idea for a new feature? Open an issue directly in the [GitHub Issues tab](https://github.com/lucashsouza7/career-graph/issues), or message me on [LinkedIn (Lucas Souza)](https://www.linkedin.com/in/lucashfsouza/).
 
+## Governance, Privacy & Legal
+- **License:** Released under the [MIT License](./LICENSE) (`Copyright (c) 2026 Lucas Souza`).
+- **Disclaimers & Privacy (LGPD / GDPR):** Runs locally with zero author telemetry. Read [LEGAL_NOTICE.md](./LEGAL_NOTICE.md) ([versão em Português](./LEGAL_NOTICE.pt-BR.md)) for warranty disclaimers, AI-output review responsibility, cloud-LLM provider disclosure, and browser extension privacy policy.
+- **Security & Attributions:** See [SECURITY.md](./SECURITY.md) for private vulnerability reporting, [CONTRIBUTING.md](./CONTRIBUTING.md) for repository governance, and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for open-source attributions.
+
 ## Project Documentation
-- [Product Source of Truth](./docs/ai-context/PRODUCT.md)
-- [Architecture Map](./docs/ai-context/ARCHITECTURE.md)
-- [Design System](./docs/ai-context/DESIGN.md)
-- [Security Baseline](./docs/ai-context/SECURITY.md)
-- [Product Roadmap & Backlog](./docs/ai-context/BACKLOG.md)
-- [Browser Extension Guide](./extension/README.md)
 - [Architecture Overview (EN)](./docs/architecture/overview-and-architecture.md) | [(PT-BR)](./docs/architecture/overview-and-architecture.pt-BR.md)
 - [Agents, Job Ingestion & Multi-LLM Flow (EN)](./docs/architecture/agents-and-ingestion-flow.md) | [(PT-BR)](./docs/architecture/agents-and-ingestion-flow.pt-BR.md)
+- [Browser Extension Guide (EN)](./extension/README.md) | [(PT-BR)](./extension/README.pt-BR.md)
+- [Product Source of Truth](./docs/ai-context/PRODUCT.md) | [Architecture Map](./docs/ai-context/ARCHITECTURE.md) | [Design System](./docs/ai-context/DESIGN.md) | [Security Baseline](./docs/ai-context/SECURITY.md) | [Roadmap & Backlog](./docs/ai-context/BACKLOG.md)

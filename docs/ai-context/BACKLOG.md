@@ -4,19 +4,18 @@
 > Numbering Standard: Every item ID follows `CG-<sprint><letter>` so the numeric code always matches its Sprint (e.g., Sprint 12 uses `CG-012a`..`CG-012e`).  
 > Status Standard (UPPERCASE): `PENDING APPROVAL` | `READY` | `IN PROGRESS` | `DONE`
 
-## Approved Pre-1.0.0 Roadmap (Sprint Packages)
+## Approved Roadmap (Sprint Packages)
 
-### Sprint 15: Public Launch Polish & General Availability `v1.0.0`
-| Sprint | ID | Title & User Value (Humanized) | Depends On | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| Sprint 15 | CG-015a | **Public Release Package (App + Extension Docs, Demo Media, Legal & Contributor Guide):** Produce demo screenshots/GIF/video covering the Web UI and browser extension, publish dedicated bilingual extension docs (`extension/README.md` and `extension/README.pt-BR.md`) integrated with root `README.md` and `README.pt-BR.md`, and finalize `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `CONTRIBUTING.md`. | CG-014b | READY |
-| Sprint 15 | CG-015b | **General Availability Release `v1.0.0` (App + Browser Extension):** Run the final full regression, security, and legal checklist, bump both the application (`/VERSION`) and browser extension (`extension/manifest.json`) to `1.0.0`, and publish the first public `v1.0.0` GitHub Release. | CG-015a | READY |
+*(No pending sprints — ready for Post-`v1.0.0` Stage 01 intake; see `docs/ai-context/AI_PROPOSALS.md` for `PROP-006`, `PROP-007`, and `PROP-008`.)*
 
 ## Completed (Moved to DELIVERIES.md)
 > Ordered from most recent to oldest delivery, with the PR merge date recorded for each item.
 
 | Sprint | ID | Merged | Summary | Status |
 | :--- | :--- | :--- | :--- | :--- |
+| Sprint 15 | CG-015c | 2026-12-31 | Pruned 17 merged local and 15 merged remote branches, synced General Availability `v1.0.0` across independent App and Browser Extension SemVer tracks with automated parity tests, and prepared the first public `v1.0.0` bilingual release. | DONE |
+| Sprint 15 | CG-015b | 2026-12-31 | Renamed the isolated non-production environment globally from `staging` to `development` (`docker-compose.development.yml`, `scripts/development.{sh,ps1}`, `extension-development/`, `DEVELOPMENT` UI badge), locked Docker Compose ports to `127.0.0.1` by default, added `Origin` CSRF guards, HTTP security headers, and `github_pat_` log redaction, fixed CI `pip-audit` and added `pnpm build` + `secret-scan` permissions, gated `release.yml` Docker builds on `created=true`, removed 6,381 lines of dead frontend components and 513 unused i18n keys, and pinned `backend/uv.lock` and `frontend/pnpm-lock.yaml`. | DONE |
+| Sprint 15 | CG-015a | 2026-12-31 | Published the complete public release package: MIT `LICENSE`, bilingual `LEGAL_NOTICE.md` and `LEGAL_NOTICE.pt-BR.md`, full 499-package `THIRD_PARTY_NOTICES.md`, Maintainer-Driven `CONTRIBUTING.md`, bilingual extension guides and dedicated changelogs (`extension/README*.md`, `extension/CHANGELOG*.md`, `extension-development/README.md`, `extension-development/CHANGELOG.md`), and upgraded root `README.md` and `README.pt-BR.md`. | DONE |
 | Sprint 14 | CG-014c | 2026-12-31 | Completed public-repository security and GitHub governance audit: verified `Protect main` ruleset (all 4 CI checks), Actions external fork approval, General release immutability, Advanced Security (Secret/Push Protection, Dependabot, Private Vulnerability Reporting), and GHCR Public + `Role: Write`; added root `SECURITY.md`, grouped `.github/dependabot.yml`, and hardened the CI `extension` check across both `extension/` and `extension-staging/` including `background.js`. | DONE |
 | Sprint 14 | CG-014b | 2026-12-31 | Audited all 1,703 EN and PT-BR UI keys and both Prod/Staging browser extensions jointly through UX/UI and Humanizer standards, removing internal jargon (`pgvector`, `LangGraph`, `pdfplumber`, `PostgreSQL`, `HITL`, `Live SSE`), em/en-dashes, and awkward PT-BR labels while widening extension metadata labels for PT-BR. | DONE |
 | Sprint 14 | CG-014a | 2026-12-31 | Audited all 8 active Web routes and 4 overlays live across Light/Dark, EN/PT-BR, and Desktop/Tablet/Mobile (`1280px`/`768px`/`375px`), fixing 9 layout/overflow/wrapping defects (mobile `STAGING` top-bar overlap, Bell left-edge clipping, `/setup` stepper truncation, `/jobs` and `/status` tablet tables, `/chat` mobile composer & `<main>` landmark, `/settings` route pill & health badge, `/addon` card wrap, `/analysis/[runId]` mobile overflow) and unifying global Bell sorting (unread-first + newest timestamp across all notification types) with an automated regression guard. | DONE |

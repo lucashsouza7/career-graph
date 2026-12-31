@@ -5,6 +5,25 @@
 Todas as mudanças relevantes do CareerGraph ficam registradas aqui em ordem cronológica reversa.
 Este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [v1.0.0] - 2026-12-31
+
+### Adicionado
+- Publicado o primeiro lançamento público de Disponibilidade Geral (`v1.0.0`) do CareerGraph sob a [Licença MIT](./LICENSE) oficial (`Copyright (c) 2026 Lucas Souza`), acompanhado de avisos legais e de privacidade bilíngues ([LEGAL_NOTICE.pt-BR.md](./LEGAL_NOTICE.pt-BR.md) e [LEGAL_NOTICE.md](./LEGAL_NOTICE.md)), atribuições completas dos 499 pacotes open-source ([THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)) e governança Maintainer-Driven ([CONTRIBUTING.md](./CONTRIBUTING.md)).
+- Publicados documentação bilíngue e changelogs independentes dedicados da extensão do navegador ([extension/README.pt-BR.md](./extension/README.pt-BR.md), [extension/README.md](./extension/README.md), [extension/CHANGELOG.pt-BR.md](./extension/CHANGELOG.pt-BR.md), [extension/CHANGELOG.md](./extension/CHANGELOG.md) e [extension-development/CHANGELOG.md](./extension-development/CHANGELOG.md)), promovendo a extensão para `v1.0.0` em trilha SemVer independente.
+- Adicionada proteção CSRF de `Origin` em requisições mutantes tanto no middleware FastAPI quanto no proxy Next.js `/api/backend/*` (permitindo origens localhost e extensões do navegador e bloqueando origens externas com HTTP `403`), headers HTTP de segurança em `frontend/next.config.ts` e redação de `github_pat_` / `gh[pousr]_` nos logs.
+- Adicionado `backend/tests/test_version_parity_and_governance.py` validando paridade independente de versões do App e da Extensão, arquivos legais obrigatórios, cross-links bilíngues, integridade de links Markdown, segurança XSS de SVGs, bind loopback no Compose e guarda CSRF de `Origin`.
+- Versionados os lockfiles reproduzíveis (`backend/uv.lock` e `frontend/pnpm-lock.yaml`).
+
+### Alterado
+- Renomeado globalmente o ambiente isolado de desenvolvimento de `staging` para `development` (`docker-compose.development.yml`, `scripts/development.sh`, `scripts/development.ps1`, `extension-development/`, `APP_ENV=development` e badge âmbar `DEVELOPMENT` na interface).
+- Vinculadas as portas do Docker Compose estritamente a `${BIND_HOST:-127.0.0.1}` por padrão em Produção e Development para impedir exposição em redes Wi-Fi ou LAN compartilhadas.
+- Atualizados `README.md` e `README.pt-BR.md` com badges de status, Quick Start pull-first (`docker compose up`), tabela completa de recursos (incluindo `/chat`, Backup Criptografado e Reset Seletivo), tabela de variáveis opcionais, estrutura do projeto e rodapé legal.
+- Endurecidos `.github/workflows/ci.yml` (`pull-requests: read` no `secret-scan`, `uv run --with pip-audit pip-audit` auditando todos os pacotes do backend e `pnpm build` no `frontend`), `.github/workflows/release.yml` (trava `created=true` no build Docker, `$RUNNER_TEMP`, `gh release create --target` atômico e labels OCI `MIT`) e `.github/dependabot.yml` (ecossistema `docker` e prefixos Conventional Commits).
+
+### Removido
+- Removidos 7 componentes legados inalcançáveis pré-Sprint 10 (6.381 linhas de código morto) e 513 chaves i18n sem uso, mantendo 1.190 chaves EN/PT-BR ativas verificadas.
+- Apagadas 17 branches locais e 15 branches remotas já mergeadas para manter o repositório limpo no lançamento público.
+
 ## [v0.14.0] - 2026-12-31
 
 ### Adicionado

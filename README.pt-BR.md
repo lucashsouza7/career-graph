@@ -2,57 +2,63 @@
 
 # CareerGraph
 
-O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos para cada vaga e valida cada arquivo exportado em um parser de PDF real.
+![Versão](https://img.shields.io/badge/version-1.0.0-0F172A)
+![Licença: MIT](https://img.shields.io/badge/License-MIT-15803D)
+[![CI: CareerGraph](https://github.com/lucashsouza7/career-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/lucashsouza7/career-graph/actions/workflows/ci.yml)
+![Docker: Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2563EB)
+![Privacidade: 100% Local-First](https://img.shields.io/badge/Privacy-100%25%20Local--First-0E7490)
 
-> **Versão Atual:** Aplicação `v0.14.0` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
+O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos, cartas de apresentação e mensagens a recrutadores para cada vaga e valida cada arquivo exportado em um parser de PDF real.
+
+> **Versão Atual:** Aplicação `v1.0.0` | Extensão do Navegador `v1.0.0` | 100% Local-First e Open-Source
 
 ## Versões Recentes
 | Versão | Data | Resumo |
 | :--- | :--- | :--- |
-| `v0.14.0` | 2026-12-31 | Auditoria visual completa EN/PT-BR em Claro e Escuro no Desktop, Tablet e Mobile (9 correções responsivas), ordenação unificada no Sino de Notificações (não lidas primeiro) com guarda de CI, revisão de texto natural nas 1.703 chaves e extensões, e endurecimento de segurança pública (`SECURITY.md`, `.github/dependabot.yml` e checagem CI de Prod e Staging). |
+| `v1.0.0` | 2026-12-31 | Disponibilidade Geral `v1.0.0` (App + Extensão do Navegador `v1.0.0` em trilha independente com changelogs dedicados): `LICENSE` MIT, `LEGAL_NOTICE*.md` bilíngue, `THIRD_PARTY_NOTICES.md` dos 499 pacotes, `CONTRIBUTING.md` Maintainer-Driven, migração global de `staging` para `development`, bind loopback `127.0.0.1` no Docker, guarda CSRF de `Origin` + headers HTTP, CI/Release endurecidos (`pip-audit`, `pnpm build`, trava `created=true` no GHCR), lockfiles versionados e remoção de 6.381 linhas de código morto. |
+| `v0.14.0` | 2026-12-31 | Auditoria visual completa EN/PT-BR em Claro e Escuro no Desktop, Tablet e Mobile (9 correções responsivas), ordenação unificada no Sino de Notificações (não lidas primeiro) com guarda de CI, revisão de texto natural na interface e extensões, e endurecimento de segurança pública (`SECURITY.md`, `.github/dependabot.yml` e checagem CI de extensões). |
 | `v0.13.1` | 2026-12-31 | Corrigido o build Docker multi-arch (`linux/amd64` e `linux/arm64`) do frontend no GHCR executando `deps` e `builder` nativamente em `$BUILDPLATFORM` para eliminar falhas QEMU `SIGILL`, com testes automatizados de regressão. |
-| `v0.13.0` | 2026-12-30 | Assistente de Carreira RAG unificado (`/chat` com chat multimodal Recrutadores e Vagas + Coach de Perfil e Perfil Consolidado), Backup e Restauração com chaves criptografadas Argon2id + AES-256-GCM, Reset Seletivo e Hard Reset em 7 categorias, Visualizar CV, 10 diagramas Archify em SVG, Stack e docs atualizados e Staging comunitário (`extension-staging/`). |
 
 Veja o histórico completo em [CHANGELOG.pt-BR.md](./CHANGELOG.pt-BR.md).
-
-## Últimas Atualizações (`v0.14.0`, Sprint 14)
-- Concluímos a auditoria visual e responsiva ao vivo em Claro/Escuro e EN/PT-BR em todas as 8 rotas ativas e overlays (`1280px`, `768px` e `375px`), corrigindo 9 problemas de layout, truncamento e overflow mobile/tablet.
-- Unificamos a ordenação do Sino de Notificações entre alertas de Versão do App, Extensão e Coach de Perfil (não lidas sempre primeiro, depois mais recentes) com ações em massa unificadas e guarda automatizada no CI (`check-i18n.mjs`).
-- Revisamos todas as 1.703 chaves EN/PT-BR e as extensões de Produção e Staging removendo jargões técnicos internos, adicionamos `SECURITY.md` na raiz e `.github/dependabot.yml` agrupado, e ampliamos o job `extension` no CI para validar `extension/` e `extension-staging/`.
 
 ## Como o CareerGraph Funciona
 
 ![Como o CareerGraph Funciona](./docs/assets/how-careergraph-works-pt-br.svg)
 
-O CareerGraph executa cinco agentes especializados no LangGraph diretamente na sua máquina:
+O CareerGraph executa cinco agentes especializados no LangGraph diretamente na sua máquina, combinados com um ATS Orchestrator determinístico que roteia para 7 pares de especialistas por plataforma (`Gupy`, `Workday`, `Greenhouse`, `Lever`, `Ashby`, `LinkedIn` e `Genérico`):
 
 | Agente | Função |
 | :--- | :--- |
 | Agente 0 (Curador de Perfil) | Conduz a entrevista inicial no Setup Guiado para preencher métricas ausentes e resolve conflitos de fatos antes de sobrescrever a memória. |
 | Agente 1 (Analista de Vaga) | Extrai requisitos, detecta o idioma alvo do currículo e consulta o RAG multilíngue em `pgvector` (`fastembed` ONNX) antes de gerar novas perguntas. |
-| Agente 2 (Redator de CV ATS) | Reescreve o currículo usando apenas fatos verificados do Currículo Base e da memória RAG, sem inventar habilidades ou números. |
+| Agente 2 (Redator de CV ATS) | Reescreve o currículo usando apenas fatos verificados do Currículo Base e da memória RAG seguindo o guia do ATS alvo, sem inventar habilidades ou números. |
 | Agente 3 (Recrutador e Avaliador) | Avalia aderência à vaga, bloqueia afirmações sem lastro e solicita revisões limitadas quando necessário. |
 | Agente 4 (Auditor de Parser) | Gera PDF (`WeasyPrint`), DOCX (`python-docx`) e Markdown no padrão ATS-safe e valida a leitura real com `pdfplumber`. |
 
 ## Principais Recursos
-- Capture vagas em 1 clique usando a extensão local Manifest V3 (`extension/`), ou cole até 100 links públicos direto em `/jobs` com bloqueio automático de duplicidades. Quando um portal exige login ou bloqueia robôs, o sistema orienta o uso da extensão sem burlar proteções.
-- Pergunte uma vez e aproveite em todas as vagas com a memória local `pgvector` (`/memory`), tradução automática entre português e inglês, busca semântica e backup JSON sem segredos.
-- Conecte vários provedores de LLM (Google Gemini, OpenAI, Anthropic Claude, GitHub Models, Azure OpenAI e Ollama local) com listagem ao vivo de modelos, failover por `(chave, modelo)`, Fluxo de Prioridade de Consulta e cofre local criptografado com AES-256-GCM (e senha Argon2id opcional).
-- Processe vagas individuais ou lotes sequenciais dentro de `/jobs` com progresso ao vivo via SSE, cards interativos de perguntas (*Human-in-the-Loop*), ações individuais de Pular ou Cancelar tarefa e exportação em massa em ZIP.
-- Revise cada currículo em `/analysis/[runId]` com Scorecard do Recrutador, diff estruturado "O Que Mudou e Por Quê", comparação lado a lado "Humano vs. Máquina" (PDF vs. `pdfplumber`) e geração humanizada de Carta de Apresentação (PDF/TXT/MD + Copiar) e Mensagem ao Recrutador (Copiar).
-- Acompanhe novas versões da aplicação e da extensão direto pelo sininho de Notificações, `/status`, `/addon` e gaveta de Perfil.
-- Valide recuperação RAG, grounding, fidelidade ATS e paridade i18n automaticamente com `pytest -m eval` e `pnpm test`.
+
+| Área | O que faz |
+| :--- | :--- |
+| Captura em 1 Clique e Deduplicação | Capture vagas de qualquer aba aberta com a extensão local Manifest V3 (`extension/`), ou cole até 100 links públicos direto em `/jobs` com deduplicação canônica de URL. Quando um portal exige login ou bloqueia robôs, o sistema orienta o uso da extensão sem burlar proteções. |
+| Central Unificada de Vagas e Lotes | Processe vagas individuais ou lotes sequenciais de até 25 vagas em `/jobs` com Kanban e Tabela agrupada estilo Asana em 6 fases, progresso ao vivo via SSE, cards interativos de perguntas (*Human-in-the-Loop*), ações individuais de Pular ou Cancelar, exclusão em lote confirmada e exportação em massa em ZIP. |
+| Assistente de Carreira e Coach (`/chat`) | Converse com seu Currículo Base e memória verificada em duas abas ancoradas em RAG: **Recrutadores e Vagas** (colagem de prints `Cmd/Ctrl+V`, anexos de arquivos e botão de 1 clique para iniciar adaptação de CV) e **Coach de Perfil** (revisão multiplataforma sem scraping, **Meu Perfil Consolidado** com cópia em 1 clique por seção e alertas no Sino). |
+| Análise Explicável do CV (`/analysis/[runId]`) | Revise o Scorecard do Recrutador, diff estruturado "O Que Mudou e Por Quê", comparação lado a lado "Humano vs. Máquina" (PDF vs. `pdfplumber`), telemetria de IA por execução e geração humanizada de Carta de Apresentação (PDF/TXT/MD + Copiar) e Mensagem ao Recrutador (Copiar). |
+| Memória Multilíngue e Migração Criptografada | Pergunte uma vez e reaproveite fatos em vagas em português e inglês em `/memory` (`pgvector` + `fastembed` ONNX local). Migre de computador com segurança usando **Backup e Restauração Completa** (chaves LLM opcionais criptografadas com Argon2id + AES-256-GCM) e **Reset Seletivo e Hard Reset** em 7 categorias. |
+| Roteamento Multi-LLM e Cofre Local | Conecte Google Gemini, OpenAI, Anthropic Claude, GitHub Models, Azure OpenAI e Ollama local com listagem ao vivo de modelos, failover por `(chave, modelo)`, Fluxo de Prioridade de Consulta e cofre AES-256-GCM (com senha Argon2id opcional). |
+| Telemetria Nativa, Atualizações e Qualidade | Acompanhe a telemetria nativa de execução de IA no PostgreSQL (`/status#telemetry`), receba avisos de novas versões da aplicação e da extensão no Sino de Notificações e valide RAG, grounding, fidelidade ATS e paridade i18n via `pytest -m eval` e `pnpm test`. |
 
 ## Execução Rápida (Zero `.env`)
-Exige apenas Docker Desktop (macOS/Windows) ou Docker Engine + Compose (Linux).
+Exige apenas Docker Desktop (macOS/Windows) ou Docker Engine + Compose (Linux). Imagens multi-arquitetura prontas (`linux/amd64`, `linux/arm64`) são baixadas automaticamente do GHCR em segundos.
 
 ```bash
 git clone https://github.com/lucashsouza7/career-graph.git
 cd career-graph
-docker compose up --build
+docker compose up
 ```
 
-Abra `http://localhost:3000`. Na primeira execução, o sistema leva você ao Setup Guiado (`/setup`); após concluir o setup, `/` abre diretamente na tela de Vagas (`/jobs`).
+*(Para compilar as imagens localmente a partir do código-fonte em vez de baixar do GHCR, execute `docker compose up --build`.)*
+
+Abra `http://localhost:3000`. Na primeira execução, o sistema leva você ao Setup Guiado (`/setup`); após concluir o setup, `/` abre diretamente na tela de Vagas (`/jobs`). Por padrão, o Docker vincula as portas estritamente em `127.0.0.1` para que seus dados locais nunca fiquem expostos em redes Wi-Fi ou LAN compartilhadas.
 
 | Tela / Endpoint | Endereço Local |
 | :--- | :--- |
@@ -81,17 +87,27 @@ docker compose exec backend pytest -m eval -v
 .\scripts\update.ps1
 ```
 
+## Variáveis Opcionais de Configuração
+Nenhum arquivo `.env` é necessário. Todos os ajustes abaixo são opcionais:
+
+| Variável | Padrão | Finalidade |
+| :--- | :--- | :--- |
+| `BIND_HOST` | `127.0.0.1` | Interface de rede para as portas do Docker (restrita ao loopback por padrão). |
+| `FRONTEND_PORT` / `BACKEND_PORT` | `3000` / `8000` | Portas locais no host para a interface Web e API FastAPI. |
+| `UPDATE_CHECK_ENABLED` | `true` | Defina como `false` para desativar checagens somente leitura de novas versões no GitHub. |
+| `OLLAMA_DEFAULT_BASE_URL` | `http://host.docker.internal:11434` | Endereço do Ollama local acessível a partir do container backend. |
+
 ## Caminho Recomendado: Extensão Local de 1 Clique
-A forma mais rápida e confiável de coletar vagas é pela extensão local Manifest V3 incluída no repositório (`extension/`, versão `v0.2.3.1`). Como muitos portais exigem login ou usam painéis divididos, capturar direto da aba que você já está lendo traz dados mais limpos e mantém a URL canônica para evitar duplicidades.
+A forma mais rápida e confiável de coletar vagas é pela extensão local Manifest V3 incluída no repositório (`extension/`, versão `v1.0.0`). Como muitos portais exigem login ou usam painéis divididos, capturar direto da aba que você já está lendo traz dados mais limpos e mantém a URL canônica para evitar duplicidades.
 
 ### Como Instalar (Chrome, Edge, Brave ou Arc, Sem Build)
 1. Suba o CareerGraph localmente com `docker compose up`.
-2. Abra a página de extensões do navegador (`chrome://extensions`, `edge://extensions` ou `brave://extensions`).
+2. Abra a página de extensões do navegador (`chrome://extensions`, `edge://extensions`, `brave://extensions` ou `arc://extensions`).
 3. Ative o **Modo do desenvolvedor** no canto superior direito.
 4. Clique em **Carregar sem compactação** (*Load unpacked*) e selecione a pasta `extension/` deste repositório.
 5. Fixe **CareerGraph: 1-Click Job Capture** na barra do navegador.
 
-Clique no ícone da extensão em qualquer vaga aberta, ajuste Título, Empresa ou Localização se quiser e clique em **Salvar no CareerGraph**. A vaga entra na sua fila sem abrir abas extras para não interromper sua navegação. Veja mais detalhes em [extension/README.md](./extension/README.md).
+Clique no ícone da extensão em qualquer vaga aberta, ajuste Título, Empresa ou Localização se quiser e clique em **Salvar no CareerGraph**. Veja o guia completo em [extension/README.pt-BR.md](./extension/README.pt-BR.md) ([English](./extension/README.md)).
 
 ### Segurança da Extensão e Portais Validados
 A extensão solicita apenas `activeTab` e `scripting`, restringe `host_permissions` e `content_scripts` estritamente a `http://localhost:3000/*` e `http://127.0.0.1:3000/*`, nunca acessa cookies ou credenciais, não possui URLs remotas nem uso de `innerHTML`, e é verificada a cada push no CI.
@@ -104,27 +120,42 @@ Validada em 12 portais e plataformas ATS: LinkedIn (vaga direta e busca em paine
 | Backend | FastAPI (Python 3.11+), Uvicorn, SQLAlchemy (async), `asyncpg`, `psycopg` v3, Alembic, Pydantic v2, `uv` |
 | IA e Multi-LLM | LangChain v1.x (`langchain-core`, `langchain-google-genai`, `langchain-openai`, `langchain-anthropic`, `langchain-ollama`), LangGraph v1.x (`langgraph-checkpoint-postgres` v3.x) |
 | Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide Icons, `pnpm` |
-| Extensão de Navegador | Vanilla JS/HTML/CSS Manifest V3 (sem dependências de build; `extension/` para Produção e `extension-staging/` para Staging) |
+| Extensão de Navegador | Vanilla JS/HTML/CSS Manifest V3 (sem dependências de build; `extension/` para Produção e `extension-development/` para Development) |
 | Banco e RAG | PostgreSQL 16 + `pgvector` (HNSW 384d), `fastembed` (embeddings multilíngues locais via ONNX Runtime) |
 | Ingestão e Exportação | `httpx`, `beautifulsoup4`, `trafilatura`, `playwright`, `langdetect`, `WeasyPrint`, `Jinja2`, `python-docx`, `pdfplumber` |
-| Segurança | `cryptography` (cofre criptografado AES-256-GCM), `argon2-cffi` (senha Argon2id opcional), proxy SSRF com IP pinning |
+| Segurança | `cryptography` (cofre criptografado AES-256-GCM), `argon2-cffi` (senha Argon2id opcional), proxy SSRF com IP pinning, guarda CSRF de `Origin` |
 | Observabilidade e QA | Logs JSON estruturados (`correlation_id` + redação de segredos/PII), telemetria nativa de IA no PostgreSQL (`/status#telemetry`), `pytest`, `pytest -m eval`, `Ruff`, `DeepEval` local opcional |
-| Execução e Distribuição | Docker Compose multi-arquitetura (`linux/amd64`, `linux/arm64`), imagens automatizadas no `ghcr.io` e overlay isolado de Staging (`docker-compose.staging.yml`) |
+| Execução e Distribuição | Docker Compose multi-arquitetura (`linux/amd64`, `linux/arm64`), imagens automatizadas no `ghcr.io` e overlay isolado de Development (`docker-compose.development.yml`) |
 
-## Desenvolvimento Local, Staging Isolado e Como Contribuir
-O CareerGraph foi pensado para que qualquer pessoa da comunidade possa fazer fork, testar melhorias com segurança em ambiente isolado e enviar Pull Requests sem tocar nos seus dados pessoais de Produção (`localhost:3000`).
+## Estrutura do Projeto
+```text
+career-graph/
+├── backend/                   # API FastAPI, agentes LangGraph, cofre, pool de chaves, ingestão, exportação e evals
+├── frontend/                  # Interface Next.js 15 App Router (EN/PT-BR, Claro/Escuro, v5 Split Workbench)
+├── extension/                 # Extensão Manifest V3 de Produção (localhost:3000)
+├── extension-development/     # Extensão Manifest V3 isolada de Development (localhost:3001)
+├── scripts/                   # Scripts multi-SO de atualização (update.{sh,ps1}) e Development (development.{sh,ps1})
+├── docs/
+│   ├── architecture/          # Guias bilíngues públicos de arquitetura e fluxo multiagente
+│   ├── assets/                # Diagramas SVG Archify de arquitetura e fluxo
+│   └── ai-context/            # Memória compacta AI-first e matriz de regressão
+├── docker-compose.yml         # Stack local de Produção (loopback 127.0.0.1:3000 / :8000)
+├── docker-compose.development.yml # Overlay isolado de Development (127.0.0.1:3001 / :8001)
+└── .github/workflows/         # CI gratuito (ci.yml) e Release bilíngue + GHCR pós-merge (release.yml)
+```
 
-1. **Faça um Fork e Clone** o repositório no GitHub, depois crie uma branch (`git checkout -b feat/sua-melhoria`).
-2. **Suba o Staging Isolado** nas portas `3001` (Web) e `8001` (API), com volumes Docker separados e imagens `:staging` isoladas:
-   ```bash
-   # macOS / Linux
-   ./scripts/staging.sh up
+## Desenvolvimento Local e Governança
+O CareerGraph é livre para uso e fork sob a [Licença MIT](./LICENSE) e segue um modelo de governança **maintainer-driven** (veja [CONTRIBUTING.md](./CONTRIBUTING.md)). Você pode testar personalizações com segurança no seu próprio fork usando o ambiente isolado de Development (`localhost:3001` / `8001`, volumes Docker separados, tags `:development` e `extension-development/`):
 
-   # Windows PowerShell
-   .\scripts\staging.ps1 up
-   ```
-3. **Carregue a Extensão de Staging:** Carregue a pasta `extension-staging/` em `chrome://extensions` (*Load unpacked*) para capturar vagas direto em `http://localhost:3001`.
-4. **Valide e Abra um Pull Request:** Execute `pytest`, `pytest -m eval` e `pnpm test`, envie sua branch para o seu fork e abra um Pull Request apontando para `main`. O GitHub Actions valida o PR automaticamente e todos os PRs aprovados entram na lista de Contribuidores abaixo.
+```bash
+# macOS / Linux
+./scripts/development.sh up
+
+# Windows PowerShell
+.\scripts\development.ps1 up
+```
+
+Por favor, abra uma [GitHub Issue](https://github.com/lucashsouza7/career-graph/issues) antes de investir tempo em um Pull Request voltado para a `main` oficial.
 
 ## Contribuidores
 [![Contribuidores](https://contrib.rocks/image?repo=lucashsouza7/career-graph)](https://github.com/lucashsouza7/career-graph/graphs/contributors)
@@ -132,12 +163,13 @@ O CareerGraph foi pensado para que qualquer pessoa da comunidade possa fazer for
 ## Feedback, Bugs e Sugestões de Melhoria
 Encontrou algum erro, falha de extração em um portal de vagas ou tem uma ideia de melhoria para o CareerGraph? Abra um relato diretamente na [guia de Issues do GitHub](https://github.com/lucashsouza7/career-graph/issues) ou fale comigo pelo [LinkedIn (Lucas Souza)](https://www.linkedin.com/in/lucashfsouza/).
 
+## Governança, Privacidade e Aviso Legal
+- **Licença:** Distribuído sob a [Licença MIT](./LICENSE) (`Copyright (c) 2026 Lucas Souza`).
+- **Isenções e Privacidade (LGPD e GDPR):** Executa localmente sem coleta de telemetria pelo autor. Leia [LEGAL_NOTICE.pt-BR.md](./LEGAL_NOTICE.pt-BR.md) ([English version](./LEGAL_NOTICE.md)) para isenções de garantia, responsabilidade por revisão de conteúdo gerado por IA, aviso sobre provedores de LLM em nuvem e política de privacidade da extensão.
+- **Segurança e Atribuições:** Consulte [SECURITY.md](./SECURITY.md) para reporte privado de vulnerabilidades, [CONTRIBUTING.md](./CONTRIBUTING.md) para governança do repositório e [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) para atribuições open-source.
+
 ## Documentação do Projeto
-- [Fonte da Verdade do Produto (EN)](./docs/ai-context/PRODUCT.md)
-- [Mapa de Arquitetura (EN)](./docs/ai-context/ARCHITECTURE.md)
-- [Sistema de Design (EN)](./docs/ai-context/DESIGN.md)
-- [Baseline de Segurança (EN)](./docs/ai-context/SECURITY.md)
-- [Roadmap e Backlog do Produto (EN)](./docs/ai-context/BACKLOG.md)
-- [Guia da Extensão de Navegador (EN)](./extension/README.md)
 - [Visão Geral e Arquitetura (PT-BR)](./docs/architecture/overview-and-architecture.pt-BR.md) | [(EN)](./docs/architecture/overview-and-architecture.md)
 - [Fluxo de Agentes, Ingestão e Multi-LLM (PT-BR)](./docs/architecture/agents-and-ingestion-flow.pt-BR.md) | [(EN)](./docs/architecture/agents-and-ingestion-flow.md)
+- [Guia da Extensão de Navegador (PT-BR)](./extension/README.pt-BR.md) | [(EN)](./extension/README.md)
+- [Fonte da Verdade do Produto (EN)](./docs/ai-context/PRODUCT.md) | [Mapa de Arquitetura (EN)](./docs/ai-context/ARCHITECTURE.md) | [Sistema de Design (EN)](./docs/ai-context/DESIGN.md) | [Baseline de Segurança (EN)](./docs/ai-context/SECURITY.md) | [Roadmap e Backlog (EN)](./docs/ai-context/BACKLOG.md)
