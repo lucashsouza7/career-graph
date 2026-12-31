@@ -90,7 +90,7 @@ Garantias operacionais do pool:
 ```bash
 git clone https://github.com/lucashsouza7/career-graph.git
 cd career-graph
-docker compose up --build
+docker compose up
 ```
 
-Abra `http://localhost:3000` para concluir o Setup Guiado em 6 etapas, acompanhe a saúde dos serviços e a Telemetria Nativa de IA em `http://localhost:3000/status`, ou suba o Staging isolado em `http://localhost:3001` via `./scripts/staging.sh up`.
+Abra `http://localhost:3000` para concluir o Setup Guiado em 6 etapas, acompanhe a saúde dos serviços e a Telemetria Nativa de IA em `http://localhost:3000/status`, ou suba o ambiente Development isolado em `http://localhost:3001` via `./scripts/development.sh up`.

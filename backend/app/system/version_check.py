@@ -25,7 +25,7 @@ COMMITS_MAIN_URL = f"https://api.github.com/repos/{GITHUB_REPO}/commits/main"
 COMMITS_HTML_URL = f"https://github.com/{GITHUB_REPO}/commits/main"
 ALLOWED_RELEASE_URL_PREFIX = f"https://github.com/{GITHUB_REPO}/"
 UPDATE_COMMAND = "git pull --ff-only && docker compose pull && docker compose up -d"
-EXTENSION_LATEST_VERSION = "0.2.3.1"
+EXTENSION_LATEST_VERSION = "1.0.0"
 _EXTENSION_VERSION_FILE = Path("/app/EXTENSION_VERSION")
 
 USER_AGENT = "CareerGraph-UpdateCheck"
@@ -185,7 +185,7 @@ async def check_for_updates(
 ) -> dict[str, Any]:
     """Check GitHub releases/main for newer CareerGraph versions with safe offline fallback."""
     settings = get_settings()
-    current_version = (settings.app_version or "0.10.0").strip().lstrip("vV")
+    current_version = (settings.app_version or "1.0.0").strip().lstrip("vV")
     current_commit = (settings.app_git_sha or "").strip()[:7]
 
     if not settings.update_check_enabled:

@@ -6,9 +6,9 @@ export const dynamic = "force-dynamic";
 const DEFAULT_BACKEND_URL = "http://backend:8000";
 const REQUEST_TIMEOUT_MS = 5000;
 
-function resolveAppEnvironment(): "production" | "staging" {
-  return process.env.NEXT_PUBLIC_APP_ENV === "staging"
-    ? "staging"
+function resolveAppEnvironment(): "production" | "development" {
+  return process.env.NEXT_PUBLIC_APP_ENV === "development"
+    ? "development"
     : "production";
 }
 
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const payload = {
       ...rawPayload,
       environment:
-        rawPayload?.environment === "staging" ||
+        rawPayload?.environment === "development" ||
         rawPayload?.environment === "production"
           ? rawPayload.environment
           : fallbackEnv,

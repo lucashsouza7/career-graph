@@ -17,6 +17,9 @@ jobs:
   secret-scan:
     name: Secret Scan (Gitleaks)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -92,7 +95,9 @@ jobs:
       - name: Run pip-audit
         if: steps.check_backend.outputs.exists == 'true'
         working-directory: backend
-        run: uvx pip-audit
+        # CVE-2026-137940: Moderate Pillow <=13.0.0 ImageMath TIFF SIGFPE DoS with no released PyPI fix yet.
+        # Unreachable in CareerGraph (zero PIL.ImageMath usage; TIFF uploads blocked). Remove once pillow>=13.1.0 ships.
+        run: uv run --with pip-audit pip-audit --ignore-vuln CVE-2026-137940
 
   frontend:
     name: Frontend (Lint, Typecheck, Tests & Audit)
@@ -132,13 +137,14 @@ jobs:
             pnpm install
           fi
 
-      - name: Run lint, typecheck, and tests
+      - name: Run lint, typecheck, tests, and production build
         if: steps.check_frontend.outputs.exists == 'true'
         working-directory: frontend
         run: |
           pnpm lint
           pnpm exec tsc --noEmit
           pnpm test --if-present
+          pnpm build
 
       - name: Run pnpm dependency audit
         if: steps.check_frontend.outputs.exists == 'true'
@@ -152,7 +158,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Validate Manifest V3 least-privilege policy (Prod & Staging)
+      - name: Validate Manifest V3 least-privilege policy (Prod & Development)
         run: |
           python3 -c '
           import json, pathlib, re
@@ -160,7 +166,7 @@ jobs:
           png_magic = b"\x89PNG\r\n\x1a\n"
           targets = [
               ("extension", {"http://localhost:3000/*", "http://127.0.0.1:3000/*"}, ("http://localhost:3000", "http://127.0.0.1:3000")),
-              ("extension-staging", {"http://localhost:3001/*", "http://127.0.0.1:3001/*"}, ("http://localhost:3001", "http://127.0.0.1:3001")),
+              ("extension-development", {"http://localhost:3001/*", "http://127.0.0.1:3001/*"}, ("http://localhost:3001", "http://127.0.0.1:3001")),
           ]
           for folder, allowed_hosts, local_prefixes in targets:
               ext = pathlib.Path(folder)
@@ -196,5 +202,5 @@ jobs:
                   bad = [u for u in url_re.findall(txt) if not u.lower().startswith(local_prefixes)]
                   assert not bad, f"{folder}: Remote URLs in {asset}: {bad}"
                   assert "innerHTML" not in txt, f"{folder}: Disallowed innerHTML in {asset}"
-          print("Manifest V3 least-privilege, icon, content_scripts, background.js, and XSS checks passed for Prod & Staging.")
+          print("Manifest V3 least-privilege, icon, content_scripts, background.js, and XSS checks passed for Prod & Development.")
           '

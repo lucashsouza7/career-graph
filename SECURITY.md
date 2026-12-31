@@ -27,5 +27,5 @@ You can expect an initial acknowledgment within 72 hours. Once verified, a fix w
 | :--- | :--- |
 | Local-First Runtime | Runs locally via Docker Compose (`localhost`). PostgreSQL binds strictly to the internal Docker network, and containers run as non-root users. |
 | API Key Encryption | Saved LLM API keys are encrypted at rest with AES-256-GCM (using an isolated `0600` master key or an optional Argon2id passphrase) and are never returned in plaintext by the API or written to logs. |
-| Browser Extension Isolation | Both `extension/` (`:3000`) and `extension-staging/` (`:3001`) follow Manifest V3 least privilege (`activeTab` and `scripting` only), restrict `host_permissions` and `content_scripts` strictly to `localhost` / `127.0.0.1`, and never read browser cookies or third-party credentials. |
+| Browser Extension Isolation | Both `extension/` (`:3000`) and `extension-development/` (`:3001`) follow Manifest V3 least privilege (`activeTab` and `scripting` only), restrict `host_permissions` and `content_scripts` strictly to `localhost` / `127.0.0.1`, and never read browser cookies or third-party credentials. |
 | No Automated Logins | CareerGraph does not store third-party job portal credentials or bypass CAPTCHAs. |

@@ -176,9 +176,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/analysis/") ||
     pathname.startsWith("/delivery/");
   const pageTitle = t(getPageTitleKey(pathname));
-  const isStaging =
-    health?.environment === "staging" ||
-    process.env.NEXT_PUBLIC_APP_ENV === "staging";
+  const isDevelopment =
+    health?.environment === "development" ||
+    process.env.NEXT_PUBLIC_APP_ENV === "development";
 
   const renderNavLink = (item: NavItem, showLabel: boolean) => {
     const Icon = item.icon;
@@ -316,18 +316,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   <BrandLogo size={28} showWordmark />
                 </Link>
-                {isStaging && (
+                {isDevelopment && (
                   <span
                     role="status"
-                    aria-label={t("shell.stagingAria")}
-                    title={t("shell.stagingTooltip")}
+                    aria-label={t("shell.developmentAria")}
+                    title={t("shell.developmentTooltip")}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--status-warning)]/45 bg-[var(--status-warning-soft)] px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[var(--status-warning)]"
                   >
                     <span
                       aria-hidden="true"
                       className="h-1.5 w-1.5 rounded-full bg-[var(--status-warning)]"
                     />
-                    {t("shell.stagingBadge")}
+                    {t("shell.developmentBadge")}
                   </span>
                 )}
               </div>
@@ -374,23 +374,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex min-w-0 items-center gap-1.5 overflow-hidden sm:gap-2">
               <span
                 className={`truncate font-display text-sm font-semibold tracking-tight text-[var(--text-primary)] sm:text-base ${
-                  isStaging ? "hidden sm:inline" : ""
+                  isDevelopment ? "hidden sm:inline" : ""
                 }`}
               >
                 {pageTitle}
               </span>
-              {isStaging && (
+              {isDevelopment && (
                 <span
                   role="status"
-                  aria-label={t("shell.stagingAria")}
-                  title={t("shell.stagingTooltip")}
+                  aria-label={t("shell.developmentAria")}
+                  title={t("shell.developmentTooltip")}
                   className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--status-warning)]/45 bg-[var(--status-warning-soft)] px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-[var(--status-warning)] sm:gap-1.5 sm:px-2.5 sm:text-[11px]"
                 >
                   <span
                     aria-hidden="true"
                     className="h-1.5 w-1.5 rounded-full bg-[var(--status-warning)]"
                   />
-                  {t("shell.stagingBadge")}
+                  {t("shell.developmentBadge")}
                 </span>
               )}
             </div>

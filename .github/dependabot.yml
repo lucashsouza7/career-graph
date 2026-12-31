@@ -10,6 +10,8 @@ updates:
       python-dependencies:
         patterns:
           - "*"
+    commit-message:
+      prefix: "chore(deps)"
 
   - package-ecosystem: "npm"
     directory: "/frontend"
@@ -21,6 +23,34 @@ updates:
       frontend-dependencies:
         patterns:
           - "*"
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: "docker"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      docker-backend:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "chore(docker)"
+
+  - package-ecosystem: "docker"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      docker-frontend:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "chore(docker)"
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -32,3 +62,5 @@ updates:
       github-actions:
         patterns:
           - "*"
+    commit-message:
+      prefix: "chore(ci)"

@@ -9,11 +9,28 @@
 - **RAG & Local Embeddings:** PostgreSQL 16 + `pgvector` (`pgvector-python`, 384-dim HNSW cosine index), `fastembed` ONNX Runtime (`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, cached in `/data/models`)
 - **Job URL Ingestion:** `httpx`, `trafilatura`, `beautifulsoup4`, `playwright` (Chromium headless via in-process `SsrfValidatingProxy`), `langdetect`
 - **CV Generation & Audit:** `WeasyPrint` (`>=70.0,<72.0`, HTML/CSS -> PDF with `url_fetcher` disabled), `Jinja2` (`autoescape=True`), `python-docx`, `pdfplumber` / `pypdf`
-- **Browser Extension:** Manifest V3 (`extension/` for Prod `:3000`, `extension-staging/` for Staging `:3001`, zero external dependencies, `activeTab` + `scripting`, localhost-only `host_permissions`)
+- **Browser Extension:** Manifest V3 (`extension/` for Prod `:3000`, `extension-development/` for Development `:3001`, zero external dependencies, `activeTab` + `scripting`, localhost-only `host_permissions`)
 - **Security:** `cryptography` (AES-256-GCM / Fernet), `argon2-cffi`
 - **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide Icons, `pnpm`
 - **Observability & QA:** Stdlib structured JSON logging + Native PostgreSQL AI Telemetry (`llm_telemetry_events`, 7-day auto-pruning, paginated `/status#telemetry` + per-run `/analysis/[runId]`), `pytest`, `Ruff`, `DeepEval` / `RAGAS`
 - **Infra / CI:** Docker + Docker Compose (multi-arch `linux/amd64`, `linux/arm64`), GitHub Actions
+
+## Project Priority Drivers (`DF-017`)
+1. **Local-First Privacy & Zero `.env` Friction:** 100% self-hosted Docker Compose bound to `127.0.0.1`, encrypted local vault, zero author telemetry.
+2. **Zero Fabrication & Verifiable ATS Fidelity:** Strict grounding against Base CV + RAG and real `pdfplumber` round-trip verification.
+3. **Zero-Cost Open-Source Stack:** 100% free/OSS models, embeddings, CI, and multi-arch GHCR distribution under MIT.
+4. **Bilingual Polish & Cross-Platform Parity:** Full `EN` / `PT-BR` parity across Web UI, extension, and docs on macOS, Windows, and Linux.
+
+## Architectural Invariants (`DF-018` — Promoted via Stage 06 `Reflect`)
+- Keep Alembic `revision` identifiers strictly `<= 32` characters (`alembic_version.version_num` `VARCHAR(32)`).
+- Never use `next/font/google` in local-first Docker apps; use offline-safe CSS custom property font stacks (`verifyOfflineSafeFonts`).
+- Run Next.js `deps` and `builder` stages on `FROM --platform=$BUILDPLATFORM` while keeping `runner` target-arch (`test_docker_multiarch.py`).
+- Pass `reasoning=False` to `ChatOllama` for thinking model families (`qwen3`, `deepseek-r1`, `qwq`), apply `180s` timeout, and never retry `TimeoutError` into a second LLM call.
+- Commit `LlmTelemetryEvent` in an independent short-lived DB session so error/timeout telemetry survives request rollbacks.
+- Merge ALL top-bar Bell notification sources into a single `sortUnifiedNotifications` feed (unread-first, newest timestamp descending) enforced by `verifyUnifiedBellNotificationSorting`.
+- Enforce the Single-Surface Feedback Rule (field validation inline beneath input; non-field errors/confirmations via `ToastProvider` only; semantic `<form onSubmit>` in modals).
+- Bind Docker Compose ports to `${BIND_HOST:-127.0.0.1}` by default and validate `Origin` on mutating backend/proxy requests (`test_version_parity_and_governance.py`).
+- Keep App version (`VERSION` + backend/frontend/Docker) and Browser Extension version (`extension*/manifest.json` + `EXTENSION_LATEST_VERSION` + frontend extension fallbacks) as two independent SemVer tracks, each 100% synced internally (`test_version_parity_and_governance.py`).
 
 ## Planned Repository Layout
 ```text
@@ -41,7 +58,7 @@ career-graph/
 │   └── sprints/              # Per-sprint contracts and checklists (archived after sprint)
 ├── .github/                  # PR template + free/OSS GitHub Actions CI
 ├── docker-compose.yml        # Production stack: frontend (3000), backend (8000), db (pgvector:pg16)
-├── docker-compose.staging.yml # Isolated developer Staging overlay (careergraph-staging, 3001/8001)
+├── docker-compose.development.yml # Isolated developer Development overlay (careergraph-development, 3001/8001)
 ├── CHANGELOG.md              # English release changelog (primary)
 ├── CHANGELOG.pt-BR.md        # Portuguese release changelog (mirrored)
 ├── README.md                 # English README (primary)
@@ -49,9 +66,9 @@ career-graph/
 ```
 
 ## Key Entrypoints & Boundaries
-- **API Entrypoint:** `backend/app/main.py` (FastAPI on `http://localhost:8000` in Prod / `8001` in Staging; `/api/v1/health*` including `environment` & `/api/v1/health/version`, `/api/v1/telemetry/events` with `20/50/100` pagination & 7-day auto-pruning, `/api/v1/vault/*`, `/api/v1/llm/*` including live `/models` catalog, `/api/v1/onboarding/*`, `/api/v1/rag/*` including `/base-cv` & `/facts/{id}/translate`, `/api/v1/jobs/*` including 100-URL `/bulk`, `/bulk-delete`, & canonical dedup, `/api/v1/tailor/*` including `/runs/export-zip`, `/api/v1/batches/*` including per-item `/cancel`, `/api/v1/tracker/*`, `/api/v1/chat/*`, `/api/v1/coach/*` including `/master-profile*` & `/suggestions*`, `/api/v1/system/*` including passphrase-encrypted `/backup/{export,import}` & selective `/reset*`; lifespan runs `ensure_langgraph_checkpointer_setup()` and startup/6-hour telemetry pruning once at boot and shuts down active batch workers cleanly on exit)
-- **UI Entrypoint:** `frontend/src/app/page.tsx` (smart router `/` -> `/setup` or `/jobs`), `frontend/src/app/setup/page.tsx` (6-step Guided Setup `/setup` with Base CV upload progress bar, Base CV Viewer modal, & bulk-paste API keys), `frontend/src/app/jobs/page.tsx` (Unified Jobs Hub `/jobs` with Kanban + Asana-style grouped Table, confirmed Bulk Delete across all 6 stages, 50% Job Inspector & Batch Drawer), `frontend/src/app/chat/page.tsx` (Unified Career Assistant `/chat` with 2 RAG-grounded tabs: Recruiter & Jobs + Profile Coach with Consolidated Profile sub-tab & multimodal screenshot/file attachments), `frontend/src/app/analysis/[runId]/page.tsx` (Redesigned CV Analysis `/analysis/[runId]` with per-run LLM telemetry), `frontend/src/app/memory/page.tsx` (Bilingual Memory, Base CV Viewer & JSON Backup `/memory`), `frontend/src/app/settings/page.tsx` (4-tab LLM & Vault Settings `/settings` with Bulk-Paste-only cloud keys & single `Save Routing` button), `frontend/src/app/status/page.tsx` (Friendly System Status, paginated AI Execution Telemetry & Version Updates `/status`), `frontend/src/app/addon/page.tsx` (Browser Extension / Add-on `/addon`), wrapped in `<AppShell>` (`v5 Split Workbench` rail, amber `STAGING` badge when `environment=staging`, persisted Light/Dark theme, `EN`/`PT-BR` 1703-key switcher, unified Notifications Bell, Profile & Default Rules drawer with Full Workspace Backup/Restore & Selective/Full Hard Reset, floating `ToastProvider`) and allowlisted proxy `/api/backend/[...path]`
-- **One-Command Local Run:** Production: `docker compose up --build` (`http://localhost:3000`); Isolated Staging: `./scripts/staging.sh up` (`http://localhost:3001`, separate `careergraph-staging` network & volumes)
+- **API Entrypoint:** `backend/app/main.py` (FastAPI on `http://localhost:8000` in Prod / `8001` in Development; `/api/v1/health*` including `environment` & `/api/v1/health/version`, `/api/v1/telemetry/events` with `20/50/100` pagination & 7-day auto-pruning, `/api/v1/vault/*`, `/api/v1/llm/*` including live `/models` catalog, `/api/v1/onboarding/*`, `/api/v1/rag/*` including `/base-cv` & `/facts/{id}/translate`, `/api/v1/jobs/*` including 100-URL `/bulk`, `/bulk-delete`, & canonical dedup, `/api/v1/tailor/*` including `/runs/export-zip`, `/api/v1/batches/*` including per-item `/cancel`, `/api/v1/tracker/*`, `/api/v1/chat/*`, `/api/v1/coach/*` including `/master-profile*` & `/suggestions*`, `/api/v1/system/*` including passphrase-encrypted `/backup/{export,import}` & selective `/reset*`; lifespan runs `ensure_langgraph_checkpointer_setup()` and startup/6-hour telemetry pruning once at boot and shuts down active batch workers cleanly on exit)
+- **UI Entrypoint:** `frontend/src/app/page.tsx` (smart router `/` -> `/setup` or `/jobs`), `frontend/src/app/setup/page.tsx` (6-step Guided Setup `/setup` with Base CV upload progress bar, Base CV Viewer modal, & bulk-paste API keys), `frontend/src/app/jobs/page.tsx` (Unified Jobs Hub `/jobs` with Kanban + Asana-style grouped Table, confirmed Bulk Delete across all 6 stages, 50% Job Inspector & Batch Drawer), `frontend/src/app/chat/page.tsx` (Unified Career Assistant `/chat` with 2 RAG-grounded tabs: Recruiter & Jobs + Profile Coach with Consolidated Profile sub-tab & multimodal screenshot/file attachments), `frontend/src/app/analysis/[runId]/page.tsx` (Redesigned CV Analysis `/analysis/[runId]` with per-run LLM telemetry), `frontend/src/app/memory/page.tsx` (Bilingual Memory, Base CV Viewer & JSON Backup `/memory`), `frontend/src/app/settings/page.tsx` (4-tab LLM & Vault Settings `/settings` with Bulk-Paste-only cloud keys & single `Save Routing` button), `frontend/src/app/status/page.tsx` (Friendly System Status, paginated AI Execution Telemetry & Version Updates `/status`), `frontend/src/app/addon/page.tsx` (Browser Extension / Add-on `/addon`), wrapped in `<AppShell>` (`v5 Split Workbench` rail, amber `DEVELOPMENT` badge when `environment=development`, persisted Light/Dark theme, `EN`/`PT-BR` 1190-key switcher, unified Notifications Bell, Profile & Default Rules drawer with Full Workspace Backup/Restore & Selective/Full Hard Reset, floating `ToastProvider`) and allowlisted proxy `/api/backend/[...path]`
+- **One-Command Local Run:** Production: `docker compose up` (`http://localhost:3000`, pulls pre-built multi-arch GHCR images); Isolated Development: `./scripts/development.sh up` (`http://localhost:3001`, separate `careergraph-development` network & volumes)
 - **Container Services:** `frontend`, `backend`, `db` (`pgvector/pgvector:pg16`, internal network only) — 3 containers total (Arize Phoenix retired in Sprint 11).
 
 ## Observability & Logging Standard
@@ -59,8 +76,12 @@ career-graph/
 - **Format:** Structured JSON (one JSON object per line).
 - **Levels:** `DEBUG` | `INFO` | `WARN` | `ERROR`
 - **Required Fields:** `timestamp` (ISO-8601 UTC), `level`, `service`, `event`, `correlation_id` (propagated across HTTP/SSE requests, batch jobs, LangGraph checkpoints, and native PostgreSQL AI telemetry).
-- **Sink & View Command:** `stdout`/`stderr` — `docker compose logs -f backend frontend` (Staging: `./scripts/staging.sh logs`), plus native PostgreSQL AI telemetry in `/status#telemetry` and `/analysis/[runId]`.
-- **Redaction Policy:** Never log secrets, API keys, passwords, tokens, raw PII (full CV content, personal contact info, raw RAG facts), or expose raw stack traces in API responses.
+- **Sink & View Command:** `stdout`/`stderr` — `docker compose logs -f backend frontend` (Development: `./scripts/development.sh logs`), plus native PostgreSQL AI telemetry in `/status#telemetry` and `/analysis/[runId]`.
+- **Redaction Policy:** Never log secrets, API keys, passwords, tokens (`Bearer`, `AIza`, `sk-`, `github_pat_`, `gh[pousr]_`), raw PII (full CV content, personal contact info, raw RAG facts), or expose raw stack traces in API responses.
+
+## Locale, Multi-Language (i18n), Date/Time & Timezone Standard (`DF-005` + `DF-012`)
+- **Language Mode:** `Multi-Language (i18n)` (`en` default, `pt-BR`), `1,190` verified active keys enforced by `frontend/scripts/check-i18n.mjs`.
+- **Timestamps:** UTC ISO-8601 in API/storage; `YYYY-MM-DD HH:MM:SS <TZ>` in detected local browser timezone for UI display (`frontend/src/lib/format.ts`).
 
 ## Architectural Decisions (ADR Log)
 | Date | Decision | Rationale |

@@ -8,7 +8,7 @@ const STORAGE_THEME_KEY = "careergraph_ext_theme";
 const I18N = {
   en: {
     pageTitle: "CareerGraph: 1-Click Job Capture",
-    localBadge: "STAGING :3001",
+    localBadge: "DEVELOPMENT :3001",
     themeToLight: "Light",
     themeToDark: "Dark",
     themeToggleAria: "Toggle color theme",
@@ -48,11 +48,11 @@ const I18N = {
     infoDuplicate:
       "This job is already in your CareerGraph queue.\nClick Open in CareerGraph to view it.",
     errUnreachable:
-      "Could not reach CareerGraph at http://localhost:3001. Start it with docker compose up and try again.",
+      "Could not reach CareerGraph Development at http://localhost:3001. Start it with ./scripts/development.sh up and try again.",
   },
   "pt-BR": {
     pageTitle: "CareerGraph: Captura de Vagas em 1 Clique",
-    localBadge: "STAGING :3001",
+    localBadge: "DEVELOPMENT :3001",
     themeToLight: "Claro",
     themeToDark: "Escuro",
     themeToggleAria: "Alternar tema de cores",
@@ -92,7 +92,7 @@ const I18N = {
     infoDuplicate:
       "Esta vaga já está no seu fluxo do CareerGraph.\nClique em Abrir no CareerGraph para visualizar.",
     errUnreachable:
-      "Não foi possível conectar ao CareerGraph em http://localhost:3001. Inicie com docker compose up e tente novamente.",
+      "Não foi possível conectar ao CareerGraph Development em http://localhost:3001. Inicie com ./scripts/development.sh up e tente novamente.",
   },
 };
 

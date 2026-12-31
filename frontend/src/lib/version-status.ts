@@ -19,7 +19,7 @@ export interface VersionCheckPayload {
   extension_latest_version?: string;
 }
 
-export type AppEnvironment = "production" | "staging";
+export type AppEnvironment = "production" | "development";
 
 export interface CheckStatus {
   status: "ok" | "error" | "offline";

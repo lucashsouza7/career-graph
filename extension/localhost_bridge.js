@@ -1,7 +1,7 @@
 (() => {
   function announceVersion() {
     try {
-      const version = chrome.runtime.getManifest().version || "0.2.3";
+      const version = chrome.runtime.getManifest().version || "1.0.0";
       document.documentElement.dataset.careergraphExtensionVersion = version;
       window.dispatchEvent(
         new CustomEvent("careergraph:extension-ready", { detail: { version } }),

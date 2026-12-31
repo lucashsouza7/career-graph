@@ -22,7 +22,7 @@ import type { VersionCheckPayload } from "@/lib/version-status";
 
 const STORAGE_ITEMS_KEY = "careergraph.notifications.items.v1";
 const STORAGE_DELETED_VERSIONS_KEY = "careergraph.notifications.deletedVersions.v1";
-const DEFAULT_LATEST_EXTENSION_VERSION = "0.2.3.1";
+const DEFAULT_LATEST_EXTENSION_VERSION = "1.0.0";
 
 function compareSemver(a: string, b: string): number {
   const partsA = a

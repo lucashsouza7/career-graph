@@ -19,9 +19,34 @@ from app.observability.logging import (
 
 logger = logging.getLogger("career_graph.http")
 
+MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+ALLOWED_LOCAL_ORIGINS = frozenset(
+    {
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://localhost:8001",
+        "http://127.0.0.1:8001",
+    }
+)
+ALLOWED_EXTENSION_ORIGIN_PREFIXES = ("chrome-extension://", "moz-extension://")
+
+
+def is_allowed_origin(origin: str | None) -> bool:
+    """Allow requests with no Origin header, localhost origins, or browser extension origins."""
+    if not origin:
+        return True
+    cleaned = origin.strip().rstrip("/").lower()
+    if cleaned in ALLOWED_LOCAL_ORIGINS:
+        return True
+    return cleaned.startswith(ALLOWED_EXTENSION_ORIGIN_PREFIXES)
+
 
 class CorrelationIdMiddleware(BaseHTTPMiddleware):
-    """Propagates X-Correlation-ID, logs completed requests, and sanitizes 500 errors."""
+    """Propagates X-Correlation-ID, blocks foreign cross-origin mutations, and sanitizes errors."""
 
     async def dispatch(
         self,
@@ -31,6 +56,26 @@ class CorrelationIdMiddleware(BaseHTTPMiddleware):
         incoming = request.headers.get("X-Correlation-ID")
         correlation_id = resolve_correlation_id(incoming)
         set_correlation_id(correlation_id)
+
+        if request.method.upper() in MUTATING_METHODS:
+            origin = request.headers.get("origin")
+            if not is_allowed_origin(origin):
+                log_event(
+                    logger,
+                    logging.WARNING,
+                    "security.origin_blocked",
+                    method=request.method,
+                    path=request.url.path,
+                )
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "error": "forbidden_origin",
+                        "message": "Cross-origin mutating requests are not allowed.",
+                        "correlation_id": correlation_id,
+                    },
+                    headers={"X-Correlation-ID": correlation_id},
+                )
 
         started = time.perf_counter()
         try:
