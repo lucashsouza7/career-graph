@@ -17,6 +17,7 @@ import {
 import { UpdateConfirmModal } from "@/components/update-confirm-modal";
 import { formatLocalTimestamp } from "@/lib/format";
 import { type TranslationKey, useI18n } from "@/lib/i18n";
+import { sortUnifiedNotifications } from "@/lib/notification-sort";
 import type { VersionCheckPayload } from "@/lib/version-status";
 
 const STORAGE_ITEMS_KEY = "careergraph.notifications.items.v1";
@@ -54,14 +55,7 @@ function readInstalledExtensionVersion(): string | null {
 }
 
 function sortNotifications(list: NotificationItem[]): NotificationItem[] {
-  return [...list].sort((a, b) => {
-    if (a.read !== b.read) {
-      return a.read ? 1 : -1;
-    }
-    const timeA = Date.parse(a.createdAt) || 0;
-    const timeB = Date.parse(b.createdAt) || 0;
-    return timeB - timeA;
-  });
+  return sortUnifiedNotifications(list);
 }
 
 interface ProfileSuggestionItem {
@@ -286,12 +280,16 @@ export function NotificationsPopover({
       document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
 
-  // Keep selectedIds synced with existing items
+  // Keep selectedIds synced with existing local + coach notifications
   useEffect(() => {
-    setSelectedIds((prev) =>
-      prev.filter((id) => items.some((item) => item.id === id)),
-    );
-  }, [items]);
+    const validIds = new Set([
+      ...items.map((item) => item.id),
+      ...coachSuggestions
+        .filter((s) => s.status !== "dismissed")
+        .map((s) => `coach:${s.id}`),
+    ]);
+    setSelectedIds((prev) => prev.filter((id) => validIds.has(id)));
+  }, [items, coachSuggestions]);
 
   // Automatically push or mark as read a real update notification based on versionInfo
   useEffect(() => {
@@ -467,18 +465,51 @@ export function NotificationsPopover({
     };
   }, [open, updateModalOpen, onClose]);
 
-  const sortedItems = sortNotifications(items);
   const activeCoachSuggestions = coachSuggestions.filter(
     (s) => s.status !== "dismissed",
   );
-  const coachUnreadCount = activeCoachSuggestions.filter(
-    (s) => s.status === "unread",
-  ).length;
-  const unreadCount =
-    sortedItems.filter((item) => !item.read).length + coachUnreadCount;
+
+  type UnifiedNotificationEntry =
+    | {
+        id: string;
+        source: "local";
+        read: boolean;
+        createdAt: string;
+        item: NotificationItem;
+      }
+    | {
+        id: string;
+        source: "coach";
+        read: boolean;
+        createdAt: string;
+        suggestion: ProfileSuggestionItem;
+      };
+
+  const unifiedNotifications: UnifiedNotificationEntry[] =
+    sortUnifiedNotifications([
+      ...items.map((item) => ({
+        id: item.id,
+        source: "local" as const,
+        read: item.read,
+        createdAt: item.createdAt,
+        item,
+      })),
+      ...activeCoachSuggestions.map((suggestion) => ({
+        id: `coach:${suggestion.id}`,
+        source: "coach" as const,
+        read: suggestion.status !== "unread",
+        createdAt: suggestion.created_at,
+        suggestion,
+      })),
+    ]);
+
+  const unreadCount = unifiedNotifications.filter((entry) => !entry.read).length;
   const selectedCount = selectedIds.length;
-  const allSelected = sortedItems.length > 0 && selectedCount === sortedItems.length;
-  const someSelected = selectedCount > 0 && selectedCount < sortedItems.length;
+  const allSelected =
+    unifiedNotifications.length > 0 &&
+    selectedCount === unifiedNotifications.length;
+  const someSelected =
+    selectedCount > 0 && selectedCount < unifiedNotifications.length;
 
   const handleUpdateCoachSuggestion = async (
     suggestionId: string,
@@ -491,6 +522,11 @@ export function NotificationsPopover({
             item.id === suggestionId ? { ...item, status } : item,
           ),
     );
+    if (status === "dismissed") {
+      setSelectedIds((prev) =>
+        prev.filter((id) => id !== `coach:${suggestionId}`),
+      );
+    }
     try {
       await fetch(`/api/backend/api/v1/coach/suggestions/${suggestionId}`, {
         method: "PATCH",
@@ -502,8 +538,10 @@ export function NotificationsPopover({
     }
   };
 
-  const selectedItems = sortedItems.filter((item) => selectedIds.includes(item.id));
-  const selectedHasUnread = selectedItems.some((item) => !item.read);
+  const selectedEntries = unifiedNotifications.filter((entry) =>
+    selectedIds.includes(entry.id),
+  );
+  const selectedHasUnread = selectedEntries.some((entry) => !entry.read);
 
   useEffect(() => {
     if (selectAllRef.current) {
@@ -521,7 +559,7 @@ export function NotificationsPopover({
     if (allSelected) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(items.map((item) => item.id));
+      setSelectedIds(unifiedNotifications.map((entry) => entry.id));
     }
   };
 
@@ -535,6 +573,11 @@ export function NotificationsPopover({
 
   const handleMarkAllRead = () => {
     setItems((prev) => prev.map((item) => ({ ...item, read: true })));
+    for (const s of activeCoachSuggestions) {
+      if (s.status === "unread") {
+        void handleUpdateCoachSuggestion(s.id, "read");
+      }
+    }
   };
 
   const handleToggleSelectedRead = () => {
@@ -544,13 +587,23 @@ export function NotificationsPopover({
     // If any selected item is unread (all unread or mixed), mark selected as read first.
     // Otherwise (all selected are already read), switch selected back to unread.
     const nextReadState = selectedHasUnread;
-    setItems((prev) =>
-      prev.map((item) =>
-        selectedIds.includes(item.id)
-          ? { ...item, read: nextReadState }
-          : item,
-      ),
+    const localIds = new Set(
+      selectedIds.filter((id) => !id.startsWith("coach:")),
     );
+    const coachIds = selectedIds
+      .filter((id) => id.startsWith("coach:"))
+      .map((id) => id.slice("coach:".length));
+
+    if (localIds.size > 0) {
+      setItems((prev) =>
+        prev.map((item) =>
+          localIds.has(item.id) ? { ...item, read: nextReadState } : item,
+        ),
+      );
+    }
+    for (const cid of coachIds) {
+      void handleUpdateCoachSuggestion(cid, nextReadState ? "read" : "unread");
+    }
   };
 
   const recordDeletedUpdateIds = (ids: string[]) => {
@@ -578,14 +631,27 @@ export function NotificationsPopover({
     if (selectedIds.length === 0) {
       return;
     }
-    recordDeletedUpdateIds(selectedIds);
-    setItems((prev) => prev.filter((item) => !selectedIds.includes(item.id)));
+    const localIds = selectedIds.filter((id) => !id.startsWith("coach:"));
+    const coachIds = selectedIds
+      .filter((id) => id.startsWith("coach:"))
+      .map((id) => id.slice("coach:".length));
+
+    if (localIds.length > 0) {
+      recordDeletedUpdateIds(localIds);
+      setItems((prev) => prev.filter((item) => !localIds.includes(item.id)));
+    }
+    for (const cid of coachIds) {
+      void handleUpdateCoachSuggestion(cid, "dismissed");
+    }
     setSelectedIds([]);
   };
 
   const handleDeleteAll = () => {
     recordDeletedUpdateIds(items.map((item) => item.id));
     setItems([]);
+    for (const s of activeCoachSuggestions) {
+      void handleUpdateCoachSuggestion(s.id, "dismissed");
+    }
     setSelectedIds([]);
   };
 
@@ -624,7 +690,7 @@ export function NotificationsPopover({
         <div
           role="dialog"
           aria-label={t("notifications.title")}
-          className="absolute right-0 top-11 z-40 w-[420px] max-w-[calc(100vw-2rem)] rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+          className="fixed inset-x-3 top-14 z-40 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[420px] sm:max-w-[calc(100vw-2rem)]"
           style={{ boxShadow: "var(--shadow-lg)" }}
         >
           {/* Header */}
@@ -660,7 +726,7 @@ export function NotificationsPopover({
           </div>
 
           {/* Contextual Selection & Bulk Actions Bar */}
-          {items.length > 0 && (
+          {unifiedNotifications.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2">
               <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-muted)] select-none">
                 <input
@@ -746,128 +812,9 @@ export function NotificationsPopover({
             </div>
           )}
 
-          {/* Notification List */}
+          {/* Unified Notification List (Unread first, then newest timestamp across ALL types) */}
           <div className="max-h-[420px] space-y-2.5 overflow-y-auto p-3">
-            {activeCoachSuggestions.map((suggestion) => {
-              const isPt = locale === "pt-BR";
-              const title = isPt
-                ? suggestion.title_pt || suggestion.title_en
-                : suggestion.title_en || suggestion.title_pt;
-              const body = isPt
-                ? suggestion.body_pt || suggestion.body_en
-                : suggestion.body_en || suggestion.body_pt;
-              const prompt = isPt
-                ? suggestion.suggested_prompt_pt ||
-                  suggestion.suggested_prompt_en
-                : suggestion.suggested_prompt_en ||
-                  suggestion.suggested_prompt_pt;
-              const isUnread = suggestion.status === "unread";
-              const coachHref = `/chat?tab=coach&new=1&prompt=${encodeURIComponent(prompt || title)}`;
-
-              return (
-                <article
-                  key={suggestion.id}
-                  className={`flex items-start gap-2.5 rounded-[var(--radius-sm)] border p-3 transition-colors duration-150 ${
-                    isUnread
-                      ? "border-[var(--accent-primary)]/40 border-l-[3px] border-l-[var(--accent-primary)] bg-[var(--accent-soft)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] opacity-85"
-                  }`}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      {isUnread && (
-                        <span
-                          aria-hidden="true"
-                          className="h-2 w-2 shrink-0 rounded-full bg-[var(--status-danger)]"
-                        />
-                      )}
-                      <h3
-                        className={`truncate text-xs ${
-                          isUnread
-                            ? "font-semibold text-[var(--text-primary)]"
-                            : "font-medium text-[var(--text-muted)]"
-                        }`}
-                      >
-                        {title}
-                      </h3>
-                    </div>
-
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-                      {body}
-                    </p>
-
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
-                        {formatLocalTimestamp(suggestion.created_at) ?? "--"}
-                      </span>
-                      <Link
-                        href={coachHref}
-                        onClick={() => {
-                          if (isUnread) {
-                            void handleUpdateCoachSuggestion(
-                              suggestion.id,
-                              "read",
-                            );
-                          }
-                          onClose();
-                        }}
-                        className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)]"
-                      >
-                        <Sparkles className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-                        {t("notifications.coachOpenInCoach")}
-                      </Link>
-                    </div>
-                  </div>
-
-                  {/* Right: Same 2 Dynamic Action Icons (Read/Unread + Trash) */}
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleUpdateCoachSuggestion(
-                          suggestion.id,
-                          isUnread ? "read" : "unread",
-                        )
-                      }
-                      aria-label={
-                        isUnread
-                          ? t("notifications.markRead")
-                          : t("notifications.markUnread")
-                      }
-                      title={
-                        isUnread
-                          ? t("notifications.markRead")
-                          : t("notifications.markUnread")
-                      }
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
-                    >
-                      {isUnread ? (
-                        <MailOpen className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      ) : (
-                        <Mail className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleUpdateCoachSuggestion(
-                          suggestion.id,
-                          "dismissed",
-                        )
-                      }
-                      aria-label={t("notifications.deleteOne")}
-                      title={t("notifications.deleteOne")}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--status-danger-soft)] hover:text-[var(--status-danger)]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-
-            {items.length === 0 && activeCoachSuggestions.length === 0 ? (
+            {unifiedNotifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
                 <BellOff
                   className="h-6 w-6 text-[var(--text-muted)]"
@@ -882,19 +829,147 @@ export function NotificationsPopover({
                 </p>
               </div>
             ) : (
-              sortedItems.map((item) => {
+              unifiedNotifications.map((entry) => {
+                const isUnread = !entry.read;
+                const isSelected = selectedIds.includes(entry.id);
+
+                if (entry.source === "coach") {
+                  const suggestion = entry.suggestion;
+                  const isPt = locale === "pt-BR";
+                  const title = isPt
+                    ? suggestion.title_pt || suggestion.title_en
+                    : suggestion.title_en || suggestion.title_pt;
+                  const body = isPt
+                    ? suggestion.body_pt || suggestion.body_en
+                    : suggestion.body_en || suggestion.body_pt;
+                  const prompt = isPt
+                    ? suggestion.suggested_prompt_pt ||
+                      suggestion.suggested_prompt_en
+                    : suggestion.suggested_prompt_en ||
+                      suggestion.suggested_prompt_pt;
+                  const coachHref = `/chat?tab=coach&new=1&prompt=${encodeURIComponent(prompt || title)}`;
+
+                  return (
+                    <article
+                      key={entry.id}
+                      className={`flex items-start gap-2.5 rounded-[var(--radius-sm)] border p-3 transition-colors duration-150 ${
+                        isUnread
+                          ? "border-[var(--accent-primary)]/40 border-l-[3px] border-l-[var(--accent-primary)] bg-[var(--accent-soft)]"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] opacity-85"
+                      } ${isSelected ? "ring-1 ring-[var(--accent-primary)]" : ""}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => handleToggleSelect(entry.id)}
+                        aria-label={t("notifications.selectOneAria", { title })}
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer rounded accent-[var(--accent-primary)]"
+                      />
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          {isUnread && (
+                            <span
+                              aria-hidden="true"
+                              className="h-2 w-2 shrink-0 rounded-full bg-[var(--status-danger)]"
+                            />
+                          )}
+                          <h3
+                            className={`truncate text-xs ${
+                              isUnread
+                                ? "font-semibold text-[var(--text-primary)]"
+                                : "font-medium text-[var(--text-muted)]"
+                            }`}
+                          >
+                            {title}
+                          </h3>
+                        </div>
+
+                        <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                          {body}
+                        </p>
+
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
+                            {formatLocalTimestamp(suggestion.created_at) ?? "--"}
+                          </span>
+                          <Link
+                            href={coachHref}
+                            onClick={() => {
+                              if (isUnread) {
+                                void handleUpdateCoachSuggestion(
+                                  suggestion.id,
+                                  "read",
+                                );
+                              }
+                              onClose();
+                            }}
+                            className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)]"
+                          >
+                            <Sparkles className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                            {t("notifications.coachOpenInCoach")}
+                          </Link>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleUpdateCoachSuggestion(
+                              suggestion.id,
+                              isUnread ? "read" : "unread",
+                            )
+                          }
+                          aria-label={
+                            isUnread
+                              ? t("notifications.markRead")
+                              : t("notifications.markUnread")
+                          }
+                          title={
+                            isUnread
+                              ? t("notifications.markRead")
+                              : t("notifications.markUnread")
+                          }
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                        >
+                          {isUnread ? (
+                            <MailOpen className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          ) : (
+                            <Mail className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleUpdateCoachSuggestion(
+                              suggestion.id,
+                              "dismissed",
+                            )
+                          }
+                          aria-label={t("notifications.deleteOne")}
+                          title={t("notifications.deleteOne")}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--status-danger-soft)] hover:text-[var(--status-danger)]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                }
+
+                const item = entry.item;
                 const title = item.titleKey
                   ? t(item.titleKey, item.titleParams)
                   : item.title || "";
                 const body = item.bodyKey
                   ? t(item.bodyKey, item.bodyParams)
                   : item.body || "";
-                const isUnread = !item.read;
-                const isSelected = selectedIds.includes(item.id);
 
                 return (
                   <article
-                    key={item.id}
+                    key={entry.id}
                     className={`flex items-start gap-2.5 rounded-[var(--radius-sm)] border p-3 transition-colors duration-150 ${
                       isUnread
                         ? "border-[var(--accent-primary)]/40 border-l-[3px] border-l-[var(--accent-primary)] bg-[var(--accent-soft)]"
@@ -905,7 +980,7 @@ export function NotificationsPopover({
                     <input
                       type="checkbox"
                       checked={isSelected}
-                      onChange={() => handleToggleSelect(item.id)}
+                      onChange={() => handleToggleSelect(entry.id)}
                       aria-label={t("notifications.selectOneAria", { title })}
                       className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer rounded accent-[var(--accent-primary)]"
                     />

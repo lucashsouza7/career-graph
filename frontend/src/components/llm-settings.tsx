@@ -476,15 +476,15 @@ function HealthBadge({
 
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+      className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11px] font-semibold leading-snug"
       style={{
         backgroundColor: palette.bg,
         color: palette.fg,
         borderColor: palette.border,
       }}
     >
-      {modelName ? <span className="font-mono">{modelName}:</span> : null}
-      <span className="font-mono">{status}</span>
+      {modelName ? <span className="break-all font-mono">{modelName}:</span> : null}
+      <span className="break-all font-mono">{status}</span>
     </span>
   );
 }
@@ -2182,7 +2182,7 @@ export function LlmSettings() {
           <button
             type="button"
             onClick={() => setActiveTab("routing")}
-            className="inline-flex max-w-[260px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-surface-subtle)]"
+            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-surface-subtle)] sm:max-w-[420px]"
           >
             <span className="truncate">
               {t("settings.summaryRoute", { route: activeRouteLabel })}

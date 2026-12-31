@@ -360,19 +360,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Column: Slim Top Action Bar + Page Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden sm:gap-2.5">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label={t("shell.openMenu")}
               aria-expanded={mobileNavOpen}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] md:hidden"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] md:hidden"
             >
               <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </button>
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate font-display text-sm font-semibold tracking-tight text-[var(--text-primary)] sm:text-base">
+            <div className="flex min-w-0 items-center gap-1.5 overflow-hidden sm:gap-2">
+              <span
+                className={`truncate font-display text-sm font-semibold tracking-tight text-[var(--text-primary)] sm:text-base ${
+                  isStaging ? "hidden sm:inline" : ""
+                }`}
+              >
                 {pageTitle}
               </span>
               {isStaging && (
@@ -380,7 +384,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   role="status"
                   aria-label={t("shell.stagingAria")}
                   title={t("shell.stagingTooltip")}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--status-warning)]/45 bg-[var(--status-warning-soft)] px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wider text-[var(--status-warning)]"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--status-warning)]/45 bg-[var(--status-warning-soft)] px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-[var(--status-warning)] sm:gap-1.5 sm:px-2.5 sm:text-[11px]"
                 >
                   <span
                     aria-hidden="true"
@@ -392,7 +396,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {/* Live EN | PT-BR Segmented Switcher */}
             <div
               role="group"
@@ -407,7 +411,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setLocale(option.value)}
-                    className={`rounded-[5px] px-2 py-1 text-xs font-semibold transition-colors duration-150 ${
+                    className={`rounded-[5px] px-1.5 py-1 text-[11px] font-semibold transition-colors duration-150 sm:px-2 sm:text-xs ${
                       active
                         ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
                         : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"

@@ -4025,15 +4025,15 @@ export function JobsHub() {
       ) : (
         /* Asana-Style Grouped Table View by Stage */
         <div className="overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-          <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+          <table className="w-full min-w-[600px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                <th className="w-9 px-3 py-2.5" />
-                <th className="px-3 py-2.5">{t("jobsHub.colRoleCompany")}</th>
-                <th className="px-3 py-2.5">{t("jobsHub.colAts")}</th>
-                <th className="px-3 py-2.5">{t("jobsHub.colScore")}</th>
-                <th className="px-3 py-2.5">{t("jobsHub.colUpdated")}</th>
-                <th className="px-3 py-2.5 text-right">
+                <th className="w-8 px-2 py-2.5 lg:w-9 lg:px-3" />
+                <th className="px-2 py-2.5 lg:px-3">{t("jobsHub.colRoleCompany")}</th>
+                <th className="px-2 py-2.5 lg:px-3">{t("jobsHub.colAts")}</th>
+                <th className="px-2 py-2.5 lg:px-3">{t("jobsHub.colScore")}</th>
+                <th className="hidden px-2 py-2.5 lg:table-cell lg:px-3">{t("jobsHub.colUpdated")}</th>
+                <th className="px-2 py-2.5 text-right lg:px-3">
                   {t("jobsHub.colActions")}
                 </th>
               </tr>
@@ -4280,7 +4280,7 @@ export function JobsHub() {
                                 : ""
                             }`}
                           >
-                            <td className="px-3 py-2.5">
+                            <td className="px-2 py-2.5 lg:px-3">
                               {canSelect && (
                                 <input
                                   type="checkbox"
@@ -4308,7 +4308,7 @@ export function JobsHub() {
                                 />
                               )}
                             </td>
-                            <td className="px-3 py-2.5">
+                            <td className="px-2 py-2.5 lg:px-3">
                               <button
                                 type="button"
                                 onClick={() => void openInspector(item.jobId)}
@@ -4322,18 +4322,18 @@ export function JobsHub() {
                                 </div>
                               </button>
                             </td>
-                            <td className="px-3 py-2.5 text-[var(--text-muted)]">
+                            <td className="px-2 py-2.5 text-[var(--text-muted)] lg:px-3">
                               {getAtsLabel(item.atsPlatform)}
                             </td>
-                            <td className="px-3 py-2.5 font-mono tabular-nums text-[var(--text-primary)]">
+                            <td className="px-2 py-2.5 font-mono tabular-nums text-[var(--text-primary)] lg:px-3">
                               {item.tracker?.recruiter_score != null
                                 ? `${item.tracker.recruiter_score}/100`
                                 : "-"}
                             </td>
-                            <td className="px-3 py-2.5 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                            <td className="hidden px-2 py-2.5 font-mono text-[11px] tabular-nums text-[var(--text-muted)] lg:table-cell lg:px-3">
                               {formattedTs ?? "-"}
                             </td>
-                            <td className="px-3 py-2.5 text-right">
+                            <td className="px-2 py-2.5 text-right lg:px-3">
                               <div className="inline-flex items-center gap-1.5">
                                 {isQueue && item.jobStatus === "ingested" && (
                                   <button
@@ -4395,7 +4395,7 @@ export function JobsHub() {
                                           e.target.value as ApplicationStatus,
                                         )
                                       }
-                                      className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)]"
+                                      className="shrink-0 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)]"
                                     >
                                       {APPLICATION_STAGES.map((st) => (
                                         <option key={st} value={st}>

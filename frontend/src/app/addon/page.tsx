@@ -193,7 +193,7 @@ export default function AddonPage() {
         aria-label={t("addon.statusCardAria")}
         className="mb-6 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
@@ -202,7 +202,7 @@ export default function AddonPage() {
 
               {!isInstalled && (
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold"
                   style={{
                     backgroundColor: "var(--status-warning-soft)",
                     color: "var(--status-warning)",
@@ -219,7 +219,7 @@ export default function AddonPage() {
 
               {isUpToDate && installedVersion && (
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums"
                   style={{
                     backgroundColor: "var(--status-success-soft)",
                     color: "var(--status-success)",
@@ -238,7 +238,7 @@ export default function AddonPage() {
 
               {hasUpdate && installedVersion && (
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums"
                   style={{
                     backgroundColor: "var(--status-warning-soft)",
                     color: "var(--status-warning)",

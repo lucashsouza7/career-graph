@@ -152,43 +152,49 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate Manifest V3 least-privilege policy
+      - name: Validate Manifest V3 least-privilege policy (Prod & Staging)
         run: |
           python3 -c '
           import json, pathlib, re
-          ext = pathlib.Path("extension")
-          p = ext / "manifest.json"
-          assert p.exists(), "extension/manifest.json missing"
-          m = json.loads(p.read_text(encoding="utf-8"))
-          assert m.get("manifest_version") == 3, "Must be Manifest V3"
-          perms = set(m.get("permissions", []))
-          assert perms <= {"activeTab", "scripting"}, f"Excessive permissions: {perms}"
-          hosts = set(m.get("host_permissions", []))
-          allowed_hosts = {"http://localhost:3000/*", "http://127.0.0.1:3000/*"}
-          assert hosts and hosts <= allowed_hosts, f"Non-localhost host_permissions: {hosts}"
-          png_magic = b"\x89PNG\r\n\x1a\n"
-          for label, icon_map in (("icons", m.get("icons")), ("action.default_icon", m.get("action", {}).get("default_icon"))):
-              assert isinstance(icon_map, dict) and {"16", "32", "48", "128"} <= set(icon_map), f"Invalid {label}: {icon_map}"
-              for size, rel in icon_map.items():
-                  f = (ext / rel).resolve()
-                  assert f.is_relative_to(ext.resolve()) and f.is_file(), f"Missing {label}[{size}]: {rel}"
-                  assert f.read_bytes()[:8] == png_magic, f"Invalid PNG header in {rel}"
           url_re = re.compile(r"https?://[^\s\x27\"<>]+", re.IGNORECASE)
-          local_prefixes = ("http://localhost:3000", "http://127.0.0.1:3000")
-          for entry in m.get("content_scripts", []):
-              matches = set(entry.get("matches", []))
-              assert matches and matches <= allowed_hosts, f"Non-localhost content_scripts matches: {matches}"
-              for rel_js in entry.get("js", []):
-                  f = (ext / rel_js).resolve()
-                  assert f.is_relative_to(ext.resolve()) and f.is_file(), f"Missing content script: {rel_js}"
+          png_magic = b"\x89PNG\r\n\x1a\n"
+          targets = [
+              ("extension", {"http://localhost:3000/*", "http://127.0.0.1:3000/*"}, ("http://localhost:3000", "http://127.0.0.1:3000")),
+              ("extension-staging", {"http://localhost:3001/*", "http://127.0.0.1:3001/*"}, ("http://localhost:3001", "http://127.0.0.1:3001")),
+          ]
+          for folder, allowed_hosts, local_prefixes in targets:
+              ext = pathlib.Path(folder)
+              p = ext / "manifest.json"
+              assert p.exists(), f"{folder}/manifest.json missing"
+              m = json.loads(p.read_text(encoding="utf-8"))
+              assert m.get("manifest_version") == 3, f"{folder}: Must be Manifest V3"
+              perms = set(m.get("permissions", []))
+              assert perms <= {"activeTab", "scripting"}, f"{folder}: Excessive permissions: {perms}"
+              hosts = set(m.get("host_permissions", []))
+              assert hosts and hosts <= allowed_hosts, f"{folder}: Non-localhost host_permissions: {hosts}"
+              for label, icon_map in (("icons", m.get("icons")), ("action.default_icon", m.get("action", {}).get("default_icon"))):
+                  assert isinstance(icon_map, dict) and {"16", "32", "48", "128"} <= set(icon_map), f"{folder}: Invalid {label}: {icon_map}"
+                  for size, rel in icon_map.items():
+                      f = (ext / rel).resolve()
+                      assert f.is_relative_to(ext.resolve()) and f.is_file(), f"{folder}: Missing {label}[{size}]: {rel}"
+                      assert f.read_bytes()[:8] == png_magic, f"{folder}: Invalid PNG header in {rel}"
+              for entry in m.get("content_scripts", []):
+                  matches = set(entry.get("matches", []))
+                  assert matches and matches <= allowed_hosts, f"{folder}: Non-localhost content_scripts matches: {matches}"
+                  for rel_js in entry.get("js", []):
+                      f = (ext / rel_js).resolve()
+                      assert f.is_relative_to(ext.resolve()) and f.is_file(), f"{folder}: Missing content script: {rel_js}"
+                      txt = f.read_text(encoding="utf-8")
+                      bad = [u for u in url_re.findall(txt) if not u.lower().startswith(local_prefixes)]
+                      assert not bad, f"{folder}: Remote URLs in {rel_js}: {bad}"
+                      assert "innerHTML" not in txt, f"{folder}: Disallowed innerHTML in {rel_js}"
+              for asset in ("popup.html", "popup.js", "localhost_bridge.js", "background.js"):
+                  f = ext / asset
+                  if not f.exists() and asset == "background.js":
+                      continue
                   txt = f.read_text(encoding="utf-8")
                   bad = [u for u in url_re.findall(txt) if not u.lower().startswith(local_prefixes)]
-                  assert not bad, f"Remote URLs in {rel_js}: {bad}"
-                  assert "innerHTML" not in txt, f"Disallowed innerHTML in {rel_js}"
-          for asset in ("popup.html", "popup.js", "localhost_bridge.js"):
-              txt = (ext / asset).read_text(encoding="utf-8")
-              bad = [u for u in url_re.findall(txt) if not u.lower().startswith(local_prefixes)]
-              assert not bad, f"Remote URLs in {asset}: {bad}"
-              assert "innerHTML" not in txt, f"Disallowed innerHTML in {asset}"
-          print("Manifest V3 least-privilege, icon, content_scripts, and XSS checks passed.")
+                  assert not bad, f"{folder}: Remote URLs in {asset}: {bad}"
+                  assert "innerHTML" not in txt, f"{folder}: Disallowed innerHTML in {asset}"
+          print("Manifest V3 least-privilege, icon, content_scripts, background.js, and XSS checks passed for Prod & Staging.")
           '

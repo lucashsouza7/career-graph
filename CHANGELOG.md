@@ -5,6 +5,20 @@
 All notable changes to CareerGraph are documented here in reverse chronological order.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [v0.14.0] - 2026-12-31
+
+### Added
+- Added root `SECURITY.md` with responsible vulnerability disclosure instructions using GitHub Private Vulnerability Reporting, plus `.github/dependabot.yml` for grouped weekly security and dependency updates across Python, npm, and GitHub Actions.
+- Added `frontend/src/lib/notification-sort.ts` (`sortUnifiedNotifications`) and an automated CI guard in `frontend/scripts/check-i18n.mjs` (`verifyUnifiedBellNotificationSorting`) enforcing unread-first, newest-timestamp ordering across all notification types in the top-bar Notifications Bell.
+
+### Changed
+- Audited all 1,703 English and Brazilian Portuguese UI keys and both Prod/Staging browser extension popups jointly for UX clarity and natural tone, removing internal engineering jargon (`pgvector`, `LangGraph`, `pdfplumber`, `PostgreSQL`, `HITL`, `Live SSE`) and em/en-dashes while widening extension metadata labels for PT-BR.
+- Hardened the `.github/workflows/ci.yml` `extension` security check to validate Manifest V3 least privilege, PNG icon headers, zero remote URLs, and zero `innerHTML` across both `extension/` (`:3000`) and `extension-staging/` (`:3001`), including `background.js`.
+
+### Fixed
+- Fixed 9 visual, layout, and responsive defects discovered during live Light/Dark and EN/PT-BR browser inspection across Desktop (`1280px`), Tablet (`768px`), and Mobile (`375px`): mobile `STAGING` top-bar overlap, mobile Notifications Bell left-edge clipping, `/setup` PT-BR stepper ellipsis truncation, `/jobs` and `/status` tablet table overflow, `/chat` mobile composer layout and `<main>` landmark, `/settings` truncated route pill and multi-line health badge, `/addon` mobile badge wrapping, and `/analysis/[runId]` mobile horizontal overflow.
+- Fixed Notifications Bell ordering so unread notifications from any source (App Version, Extension, or Profile Coach) always appear before read notifications, ordered newest first, with unified Select All, Mark All Read, and Bulk Delete support.
+
 ## [v0.13.1] - 2026-12-31
 
 ### Fixed
