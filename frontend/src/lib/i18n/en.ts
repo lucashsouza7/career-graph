@@ -49,7 +49,7 @@ export const en = {
   "nav.subtitle": "Local-first multi-agent resume engine",
   "nav.primaryAria": "Primary navigation",
   "nav.status": "System Status",
-  "nav.addon": "Add-on",
+  "nav.addon": "Extension",
   "nav.setup": "Setup",
   "nav.onboarding": "Onboarding",
   "nav.jobs": "Jobs",
@@ -90,11 +90,11 @@ export const en = {
   // Native AI Execution Telemetry (/status#telemetry & /analysis/[runId])
   "telemetry.sectionTitle": "AI Execution Telemetry",
   "telemetry.sectionSubtitle":
-    "Local PostgreSQL record of LLM calls, token usage, latency, and fallbacks. Zero prompts or personal data stored.",
+    "Local record of AI calls, token usage, latency, and fallbacks. Zero prompts or personal data stored.",
   "telemetry.retentionNotice":
     "Records older than 7 days are automatically deleted whenever Docker starts and periodically in the background.",
   "telemetry.pagination.perPage": "Rows per page:",
-  "telemetry.pagination.showing": "Showing {start}–{end} of {total}",
+  "telemetry.pagination.showing": "Showing {start}-{end} of {total}",
   "telemetry.pagination.pageOf": "Page {page} of {total}",
   "telemetry.pagination.prev": "Previous",
   "telemetry.pagination.next": "Next",
@@ -421,9 +421,9 @@ export const en = {
   "tailor.panelAria": "Tailor CV Pipeline",
   "tailor.title": "Tailor CV & ATS Export",
   "tailor.subtitle":
-    "Runs the 4-agent LangGraph pipeline against your Base CV and RAG memory, checks for unsupported claims, and audits the exported PDF with pdfplumber.",
-  "tailor.runBtn": "Tailor CV (Agents 1–4)",
-  "tailor.runningBtn": "Tailoring CV (Agents 1–4)...",
+    "Runs the 4-step tailoring pipeline against your Base CV and Career Memory, checks every claim for accuracy, and verifies the exported PDF.",
+  "tailor.runBtn": "Tailor CV",
+  "tailor.runningBtn": "Tailoring CV...",
   "tailor.levelLabel": "Tailoring Level:",
   "tailor.levelAria": "Tailoring Level",
   "tailor.levelDesc.conservative":
@@ -433,13 +433,13 @@ export const en = {
   "tailor.levelDesc.aggressive":
     "Maximizes ATS keyword density and bullet focus without inventing claims.",
   "tailor.runningStatus":
-    "Running Agents 1–4 (job analysis, CV drafting, recruiter and anti-hallucination review, and PDF parser audit). This can take up to a minute depending on your active provider or local Ollama model.",
+    "Running the 4-step tailoring pipeline (job analysis, CV drafting, recruiter and accuracy review, and PDF parser audit). This can take up to a minute depending on your active provider or local Ollama model.",
   "tailor.savedRuns": "Saved runs:",
   "tailor.latestRunPill": "Latest ({level})",
   "tailor.runNumberPill": "Run #{num} ({level})",
   "tailor.loadingHistory": "Loading tailoring history...",
   "tailor.noRunsYet":
-    "No tailored CV generated for this job yet. Choose a tailoring level and click Tailor CV (Agents 1–4) to create ATS-ready PDF, DOCX, and Markdown files.",
+    "No tailored CV generated for this job yet. Choose a tailoring level and click Tailor CV to create ATS-ready PDF, DOCX, and Markdown files.",
   "tailor.latestRunHeader": "Latest Tailoring Run",
   "tailor.levelPill": "Level: {level}",
   "tailor.targetPill": "Target: {lang}",
@@ -453,7 +453,7 @@ export const en = {
   "tailor.flaggedIssues": "FLAGGED ({count} issue(s))",
   "tailor.groundedSubtext": "Grounded in Base CV and RAG memory",
   "tailor.reviewFlaggedSubtext": "Review flagged claims below",
-  "tailor.atsParserAudit": "ATS Parser Audit (pdfplumber)",
+  "tailor.atsParserAudit": "ATS Parser Audit",
   "tailor.passed": "PASSED",
   "tailor.needsReview": "NEEDS REVIEW",
   "tailor.pagesWords": "{pages} page(s) · {words} words",
@@ -521,7 +521,7 @@ export const en = {
     "Paste job URLs above or attach captured jobs to start a linear tailoring queue.",
   "batches.cvLangTag": "CV Lang: {lang}",
   "batches.keyPoolResetTag": "Key Pool Reset: {count} key(s)",
-  "batches.sse.connected": "Live SSE",
+  "batches.sse.connected": "Live updates",
   "batches.sse.reconnecting": "Reconnecting (polling)",
   "batches.sse.closed": "Stream complete",
   "batches.sse.connecting": "Connecting...",
@@ -672,7 +672,7 @@ export const en = {
   "delivery.openPdfNewTab": "Open PDF in New Tab",
   "delivery.pdfPreviewTitle": "Rendered ATS PDF preview",
   "delivery.pdfUnavailable": "PDF preview is unavailable for this run.",
-  "delivery.machineViewTitle": "Machine View (Raw pdfplumber Text)",
+  "delivery.machineViewTitle": "Machine View (Extracted ATS Text)",
   "delivery.machineViewDesc":
     "Exact plain text extracted from the exported PDF by an ATS parser.",
   "delivery.copyRawText": "Copy Raw Text",
@@ -1123,7 +1123,7 @@ export const en = {
   "version.modal.dockerNote":
     "CareerGraph runs inside isolated Docker containers that cannot open your host terminal for security. Copy the command below and run it in your CareerGraph folder to pull the latest pre-built images in seconds, with zero OS security warnings.",
   "version.modal.dataSafeNote":
-    "Your PostgreSQL data, RAG memory, and encrypted Vault keys stay preserved inside Docker volumes.",
+    "Your local database, Career Memory, and encrypted Vault keys stay preserved inside Docker volumes.",
   "version.modal.osCommandLabel": "Recommended update command",
   "version.modal.osToggleAria": "Select your operating system",
   "version.modal.osUnix": "macOS / Linux",
@@ -1178,7 +1178,7 @@ export const en = {
   "status.openExternal": "Open",
 
   // Browser Extension / Add-on (/addon)
-  "addon.title": "Browser Extension / Add-on",
+  "addon.title": "Browser Extension",
   "addon.subtitle":
     "Capture job postings in 1 click directly from your browser into CareerGraph.",
   "addon.comingSoonBadge": "Local Extension",
@@ -1228,11 +1228,11 @@ export const en = {
     "Set up your local workspace step by step with zero configuration files.",
   "setup.progressAria": "Setup progress",
   "setup.stepOf": "Step {step} of 6",
-  "setup.step1Short": "Welcome & System",
+  "setup.step1Short": "Welcome",
   "setup.step2Short": "AI & Vault",
   "setup.step3Short": "Base CV",
   "setup.step4Short": "Profile Deep-Dive",
-  "setup.step5Short": "Browser Extension",
+  "setup.step5Short": "Extension",
   "setup.step6Short": "All Set!",
   "setup.back": "Back",
   "setup.checklistTitle": "Setup Checklist",
@@ -1261,7 +1261,7 @@ export const en = {
     "Cross-lingual local RAG learns from your answers in English or Portuguese and reuses them for future jobs.",
   "setup.pillar3Title": "100% local privacy, zero .env",
   "setup.pillar3Desc":
-    "Keys are encrypted in PostgreSQL via AES-256-GCM. No manual environment files needed.",
+    "Keys are encrypted locally with AES-256-GCM. No manual environment files needed.",
   "setup.healthTitle": "Local System Check",
   "setup.healthRecheck": "Re-check",
   "setup.healthRequiredErrorTitle": "Required local services are offline",
@@ -1271,7 +1271,7 @@ export const en = {
   "setup.continueToAi": "Continue to AI Setup",
   "setup.step2Title": "Connect AI Provider & Local Vault",
   "setup.step2Desc":
-    "Add a cloud API key or connect a local Ollama server. Everything is stored securely in your local PostgreSQL vault.",
+    "Add a cloud API key or connect a local Ollama server. Everything stays encrypted in your local vault.",
   "setup.vaultLockedTitle": "Your local vault is locked",
   "setup.vaultLockedDesc":
     "Enter your vault passphrase to unlock your encrypted API keys.",
@@ -1786,10 +1786,10 @@ export const en = {
   "assistant.zeroScrapingBadge": "Zero Scraping · PDF or Pasted Text Only",
   "assistant.recruiterExplainTitle": "Not a generic chatbot: grounded in your real career history",
   "assistant.recruiterExplainBody":
-    "Every reply pulls directly from your Base CV and local pgvector RAG Career Memory with zero fabrication. Use this workspace for specific recruiter messages, screening questions, or pasting a job description to launch CV tailoring directly.",
+    "Every reply pulls directly from your Base CV and local Career Memory with zero fabrication. Use this workspace for specific recruiter messages, screening questions, or pasting a job description to launch CV tailoring directly.",
   "assistant.coachExplainTitle": "Not a generic chatbot: evolves with your jobs and verified memory",
   "assistant.coachExplainBody":
-    "Grounded in your Base CV and local pgvector RAG Career Memory with zero fabrication. Improve your overall profile across LinkedIn, Gupy, Workday, Indeed, portfolio, or custom sites using only your uploaded PDF or pasted text (zero scraping). New jobs and HITL answers continuously surface living suggestions in your Notifications Bell.",
+    "Grounded in your Base CV and local Career Memory with zero fabrication. Improve your overall profile across LinkedIn, Gupy, Workday, Indeed, portfolio, or custom sites using only your uploaded PDF or pasted text (zero scraping). New jobs and saved answers continuously surface living suggestions in your Notifications Bell.",
   "assistant.threadsTitle": "Conversations",
   "assistant.newThreadBtn": "New Thread",
   "assistant.creatingThread": "Creating...",
@@ -1866,7 +1866,7 @@ export const en = {
     "Ask how to improve your profile on any platform, or paste a screenshot (Cmd/Ctrl+V)...",
   "assistant.livingBannerTitle": "Living Profile Suggestions ({count})",
   "assistant.livingBannerSubtitle":
-    "Generated from your recent jobs and HITL answers.",
+    "Generated from your recent jobs and saved answers.",
   "assistant.livingUsePrompt": "Apply in Coach",
   "assistant.livingDismiss": "Dismiss",
   "assistant.livingEvidence": "{count} signals",
@@ -1985,7 +1985,7 @@ export const en = {
   "reset.cat.base_cv.countPresent": "1 Base CV stored",
   "reset.cat.base_cv.countEmpty": "No Base CV stored",
   "reset.cat.rag_memory.title": "Career Memory (RAG & Embeddings)",
-  "reset.cat.rag_memory.desc": "Deletes all verified career facts and local pgvector embeddings.",
+  "reset.cat.rag_memory.desc": "Deletes all verified career facts and your local search index.",
   "reset.cat.rag_memory.count": "{count} fact(s)",
   "reset.cat.jobs_and_runs.title": "Jobs, Batches, Tailored CVs & Outreach",
   "reset.cat.jobs_and_runs.desc": "Cancels active batches and deletes jobs, tailored resumes, outreach drafts, and exported files.",

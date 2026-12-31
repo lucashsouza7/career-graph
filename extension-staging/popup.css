@@ -273,7 +273,7 @@ body {
 
 .meta-key {
   flex-shrink: 0;
-  width: 68px;
+  width: 76px;
   font-size: 10px;
   font-weight: 600;
   color: var(--text-muted);

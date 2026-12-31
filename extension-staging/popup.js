@@ -81,7 +81,7 @@ const I18N = {
     errUnreadablePage:
       "Não foi possível ler o texto visível desta página. Recarregue a aba e abra a extensão novamente.",
     infoEmbeddedAts:
-      "Iframe ATS incorporado detectado. Clique em Salvar no CareerGraph para importar a vaga pela API pública do ATS.",
+      "Painel ATS incorporado detectado. Clique em Salvar no CareerGraph para importar a vaga pela API pública do ATS.",
     errTooShort: (n) =>
       `Apenas ${n} caracteres encontrados. Role até a descrição da vaga ficar visível e reabra a extensão.`,
     errInspectTab:
@@ -242,7 +242,7 @@ function applyLanguage(lang) {
   footerSuffixEl.textContent = strings.footerSuffix;
 
   if (!hasUrlValue) {
-    pageUrlEl.textContent = "—";
+    pageUrlEl.textContent = "-";
   }
 
   langEnBtn.classList.toggle("active", currentLang === "en");

@@ -51,8 +51,8 @@ export const ptBr: Record<TranslationKey, string> = {
   "nav.subtitle": "Motor local multiagente de currículos",
   "nav.primaryAria": "Navegação principal",
   "nav.status": "Status do Sistema",
-  "nav.addon": "Add-on",
-  "nav.setup": "Setup",
+  "nav.addon": "Extensão",
+  "nav.setup": "Início",
   "nav.onboarding": "Onboarding",
   "nav.jobs": "Vagas",
   "nav.assistant": "Assistente",
@@ -93,11 +93,11 @@ export const ptBr: Record<TranslationKey, string> = {
   // Native AI Execution Telemetry (/status#telemetry & /analysis/[runId])
   "telemetry.sectionTitle": "Telemetria de Execução de IA",
   "telemetry.sectionSubtitle":
-    "Registro local no PostgreSQL de chamadas LLM, uso de tokens, latência e fallbacks. Nenhum prompt ou dado pessoal é salvo.",
+    "Registro local de chamadas de IA, uso de tokens, latência e fallbacks. Nenhum prompt ou dado pessoal é salvo.",
   "telemetry.retentionNotice":
     "Registros com mais de 7 dias são excluídos automaticamente sempre que o Docker inicia e periodicamente em segundo plano.",
   "telemetry.pagination.perPage": "Por página:",
-  "telemetry.pagination.showing": "Exibindo {start}–{end} de {total}",
+  "telemetry.pagination.showing": "Exibindo {start}-{end} de {total}",
   "telemetry.pagination.pageOf": "Página {page} de {total}",
   "telemetry.pagination.prev": "Anterior",
   "telemetry.pagination.next": "Próxima",
@@ -437,9 +437,9 @@ export const ptBr: Record<TranslationKey, string> = {
   "tailor.panelAria": "Pipeline de Adaptação de Currículo",
   "tailor.title": "Adaptar Currículo e Exportar ATS",
   "tailor.subtitle":
-    "Executa o pipeline LangGraph de 4 agentes sobre seu Currículo Base e memória RAG, verifica afirmações sem evidência e audita o PDF exportado com pdfplumber.",
-  "tailor.runBtn": "Adaptar Currículo (Agentes 1–4)",
-  "tailor.runningBtn": "Adaptando Currículo (Agentes 1–4)...",
+    "Executa o pipeline de 4 etapas sobre seu Currículo Base e sua Memória de Carreira, valida cada afirmação e audita o PDF exportado.",
+  "tailor.runBtn": "Adaptar Currículo",
+  "tailor.runningBtn": "Adaptando Currículo...",
   "tailor.levelLabel": "Nível de Adaptação:",
   "tailor.levelAria": "Nível de Adaptação",
   "tailor.levelDesc.conservative":
@@ -449,13 +449,13 @@ export const ptBr: Record<TranslationKey, string> = {
   "tailor.levelDesc.aggressive":
     "Maximiza densidade de palavras-chave ATS e foco dos tópicos sem inventar experiências.",
   "tailor.runningStatus":
-    "Executando Agentes 1–4 (análise da vaga, redação do currículo, revisão do recrutador e antialucinação, e auditoria do PDF). Isso pode levar até um minuto conforme seu provedor ou modelo Ollama.",
+    "Executando o pipeline de 4 etapas (análise da vaga, redação do currículo, revisão de recrutador e precisão, e auditoria do PDF). Isso pode levar até um minuto conforme seu provedor ou modelo Ollama.",
   "tailor.savedRuns": "Execuções salvas:",
   "tailor.latestRunPill": "Mais recente ({level})",
   "tailor.runNumberPill": "Execução #{num} ({level})",
   "tailor.loadingHistory": "Carregando histórico de adaptações...",
   "tailor.noRunsYet":
-    "Nenhum currículo adaptado para esta vaga ainda. Escolha o nível e clique em Adaptar Currículo (Agentes 1–4) para gerar PDF, DOCX e Markdown prontos para ATS.",
+    "Nenhum currículo adaptado para esta vaga ainda. Escolha o nível e clique em Adaptar Currículo para gerar PDF, DOCX e Markdown prontos para ATS.",
   "tailor.latestRunHeader": "Última Execução de Adaptação",
   "tailor.levelPill": "Nível: {level}",
   "tailor.targetPill": "Alvo: {lang}",
@@ -469,7 +469,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "tailor.flaggedIssues": "ALERTA ({count} pendência(s))",
   "tailor.groundedSubtext": "Baseado no Currículo Base e na memória RAG",
   "tailor.reviewFlaggedSubtext": "Revise os pontos sinalizados abaixo",
-  "tailor.atsParserAudit": "Auditoria ATS (pdfplumber)",
+  "tailor.atsParserAudit": "Auditoria de Leitura ATS",
   "tailor.passed": "APROVADO",
   "tailor.needsReview": "REVISAR",
   "tailor.pagesWords": "{pages} página(s) · {words} palavras",
@@ -540,7 +540,7 @@ export const ptBr: Record<TranslationKey, string> = {
     "Cole URLs de vagas acima ou anexe vagas capturadas para iniciar uma fila linear.",
   "batches.cvLangTag": "Idioma CV: {lang}",
   "batches.keyPoolResetTag": "Pool de Chaves Resetado: {count} chave(s)",
-  "batches.sse.connected": "SSE Ao Vivo",
+  "batches.sse.connected": "Ao vivo",
   "batches.sse.reconnecting": "Reconectando (polling)",
   "batches.sse.closed": "Stream concluído",
   "batches.sse.connecting": "Conectando...",
@@ -692,7 +692,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "delivery.openPdfNewTab": "Abrir PDF em Nova Aba",
   "delivery.pdfPreviewTitle": "Prévia do PDF ATS renderizado",
   "delivery.pdfUnavailable": "A prévia em PDF não está disponível para esta execução.",
-  "delivery.machineViewTitle": "Visão da Máquina (Texto Bruto pdfplumber)",
+  "delivery.machineViewTitle": "Visão da Máquina (Texto Extraído pelo ATS)",
   "delivery.machineViewDesc":
     "Texto puro extraído do PDF exportado por um parser ATS.",
   "delivery.copyRawText": "Copiar Texto Bruto",
@@ -878,7 +878,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "keyHealth.unreachable": "Indisponível",
   "keyHealth.totalKeys": "Total de Chaves: {count}",
   "keyHealth.active": "Ativas: {count}",
-  "keyHealth.cooldown": "Cooldown: {count}",
+  "keyHealth.cooldown": "Em pausa: {count}",
   "keyHealth.exhausted": "Esgotadas: {count}",
   "keyHealth.invalid": "Inválidas: {count}",
   "keyHealth.untested": "Não testadas: {count}",
@@ -1151,7 +1151,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "version.modal.dockerNote":
     "O CareerGraph roda em containers Docker isolados que não acessam o terminal da sua máquina por segurança. Copie o comando abaixo e execute na pasta do CareerGraph para baixar as imagens pré-compiladas em segundos, sem alertas de segurança do sistema.",
   "version.modal.dataSafeNote":
-    "Seus dados no PostgreSQL, memória RAG e chaves criptografadas do Cofre continuam preservados nos volumes Docker.",
+    "Seu banco local, Memória de Carreira e chaves criptografadas do Cofre continuam preservados nos volumes Docker.",
   "version.modal.osCommandLabel": "Comando recomendado de atualização",
   "version.modal.osToggleAria": "Selecione o seu sistema operacional",
   "version.modal.osUnix": "macOS / Linux",
@@ -1207,7 +1207,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "status.openExternal": "Abrir",
 
   // Browser Extension / Add-on (/addon)
-  "addon.title": "Extensão do Navegador / Add-on",
+  "addon.title": "Extensão do Navegador",
   "addon.subtitle":
     "Capture vagas em 1 clique direto do seu navegador para o CareerGraph.",
   "addon.comingSoonBadge": "Extensão Local",
@@ -1257,11 +1257,11 @@ export const ptBr: Record<TranslationKey, string> = {
     "Configure seu ambiente local passo a passo sem arquivos de configuração.",
   "setup.progressAria": "Progresso do setup",
   "setup.stepOf": "Etapa {step} de 6",
-  "setup.step1Short": "Boas-vindas e Sistema",
+  "setup.step1Short": "Boas-vindas",
   "setup.step2Short": "IA e Cofre",
   "setup.step3Short": "Currículo Base",
   "setup.step4Short": "Aprofundar Perfil",
-  "setup.step5Short": "Extensão do Navegador",
+  "setup.step5Short": "Extensão",
   "setup.step6Short": "Tudo Pronto!",
   "setup.back": "Voltar",
   "setup.checklistTitle": "Checklist do Setup",
@@ -1291,7 +1291,7 @@ export const ptBr: Record<TranslationKey, string> = {
     "O RAG local multilíngue aprende com suas respostas em inglês ou português e reutiliza tudo em vagas futuras.",
   "setup.pillar3Title": "Privacidade 100% local, sem .env",
   "setup.pillar3Desc":
-    "As chaves são criptografadas no PostgreSQL com AES-256-GCM. Sem arquivos de ambiente manuais.",
+    "As chaves são criptografadas localmente com AES-256-GCM. Sem arquivos de ambiente manuais.",
   "setup.healthTitle": "Verificação do Sistema Local",
   "setup.healthRecheck": "Verificar novamente",
   "setup.healthRequiredErrorTitle": "Serviços locais obrigatórios estão offline",
@@ -1301,7 +1301,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "setup.continueToAi": "Continuar para Config. de IA",
   "setup.step2Title": "Conectar Provedor de IA e Cofre Local",
   "setup.step2Desc":
-    "Adicione uma chave de API em nuvem ou conecte um servidor Ollama local. Tudo fica salvo com segurança no cofre local do PostgreSQL.",
+    "Adicione uma chave de API em nuvem ou conecte um servidor Ollama local. Tudo fica criptografado no seu cofre local.",
   "setup.vaultLockedTitle": "Seu cofre local está bloqueado",
   "setup.vaultLockedDesc":
     "Digite a senha do cofre para desbloquear suas chaves de API criptografadas.",
@@ -1821,11 +1821,11 @@ export const ptBr: Record<TranslationKey, string> = {
   "assistant.recruiterExplainTitle":
     "Não é um chatbot genérico: fundamentado na sua história real",
   "assistant.recruiterExplainBody":
-    "Cada resposta consulta diretamente seu Currículo Base e sua Memória de Carreira RAG local no pgvector, sem inventar dados. Use este espaço para mensagens de recrutadores, perguntas de triagem ou para colar uma vaga e iniciar a adaptação de currículo na hora.",
+    "Cada resposta consulta diretamente seu Currículo Base e sua Memória de Carreira local, sem inventar dados. Use este espaço para mensagens de recrutadores, perguntas de triagem ou para colar uma vaga e iniciar a adaptação de currículo na hora.",
   "assistant.coachExplainTitle":
     "Não é um chatbot genérico: evolui com suas vagas e memória verificada",
   "assistant.coachExplainBody":
-    "Fundamentado no seu Currículo Base e na Memória de Carreira RAG local no pgvector, sem inventar dados. Melhore seu perfil no LinkedIn, Gupy, Workday, Indeed, portfólio ou outros sites usando apenas PDF enviado ou texto colado (sem scraping). Novas vagas e respostas HITL geram sugestões contínuas no Sino de Notificações.",
+    "Fundamentado no seu Currículo Base e na sua Memória de Carreira local, sem inventar dados. Melhore seu perfil no LinkedIn, Gupy, Workday, Indeed, portfólio ou outros sites usando apenas PDF enviado ou texto colado (sem scraping). Novas vagas e respostas salvas geram sugestões contínuas no Sino de Notificações.",
   "assistant.threadsTitle": "Conversas",
   "assistant.newThreadBtn": "Nova Conversa",
   "assistant.creatingThread": "Criando...",
@@ -1912,7 +1912,7 @@ export const ptBr: Record<TranslationKey, string> = {
     "Peça sugestões para seu perfil em qualquer plataforma ou cole um print (Cmd/Ctrl+V)...",
   "assistant.livingBannerTitle": "Sugestões Contínuas de Perfil ({count})",
   "assistant.livingBannerSubtitle":
-    "Geradas a partir das suas vagas recentes e respostas HITL.",
+    "Geradas a partir das suas vagas recentes e respostas salvas.",
   "assistant.livingUsePrompt": "Aplicar no Coach",
   "assistant.livingDismiss": "Dispensar",
   "assistant.livingEvidence": "{count} sinais",
@@ -2039,7 +2039,7 @@ export const ptBr: Record<TranslationKey, string> = {
   "reset.cat.base_cv.countEmpty": "Nenhum Currículo Base salvo",
   "reset.cat.rag_memory.title": "Memória de Carreira (RAG e Embeddings)",
   "reset.cat.rag_memory.desc":
-    "Exclui todos os fatos verificados de carreira e embeddings locais do pgvector.",
+    "Exclui todos os fatos verificados de carreira e o índice de busca local.",
   "reset.cat.rag_memory.count": "{count} fato(s)",
   "reset.cat.jobs_and_runs.title": "Vagas, Lotes, CVs Adaptados e Mensagens",
   "reset.cat.jobs_and_runs.desc":
