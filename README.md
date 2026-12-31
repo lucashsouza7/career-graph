@@ -4,21 +4,21 @@
 
 CareerGraph is a local-first, open-source multi-agent application that tailors resumes to specific job postings and checks every exported file against a real PDF parser.
 
-> **Current Version:** App `v0.13.1` | Browser Extension `v0.2.3.1` | 100% Local-First & Open-Source
+> **Current Version:** App `v0.14.0` | Browser Extension `v0.2.3.1` | 100% Local-First & Open-Source
 
 ## Recent Releases
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| `v0.14.0` | 2026-12-31 | Full EN/PT-BR Light and Dark visual QA across Desktop, Tablet, and Mobile (9 responsive fixes), unified unread-first Notifications Bell sorting with automated CI guard, plain-language copy polish across 1,703 keys and both browser extensions, plus public-repo security hardening (`SECURITY.md`, grouped `.github/dependabot.yml`, and Prod/Staging CI extension checks). |
 | `v0.13.1` | 2026-12-31 | Fixed multi-arch (`linux/amd64` and `linux/arm64`) GHCR frontend Docker builds by running `deps` and `builder` natively on `$BUILDPLATFORM` to avoid QEMU SWC `SIGILL` crashes, with automated regression tests. |
 | `v0.13.0` | 2026-12-30 | Unified RAG Career Assistant (`/chat` with Recruiter & Jobs multimodal chat + Profile Coach & Consolidated Profile), computer-migration Backup/Restore with optional Argon2id + AES-256-GCM encrypted API keys, 7-category Selective/Full Hard Reset, Base CV Viewer, 10 Archify SVGs, updated Tech Stack & docs, and community Staging setup (`extension-staging/`). |
-| `v0.12.0` | 2026-12-30 | LangGraph ATS Orchestrator + 7 LangChain platform specialist pairs (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn, Generic), Agents 0 to 4 audit & SQL telemetry aggregates, Gatekeeper-free OS-aware update modal, automated multi-arch GHCR Docker images (`ghcr.io`), and Sprint-aligned `CG-XXX` backlog IDs. |
 
 See the full version history in [CHANGELOG.md](./CHANGELOG.md).
 
-## Latest Updates (`v0.13.0`, Sprint 13)
-- Added the unified **Career Assistant** (`/chat`) with two RAG-grounded tabs: **Recruiter & Jobs** (multimodal screenshot/file chat, strict user-message language detection, verified RAG citations, and one-click Launch CV Tailoring) and **Profile Coach** (open multi-platform profile coaching with zero scraping, LLM-extracted **My Consolidated Profile** auto-populated on Base CV upload, and unified Notifications Bell alerts).
-- Added **Full Workspace Backup & Restore** (including AI telemetry and optional Argon2id + AES-256-GCM passphrase-encrypted API keys and routing with auto-reload on import), **7-category Selective & Full Hard Reset** inside the Profile drawer, and a **Base CV Viewer** modal in `/setup` and `/memory`.
-- Rebuilt all 10 architecture and workflow diagrams across `README*.md` and `docs/architecture/*.md` as GitHub-safe Archify SVGs in `docs/assets/`, updated the Tech Stack and all 10 docs, isolated Staging Docker tags (`careergraph-*:staging`), tracked `extension-staging/` in git, and added the Contributor Staging guide and Contributors widget.
+## Latest Updates (`v0.14.0`, Sprint 14)
+- Completed live Light/Dark and EN/PT-BR visual and responsive QA across all 8 active routes and overlays (`1280px`, `768px`, and `375px`), resolving 9 layout, truncation, and mobile/tablet overflow issues.
+- Unified Notifications Bell ordering across App Version, Extension, and Profile Coach alerts (unread always first, then newest timestamp) with full bulk selection and an automated CI guard (`check-i18n.mjs`).
+- Polished all 1,703 EN/PT-BR UI keys and both Prod/Staging browser extensions to remove internal technical jargon, added root `SECURITY.md` and grouped `.github/dependabot.yml`, and extended the CI extension security job to validate both `extension/` and `extension-staging/`.
 
 ## How CareerGraph Works
 

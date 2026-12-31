@@ -6,12 +6,6 @@
 
 ## Approved Pre-1.0.0 Roadmap (Sprint Packages)
 
-### Sprint 14: Impeccable Bilingual Visual QA & UX Copy Polish
-| Sprint | ID | Title & User Value (Humanized) | Depends On | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| Sprint 14 | CG-014a | **Full EN & PT-BR Visual & Layout Audit (`impeccable`):** Inspect every screen in Light and Dark mode across both English and Brazilian Portuguese (including live screenshots) to fix long-label wrapping, truncation, responsive breakpoints, and visual consistency before public launch. | CG-013a, CG-013b | READY |
-| Sprint 14 | CG-014b | **Joint UX/UI & Humanizer Copy Audit for All User Messages:** Review every UI label, toast, modal, empty state, error banner, and extension message jointly through the UX/UI Designer and Humanizer standards so all product text reads clearly, concisely, and naturally in EN and PT-BR. | CG-014a | READY |
-
 ### Sprint 15: Public Launch Polish & General Availability `v1.0.0`
 | Sprint | ID | Title & User Value (Humanized) | Depends On | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -23,6 +17,9 @@
 
 | Sprint | ID | Merged | Summary | Status |
 | :--- | :--- | :--- | :--- | :--- |
+| Sprint 14 | CG-014c | 2026-12-31 | Completed public-repository security and GitHub governance audit: verified `Protect main` ruleset (all 4 CI checks), Actions external fork approval, General release immutability, Advanced Security (Secret/Push Protection, Dependabot, Private Vulnerability Reporting), and GHCR Public + `Role: Write`; added root `SECURITY.md`, grouped `.github/dependabot.yml`, and hardened the CI `extension` check across both `extension/` and `extension-staging/` including `background.js`. | DONE |
+| Sprint 14 | CG-014b | 2026-12-31 | Audited all 1,703 EN and PT-BR UI keys and both Prod/Staging browser extensions jointly through UX/UI and Humanizer standards, removing internal jargon (`pgvector`, `LangGraph`, `pdfplumber`, `PostgreSQL`, `HITL`, `Live SSE`), em/en-dashes, and awkward PT-BR labels while widening extension metadata labels for PT-BR. | DONE |
+| Sprint 14 | CG-014a | 2026-12-31 | Audited all 8 active Web routes and 4 overlays live across Light/Dark, EN/PT-BR, and Desktop/Tablet/Mobile (`1280px`/`768px`/`375px`), fixing 9 layout/overflow/wrapping defects (mobile `STAGING` top-bar overlap, Bell left-edge clipping, `/setup` stepper truncation, `/jobs` and `/status` tablet tables, `/chat` mobile composer & `<main>` landmark, `/settings` route pill & health badge, `/addon` card wrap, `/analysis/[runId]` mobile overflow) and unifying global Bell sorting (unread-first + newest timestamp across all notification types) with an automated regression guard. | DONE |
 | Sprint 13 | CG-013f | 2026-12-30 | Isolated Staging Docker image tags (`careergraph-backend:staging`, `careergraph-frontend:staging`) in `docker-compose.staging.yml`, tracked `extension-staging/` (`:3001`) in git for contributors, and parametrized `test_extension_manifest.py` across both extensions. | DONE |
 | Sprint 13 | CG-013e | 2026-12-30 | Updated bilingual Tech Stack tables, reconciled all 10 project documentation files removing retired references, added the Contributor Staging guide and `contrib.rocks` widget in `README*.md`, and ordered `LESSONS_LEARNED.md` newest first. | DONE |
 | Sprint 13 | CG-013d | 2026-12-30 | Rebuilt all 10 architecture and workflow diagrams across `README*.md` and `docs/architecture/*.md` as GitHub-safe Archify SVGs in `docs/assets/` verified with `svg_layout_lint.py` and rendered PNG Visual Eyes inspection. | DONE |

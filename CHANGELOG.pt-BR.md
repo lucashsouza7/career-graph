@@ -5,6 +5,20 @@
 Todas as mudanças relevantes do CareerGraph ficam registradas aqui em ordem cronológica reversa.
 Este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [v0.14.0] - 2026-12-31
+
+### Adicionado
+- Adicionamos `SECURITY.md` na raiz do repositório com orientações de divulgação responsável via GitHub Private Vulnerability Reporting, além de `.github/dependabot.yml` com atualizações semanais agrupadas para Python, npm e GitHub Actions.
+- Adicionamos `frontend/src/lib/notification-sort.ts` (`sortUnifiedNotifications`) e uma checagem automatizada de CI em `frontend/scripts/check-i18n.mjs` (`verifyUnifiedBellNotificationSorting`) garantindo ordenação de não lidas primeiro e mais recentes no topo para todos os tipos de notificação do Sino.
+
+### Alterado
+- Revisamos todas as 1.703 chaves de interface em inglês e português do Brasil, além dos popups das extensões de Produção e Staging, removendo jargões internos (`pgvector`, `LangGraph`, `pdfplumber`, `PostgreSQL`, `HITL`, `Live SSE`) e travessões, e ajustando o espaçamento de rótulos PT-BR na extensão.
+- Endurecemos o job `extension` em `.github/workflows/ci.yml` para validar privilégio mínimo Manifest V3, cabeçalhos PNG de ícones, zero URLs remotas e zero `innerHTML` tanto em `extension/` (`:3000`) quanto em `extension-staging/` (`:3001`), incluindo `background.js`.
+
+### Corrigido
+- Corrigimos 9 defeitos visuais, de layout e responsividade encontrados em inspeção ao vivo (Claro/Escuro e EN/PT-BR) em Desktop (`1280px`), Tablet (`768px`) e Mobile (`375px`): sobreposição da pílula `STAGING` na barra mobile, corte à esquerda no Sino de Notificações no mobile, truncamento dos passos em `/setup`, overflow horizontal das tabelas em `/jobs` e `/status` no tablet, compositor mobile e landmark `<main>` em `/chat`, pílula de rota truncada e badge de saúde em `/settings`, quebra de layout em `/addon` e overflow horizontal mobile em `/analysis/[runId]`.
+- Corrigimos a ordenação do Sino de Notificações para que notificações não lidas de qualquer origem (Versão do App, Extensão ou Coach de Perfil) apareçam sempre antes das lidas, ordenadas do timestamp mais recente para o mais antigo, com suporte unificado a Selecionar Todas, Ler Todas e Exclusão em Massa.
+
 ## [v0.13.1] - 2026-12-31
 
 ### Corrigido

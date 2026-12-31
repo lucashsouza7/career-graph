@@ -4,21 +4,21 @@
 
 O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos para cada vaga e valida cada arquivo exportado em um parser de PDF real.
 
-> **Versão Atual:** Aplicação `v0.13.1` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
+> **Versão Atual:** Aplicação `v0.14.0` | Extensão do Navegador `v0.2.3.1` | 100% Local-First e Open-Source
 
 ## Versões Recentes
 | Versão | Data | Resumo |
 | :--- | :--- | :--- |
+| `v0.14.0` | 2026-12-31 | Auditoria visual completa EN/PT-BR em Claro e Escuro no Desktop, Tablet e Mobile (9 correções responsivas), ordenação unificada no Sino de Notificações (não lidas primeiro) com guarda de CI, revisão de texto natural nas 1.703 chaves e extensões, e endurecimento de segurança pública (`SECURITY.md`, `.github/dependabot.yml` e checagem CI de Prod e Staging). |
 | `v0.13.1` | 2026-12-31 | Corrigido o build Docker multi-arch (`linux/amd64` e `linux/arm64`) do frontend no GHCR executando `deps` e `builder` nativamente em `$BUILDPLATFORM` para eliminar falhas QEMU `SIGILL`, com testes automatizados de regressão. |
 | `v0.13.0` | 2026-12-30 | Assistente de Carreira RAG unificado (`/chat` com chat multimodal Recrutadores e Vagas + Coach de Perfil e Perfil Consolidado), Backup e Restauração com chaves criptografadas Argon2id + AES-256-GCM, Reset Seletivo e Hard Reset em 7 categorias, Visualizar CV, 10 diagramas Archify em SVG, Stack e docs atualizados e Staging comunitário (`extension-staging/`). |
-| `v0.12.0` | 2026-12-30 | ATS Orchestrator no LangGraph + 7 pares de especialistas em LangChain (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn e Genérico), auditoria dos Agentes 0 a 4 e agregação SQL de telemetria, modal de atualização sem Gatekeeper, imagens Docker multi-arch no GHCR (`ghcr.io`) e IDs `CG-XXX` alinhados por Sprint. |
 
 Veja o histórico completo em [CHANGELOG.pt-BR.md](./CHANGELOG.pt-BR.md).
 
-## Últimas Atualizações (`v0.13.0`, Sprint 13)
-- Adicionamos o **Assistente de Carreira** unificado (`/chat`) com duas abas ancoradas no RAG: **Recrutadores e Vagas** (chat multimodal com prints/arquivos, detecção estrita do idioma da mensagem, citações verificadas e Adaptação de CV em 1 clique) e **Coach de Perfil** (otimização multiplataforma sem scraping, **Meu Perfil Consolidado** extraído por IA já no upload do CV Base e alertas padronizados no Sino).
-- Adicionamos **Backup e Restauração Completa** (com telemetria e opção de chaves/roteamento criptografados com Argon2id + AES-256-GCM e recarregamento automático no import), **Reset Seletivo e Hard Reset em 7 categorias** no drawer de Perfil e o modal **Visualizar CV** em `/setup` e `/memory`.
-- Recriamos todos os 10 diagramas em `README*.md` e `docs/architecture/*.md` como SVGs no padrão Archify em `docs/assets/`, atualizamos a Stack Técnica e todos os 10 documentos, isolamos as tags Docker de Staging (`careergraph-*:staging`), versionamos `extension-staging/` no Git e incluímos o guia de contribuição e o widget de Contribuidores.
+## Últimas Atualizações (`v0.14.0`, Sprint 14)
+- Concluímos a auditoria visual e responsiva ao vivo em Claro/Escuro e EN/PT-BR em todas as 8 rotas ativas e overlays (`1280px`, `768px` e `375px`), corrigindo 9 problemas de layout, truncamento e overflow mobile/tablet.
+- Unificamos a ordenação do Sino de Notificações entre alertas de Versão do App, Extensão e Coach de Perfil (não lidas sempre primeiro, depois mais recentes) com ações em massa unificadas e guarda automatizada no CI (`check-i18n.mjs`).
+- Revisamos todas as 1.703 chaves EN/PT-BR e as extensões de Produção e Staging removendo jargões técnicos internos, adicionamos `SECURITY.md` na raiz e `.github/dependabot.yml` agrupado, e ampliamos o job `extension` no CI para validar `extension/` e `extension-staging/`.
 
 ## Como o CareerGraph Funciona
 
