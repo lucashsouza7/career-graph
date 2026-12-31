@@ -4,14 +4,14 @@
 
 CareerGraph is a local-first, open-source multi-agent application that tailors resumes to specific job postings and checks every exported file against a real PDF parser.
 
-> **Current Version:** App `v0.13.0` | Browser Extension `v0.2.3.1` | 100% Local-First & Open-Source
+> **Current Version:** App `v0.13.1` | Browser Extension `v0.2.3.1` | 100% Local-First & Open-Source
 
 ## Recent Releases
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| `v0.13.1` | 2026-12-31 | Fixed multi-arch (`linux/amd64` and `linux/arm64`) GHCR frontend Docker builds by running `deps` and `builder` natively on `$BUILDPLATFORM` to avoid QEMU SWC `SIGILL` crashes, with automated regression tests. |
 | `v0.13.0` | 2026-12-30 | Unified RAG Career Assistant (`/chat` with Recruiter & Jobs multimodal chat + Profile Coach & Consolidated Profile), computer-migration Backup/Restore with optional Argon2id + AES-256-GCM encrypted API keys, 7-category Selective/Full Hard Reset, Base CV Viewer, 10 Archify SVGs, updated Tech Stack & docs, and community Staging setup (`extension-staging/`). |
 | `v0.12.0` | 2026-12-30 | LangGraph ATS Orchestrator + 7 LangChain platform specialist pairs (Gupy, Workday, Greenhouse, Lever, Ashby, LinkedIn, Generic), Agents 0 to 4 audit & SQL telemetry aggregates, Gatekeeper-free OS-aware update modal, automated multi-arch GHCR Docker images (`ghcr.io`), and Sprint-aligned `CG-XXX` backlog IDs. |
-| `v0.11.1` | 2026-12-29 | Replaced build-time `next/font/google` fetches with offline-safe CSS font stacks so `docker compose up --build` works reliably without external font network dependencies. |
 
 See the full version history in [CHANGELOG.md](./CHANGELOG.md).
 
