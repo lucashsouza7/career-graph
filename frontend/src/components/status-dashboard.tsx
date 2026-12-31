@@ -772,21 +772,21 @@ export function StatusDashboard() {
               </p>
             </div>
           ) : (
-            <table className="w-full min-w-[720px] border-collapse text-left text-xs">
+            <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
-                  <th className="px-3 py-2.5">{t("telemetry.col.time")}</th>
-                  <th className="px-3 py-2.5">{t("telemetry.col.agent")}</th>
-                  <th className="px-3 py-2.5">
+                  <th className="px-2.5 py-2.5 lg:px-3">{t("telemetry.col.time")}</th>
+                  <th className="px-2.5 py-2.5 lg:px-3">{t("telemetry.col.agent")}</th>
+                  <th className="px-2.5 py-2.5 lg:px-3">
                     {t("telemetry.col.providerModel")}
                   </th>
-                  <th className="px-3 py-2.5 text-right">
+                  <th className="hidden px-3 py-2.5 text-right lg:table-cell">
                     {t("telemetry.col.tokens")}
                   </th>
-                  <th className="px-3 py-2.5 text-right">
+                  <th className="hidden px-3 py-2.5 text-right lg:table-cell">
                     {t("telemetry.col.latency")}
                   </th>
-                  <th className="px-3 py-2.5 text-right">
+                  <th className="px-2.5 py-2.5 text-right lg:px-3">
                     {t("telemetry.col.status")}
                   </th>
                 </tr>
@@ -797,10 +797,10 @@ export function StatusDashboard() {
                     key={ev.id}
                     className="transition-colors duration-150 hover:bg-[var(--bg-surface-subtle)]"
                   >
-                    <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                    <td className="px-2.5 py-2.5 font-mono text-[11px] tabular-nums text-[var(--text-muted)] lg:whitespace-nowrap lg:px-3">
                       {formatLocalTimestamp(ev.created_at) ?? "--"}
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="px-2.5 py-2.5 lg:px-3">
                       <div className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">
                         {ev.agent_name}
                       </div>
@@ -808,12 +808,12 @@ export function StatusDashboard() {
                         {ev.operation}
                       </div>
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="px-2.5 py-2.5 lg:px-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold text-[var(--text-primary)]">
                           {ev.provider}
                         </span>
-                        <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                        <span className="break-all font-mono text-[11px] text-[var(--text-muted)]">
                           / {ev.model_name}
                         </span>
                         {ev.used_ollama_fallback && (
@@ -823,7 +823,7 @@ export function StatusDashboard() {
                         )}
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-[11px] tabular-nums text-[var(--text-primary)]">
+                    <td className="hidden whitespace-nowrap px-3 py-2.5 text-right font-mono text-[11px] tabular-nums text-[var(--text-primary)] lg:table-cell">
                       {ev.total_tokens !== null
                         ? ev.total_tokens.toLocaleString(numberLocale)
                         : "--"}
@@ -837,10 +837,10 @@ export function StatusDashboard() {
                         </div>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                    <td className="hidden whitespace-nowrap px-3 py-2.5 text-right font-mono text-[11px] tabular-nums text-[var(--text-muted)] lg:table-cell">
                       {ev.latency_ms.toLocaleString(numberLocale)} ms
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                    <td className="whitespace-nowrap px-2.5 py-2.5 text-right lg:px-3">
                       <div className="inline-flex flex-col items-end gap-0.5">
                         <TelemetryStatusBadge status={ev.status} />
                         {ev.error_type && (

@@ -620,7 +620,7 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
         aria-label={t("delivery.summaryAria")}
         className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">
               {jobTitle}
@@ -693,9 +693,9 @@ export function DeliveryPanel({ runId }: DeliveryPanelProps) {
         </div>
 
         {run.export_filename_stem && run.status === "completed" && (
-          <div className="mt-3 text-xs text-[var(--text-muted)]">
+          <div className="mt-3 min-w-0 text-xs text-[var(--text-muted)]">
             {t("delivery.exportFileBase")}{" "}
-            <code className="rounded bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
+            <code className="break-all rounded bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
               {run.export_filename_stem}
             </code>
           </div>

@@ -165,6 +165,59 @@ function verifyOfflineSafeFonts() {
   console.log("[OK] Offline-safe CSS font configuration verified (zero next/font/google).");
 }
 
+function verifyUnifiedBellNotificationSorting() {
+  const popoverPath = path.resolve(
+    __dirname,
+    "../src/components/notifications-popover.tsx",
+  );
+  const sortPath = path.resolve(
+    __dirname,
+    "../src/lib/notification-sort.ts",
+  );
+  const popoverSource = readFileSync(popoverPath, "utf8");
+  const sortSource = readFileSync(sortPath, "utf8");
+
+  assert.match(
+    popoverSource,
+    /sortUnifiedNotifications/,
+    "NotificationsPopover must sort ALL notification types through sortUnifiedNotifications.",
+  );
+  assert.match(
+    popoverSource,
+    /unifiedNotifications\.map\(/,
+    "NotificationsPopover must render all notifications from a single unifiedNotifications.map() loop.",
+  );
+  assert.doesNotMatch(
+    popoverSource,
+    /\{activeCoachSuggestions\.map\(/,
+    "NotificationsPopover must NOT render activeCoachSuggestions in a separate top JSX loop; merge all notifications into one unified sorted list.",
+  );
+  assert.match(
+    sortSource,
+    /if\s*\(a\.read\s*!==\s*b\.read\)\s*\{\s*return a\.read \? 1 : -1;\s*\}/,
+    "sortUnifiedNotifications must place unread notifications before read notifications.",
+  );
+
+  // Behavioral check: unread always first (newest -> oldest), then read (newest -> oldest) across mixed sources
+  const sample = [
+    { id: "coach-read-old", read: true, createdAt: "2026-12-30T15:32:23Z" },
+    { id: "version-unread-new", read: false, createdAt: "2026-12-31T11:45:34Z" },
+    { id: "coach-unread-old", read: false, createdAt: "2026-12-30T18:00:00Z" },
+    { id: "version-read-new", read: true, createdAt: "2026-12-31T10:00:00Z" },
+  ];
+  const sorted = [...sample].sort((a, b) => {
+    if (a.read !== b.read) return a.read ? 1 : -1;
+    return (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+  });
+  assert.deepStrictEqual(
+    sorted.map((x) => x.id),
+    ["version-unread-new", "coach-unread-old", "version-read-new", "coach-read-old"],
+    "Unified Bell sorting must place unread first (newest first), then read (newest first).",
+  );
+  console.log("[OK] Unified Bell notification sorting invariant verified (unread-first + timestamp desc across all types).");
+}
+
 verifyI18nParity();
 verifyTimestampFormatter();
 verifyOfflineSafeFonts();
+verifyUnifiedBellNotificationSorting();

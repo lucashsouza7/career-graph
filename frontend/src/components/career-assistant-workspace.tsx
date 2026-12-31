@@ -1522,7 +1522,7 @@ export function CareerAssistantWorkspace() {
     activeTab === "coach" && coachSubTab === "profile";
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-58px-2rem)] min-h-[540px] max-w-[1440px] flex-col overflow-hidden px-4 py-3 sm:px-6">
+    <main className="mx-auto flex h-[calc(100vh-58px-2rem)] min-h-[540px] max-w-[1440px] flex-col overflow-hidden px-4 py-3 sm:px-6">
       {/* Top Header + 2-Tab Switcher */}
       <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
@@ -1637,7 +1637,7 @@ export function CareerAssistantWorkspace() {
             )}
           </div>
         </div>
-        <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
+        <p className="mt-1.5 hidden text-xs leading-relaxed text-[var(--text-muted)] sm:block">
           {activeTab === "recruiter"
             ? t("assistant.recruiterExplainBody")
             : t("assistant.coachExplainBody")}
@@ -2240,7 +2240,7 @@ export function CareerAssistantWorkspace() {
                   </div>
                 )}
 
-                <div className="flex items-end gap-2">
+                <div className="flex flex-wrap items-end gap-2 sm:flex-nowrap">
                   <input
                     ref={composerFileInputRef}
                     type="file"
@@ -2283,7 +2283,7 @@ export function CareerAssistantWorkspace() {
                         ? t("assistant.coachPromptPlaceholder")
                         : t("assistant.recruiterPromptPlaceholder")
                     }
-                    className="min-h-[44px] flex-1 resize-none rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55"
+                    className="order-first min-h-[44px] w-full resize-none rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-55 sm:order-none sm:w-auto sm:flex-1"
                   />
 
                   <button
@@ -2292,7 +2292,7 @@ export function CareerAssistantWorkspace() {
                       sending ||
                       (!promptText.trim() && pendingAttachments.length === 0)
                     }
-                    className="inline-flex h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="ml-auto inline-flex h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45 sm:ml-0"
                   >
                     <Send
                       className="h-3.5 w-3.5"
@@ -2315,6 +2315,6 @@ export function CareerAssistantWorkspace() {
           )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }
