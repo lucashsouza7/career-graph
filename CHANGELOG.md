@@ -5,6 +5,12 @@
 All notable changes to CareerGraph are documented here in reverse chronological order.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [v1.0.1] - 2026-12-31
+
+### Fixed
+- Replaced QEMU ARM64 emulation in `.github/workflows/release.yml` with native GitHub Actions runners (`ubuntu-latest` for `linux/amd64` and `ubuntu-24.04-arm` for `linux/arm64`) merged via `docker buildx imagetools create`, eliminating Playwright Chromium `qemu: uncaught target signal 4 (Illegal instruction)` build crashes and publishing both `backend` and `frontend` multi-arch GHCR images reliably.
+- Added an automated regression test in `backend/tests/test_docker_multiarch.py` (`test_release_workflow_uses_native_arm64_runners_without_qemu`) to prevent QEMU emulation from returning to `.github/workflows/release.yml`.
+
 ## [v1.0.0] - 2026-12-31
 
 ### Added

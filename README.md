@@ -2,7 +2,7 @@
 
 # CareerGraph
 
-![Version](https://img.shields.io/badge/version-1.0.0-0F172A)
+![Version](https://img.shields.io/badge/version-1.0.1-0F172A)
 ![License: MIT](https://img.shields.io/badge/License-MIT-15803D)
 [![CI: CareerGraph](https://github.com/lucashsouza7/career-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/lucashsouza7/career-graph/actions/workflows/ci.yml)
 ![Docker: Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2563EB)
@@ -10,14 +10,14 @@
 
 CareerGraph is a local-first, open-source multi-agent application that tailors resumes, cover letters, and recruiter outreach to specific job postings and checks every exported file against a real PDF parser.
 
-> **Current Version:** App `v1.0.0` | Browser Extension `v1.0.0` | 100% Local-First & Open-Source
+> **Current Version:** App `v1.0.1` | Browser Extension `v1.0.0` | 100% Local-First & Open-Source
 
 ## Recent Releases
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| `v1.0.1` | 2026-12-31 | Fixed multi-arch GHCR backend release builds by switching `.github/workflows/release.yml` from QEMU ARM64 emulation to native GitHub Actions runners (`ubuntu-latest` and `ubuntu-24.04-arm`) merged via `docker buildx imagetools create`, eliminating Playwright `SIGILL` crashes. |
 | `v1.0.0` | 2026-12-31 | General Availability `v1.0.0` (App + independent Browser Extension `v1.0.0` with dedicated changelogs): MIT `LICENSE`, bilingual `LEGAL_NOTICE*.md`, 499-package `THIRD_PARTY_NOTICES.md`, Maintainer-Driven `CONTRIBUTING.md`, global `staging` to `development` rename, loopback `127.0.0.1` Docker defaults, `Origin` CSRF guard + HTTP security headers, hardened CI/Release (`pip-audit`, `pnpm build`, `created=true` GHCR guard), pinned lockfiles, and 6,381 lines of dead frontend code removed. |
 | `v0.14.0` | 2026-12-31 | Full EN/PT-BR Light and Dark visual QA across Desktop, Tablet, and Mobile (9 responsive fixes), unified unread-first Notifications Bell sorting with automated CI guard, plain-language copy polish across UI and extensions, plus public-repo security hardening (`SECURITY.md`, grouped `.github/dependabot.yml`, and CI extension checks). |
-| `v0.13.1` | 2026-12-31 | Fixed multi-arch (`linux/amd64` and `linux/arm64`) GHCR frontend Docker builds by running `deps` and `builder` natively on `$BUILDPLATFORM` to avoid QEMU SWC `SIGILL` crashes, with automated regression tests. |
 
 See the full version history in [CHANGELOG.md](./CHANGELOG.md).
 
