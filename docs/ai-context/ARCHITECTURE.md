@@ -24,7 +24,7 @@
 ## Architectural Invariants (`DF-018` — Promoted via Stage 06 `Reflect`)
 - Keep Alembic `revision` identifiers strictly `<= 32` characters (`alembic_version.version_num` `VARCHAR(32)`).
 - Never use `next/font/google` in local-first Docker apps; use offline-safe CSS custom property font stacks (`verifyOfflineSafeFonts`).
-- Run Next.js `deps` and `builder` stages on `FROM --platform=$BUILDPLATFORM` while keeping `runner` target-arch (`test_docker_multiarch.py`).
+- Run Next.js `deps` and `builder` stages on `FROM --platform=$BUILDPLATFORM` while keeping `runner` target-arch, and build multi-arch GHCR images natively on `ubuntu-latest` (`linux/amd64`) + `ubuntu-24.04-arm` (`linux/arm64`) merged via `docker buildx imagetools create` with zero QEMU emulation (`test_docker_multiarch.py`).
 - Pass `reasoning=False` to `ChatOllama` for thinking model families (`qwen3`, `deepseek-r1`, `qwq`), apply `180s` timeout, and never retry `TimeoutError` into a second LLM call.
 - Commit `LlmTelemetryEvent` in an independent short-lived DB session so error/timeout telemetry survives request rollbacks.
 - Merge ALL top-bar Bell notification sources into a single `sortUnifiedNotifications` feed (unread-first, newest timestamp descending) enforced by `verifyUnifiedBellNotificationSorting`.

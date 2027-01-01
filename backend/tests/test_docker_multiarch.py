@@ -11,6 +11,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FRONTEND_DOCKERFILE = REPO_ROOT / "frontend" / "Dockerfile"
 FRONTEND_PACKAGE_JSON = REPO_ROOT / "frontend" / "package.json"
+RELEASE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "release.yml"
 
 NATIVE_RUNTIME_ADDONS = {
     "bcrypt",
@@ -79,4 +80,25 @@ def test_frontend_runtime_dependencies_have_no_native_addons() -> None:
     assert not found_native, (
         f"Native runtime addons found in frontend/package.json: {sorted(found_native)}. "
         "Re-evaluate cross-platform standalone Docker copy before adding native runtime modules."
+    )
+
+
+@pytest.mark.eval
+def test_release_workflow_uses_native_arm64_runners_without_qemu() -> None:
+    """GHCR multi-arch builds must run natively on amd64 + arm64 to avoid QEMU SIGILL crashes."""
+    workflow = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+
+    assert "setup-qemu-action" not in workflow, (
+        "release.yml must not use QEMU emulation for linux/arm64 (Playwright Chromium driver "
+        "crashes with SIGILL under QEMU); use native ubuntu-24.04-arm runners instead."
+    )
+    assert "ubuntu-24.04-arm" in workflow, (
+        "release.yml must build linux/arm64 images natively on ubuntu-24.04-arm."
+    )
+    assert "imagetools create" in workflow, (
+        "release.yml must merge per-architecture digests into a unified multi-arch manifest "
+        "via docker buildx imagetools create."
+    )
+    assert "org.opencontainers.image.licenses=MIT" in workflow, (
+        "release.yml must preserve the MIT OCI license label on published GHCR images."
     )

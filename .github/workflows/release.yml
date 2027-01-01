@@ -110,11 +110,11 @@ jobs:
             --notes-file "${NOTES_FILE}"
           echo "created=true" >> "$GITHUB_OUTPUT"
 
-  docker:
-    name: Build & Publish Multi-Arch GHCR Images
+  docker-build:
+    name: Build Native GHCR Image (${{ matrix.service }} / ${{ matrix.arch }})
     needs: release
     if: needs.release.outputs.created == 'true' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: write
@@ -125,15 +125,104 @@ jobs:
           - service: backend
             context: ./backend
             dockerfile: ./backend/Dockerfile
+            platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-latest
+          - service: backend
+            context: ./backend
+            dockerfile: ./backend/Dockerfile
+            platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
           - service: frontend
             context: ./frontend
             dockerfile: ./frontend/Dockerfile
+            platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-latest
+          - service: frontend
+            context: ./frontend
+            dockerfile: ./frontend/Dockerfile
+            platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute lowercase GHCR image name
+        id: image
+        env:
+          RAW_IMAGE: ghcr.io/${{ github.repository }}-${{ matrix.service }}
+        run: echo "name=$(printf '%s' "${RAW_IMAGE}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Extract Docker metadata
+        id: docker_meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ steps.image.outputs.name }}
+          labels: |
+            org.opencontainers.image.licenses=MIT
+
+      - name: Build and push native image by digest (${{ matrix.service }} / ${{ matrix.arch }})
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: ${{ matrix.platform }}
+          labels: ${{ steps.docker_meta.outputs.labels }}
+          outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
+          build-args: |
+            APP_VERSION=${{ needs.release.outputs.version }}
+            APP_GIT_SHA=${{ github.sha }}
+            NEXT_PUBLIC_APP_ENV=production
+          cache-from: type=gha,scope=${{ matrix.service }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}-${{ matrix.arch }}
+
+      - name: Export image digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p /tmp/digests
+          touch "/tmp/digests/${DIGEST#sha256:}"
+
+      - name: Upload digest artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: digests-${{ matrix.service }}-${{ matrix.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  docker-merge:
+    name: Publish Multi-Arch GHCR Manifest (${{ matrix.service }})
+    needs: [release, docker-build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - name: Download architecture digests
+        uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: digests-${{ matrix.service }}-*
+          merge-multiple: true
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -157,18 +246,20 @@ jobs:
             type=raw,value=v${{ needs.release.outputs.version }}
             type=raw,value=latest
 
-      - name: Build and push multi-arch image (${{ matrix.service }})
-        uses: docker/build-push-action@v7
-        with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.dockerfile }}
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.docker_meta.outputs.tags }}
-          labels: ${{ steps.docker_meta.outputs.labels }}
-          build-args: |
-            APP_VERSION=${{ needs.release.outputs.version }}
-            APP_GIT_SHA=${{ github.sha }}
-            NEXT_PUBLIC_APP_ENV=production
-          cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - name: Create and push multi-arch manifest (${{ matrix.service }})
+        working-directory: /tmp/digests
+        env:
+          RAW_IMAGE: ghcr.io/${{ github.repository }}-${{ matrix.service }}
+          TAGS: ${{ steps.docker_meta.outputs.tags }}
+        run: |
+          IMAGE_LC="$(printf '%s' "${RAW_IMAGE}" | tr '[:upper:]' '[:lower:]')"
+          TAG_ARGS=()
+          while IFS= read -r tag; do
+            [ -n "${tag}" ] && TAG_ARGS+=(-t "${tag}")
+          done <<< "${TAGS}"
+          SOURCES=()
+          for f in *; do
+            SOURCES+=("${IMAGE_LC}@sha256:${f}")
+          done
+          docker buildx imagetools create "${TAG_ARGS[@]}" "${SOURCES[@]}"
+          docker buildx imagetools inspect "${IMAGE_LC}:latest"
