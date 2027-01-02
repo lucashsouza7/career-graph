@@ -8,7 +8,7 @@ from pathlib import Path
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DEFAULT_APP_VERSION = "1.1.0"
+DEFAULT_APP_VERSION = "1.2.0"
 
 
 def _read_canonical_version() -> str:

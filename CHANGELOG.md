@@ -5,6 +5,18 @@
 All notable changes to CareerGraph are documented here in reverse chronological order.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [v1.2.0] - 2027-01-02
+
+### Added
+- Added cross-OS automatic host port conflict detection and fallback (`+1..+20`) with own-container reuse across new Production startup scripts (`scripts/start.sh`, `scripts/start.ps1`), Development (`scripts/development.sh`, `scripts/development.ps1`), and Update (`scripts/update.sh`, `scripts/update.ps1`), backed by shared helpers (`scripts/_port_helper.{sh,ps1}`).
+- Parameterized `docker-compose.development.yml` host ports via `FRONTEND_DEV_PORT` (`3001`) and `BACKEND_DEV_PORT` (`8001`) and propagated active `FRONTEND_PORT` / `BACKEND_PORT` values into both Production and Development containers.
+- Added automated regression tests in `backend/tests/test_version_parity_and_governance.py` covering live busy-port shifting in `scripts/_port_helper.sh`, script syntax validation, and dynamic loopback `Origin` CSRF validation.
+
+### Changed
+- Updated FastAPI `CorrelationIdMiddleware` and the Next.js `/api/backend/*` proxy `Origin` CSRF guard to allow dynamically resolved loopback ports (`http://localhost:<port>` and `http://127.0.0.1:<port>`) after strict integer validation (`1..65535`), while continuing to reject foreign web origins with HTTP `403`.
+- Upgraded both Production (`extension/`) and Development (`extension-development/`) Manifest V3 browser extensions to `v1.1.0` with localhost-only dynamic port auto-discovery (`http://localhost/*`, `http://127.0.0.1/*`) filtered by `/api/backend/api/v1/health` `environment` (`production` vs. `development`), cached last-working port, and dynamic popup footer/badge/links.
+- Updated bilingual `README.md`, `README.pt-BR.md`, `extension/README*.md`, `extension-development/README.md`, and `extension*/CHANGELOG*.md` to document `scripts/start.{sh,ps1}`, automatic port conflict detection, and extension dynamic port discovery.
+
 ## [v1.1.0] - 2027-01-02
 
 ### Changed

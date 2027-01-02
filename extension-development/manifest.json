@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "CareerGraph [DEVELOPMENT]: 1-Click Job Capture",
-  "version": "1.0.0",
-  "description": "Developer-only capture targeting local CareerGraph Development at localhost:3001.",
+  "version": "1.1.0",
+  "description": "Developer-only capture targeting local CareerGraph Development (auto-detects active localhost port starting at 3001).",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -14,8 +14,8 @@
     "scripting"
   ],
   "host_permissions": [
-    "http://localhost:3001/*",
-    "http://127.0.0.1:3001/*"
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -23,8 +23,8 @@
   "content_scripts": [
     {
       "matches": [
-        "http://localhost:3001/*",
-        "http://127.0.0.1:3001/*"
+        "http://localhost/*",
+        "http://127.0.0.1/*"
       ],
       "js": [
         "localhost_bridge.js"

@@ -5,6 +5,15 @@
 All notable changes to the **CareerGraph: 1-Click Job Capture** Manifest V3 browser extension (`extension/`) are documented here in reverse chronological order.
 The extension follows [Semantic Versioning](https://semver.org/) on an independent release track from the main CareerGraph application.
 
+## [v1.1.0] - 2027-01-02
+
+### Added
+- Added automatic localhost port discovery (`3000..3020`) via `/api/backend/api/v1/health` verifying `environment === "production"`, caching the last active port in `localStorage`, and retrying discovery automatically on save if the local port changed.
+- Updated the popup footer, status messages, and `Open in CareerGraph` links to reflect the active discovered port dynamically.
+
+### Changed
+- Updated Manifest V3 `host_permissions`, `content_scripts.matches`, and `background.js` tab queries to `http://localhost/*` and `http://127.0.0.1/*` while preserving least-privilege `activeTab` + `scripting` permissions and zero remote URLs.
+
 ## [v1.0.0] - 2026-12-31
 
 ### Added

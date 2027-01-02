@@ -5,6 +5,15 @@
 Todas as mudanças relevantes da extensão Manifest V3 **CareerGraph: 1-Click Job Capture** (`extension/`) ficam registradas aqui em ordem cronológica reversa.
 A extensão segue [Versionamento Semântico](https://semver.org/lang/pt-BR/) em uma trilha independente da aplicação principal do CareerGraph.
 
+## [v1.1.0] - 2027-01-02
+
+### Adicionado
+- Adicionada autodescoberta de porta local em `localhost` (`3000..3020`) via `/api/backend/api/v1/health` validando `environment === "production"`, com cache da última porta ativa em `localStorage` e redescoberta automática ao salvar caso a porta tenha mudado.
+- Atualizados o rodapé, as mensagens de status e o botão `Abrir no CareerGraph` no popup para refletir dinamicamente a porta descoberta.
+
+### Alterado
+- Atualizados `host_permissions`, `content_scripts.matches` e a consulta de abas do `background.js` para `http://localhost/*` e `http://127.0.0.1/*`, mantendo privilégio mínimo (`activeTab` + `scripting`) e zero URLs remotas.
+
 ## [v1.0.0] - 2026-12-31
 
 ### Adicionado

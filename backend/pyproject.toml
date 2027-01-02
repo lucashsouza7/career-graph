@@ -1,6 +1,6 @@
 [project]
 name = "career-graph-backend"
-version = "1.1.0"
+version = "1.2.0"
 license = "MIT"
 description = "CareerGraph FastAPI backend with structured JSON logging and pgvector readiness."
 requires-python = ">=3.12"

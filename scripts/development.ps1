@@ -8,7 +8,10 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $RepoRoot
 
+. (Join-Path $PSScriptRoot "_port_helper.ps1")
+
 $ComposeArgs = @("compose", "-f", "docker-compose.yml", "-f", "docker-compose.development.yml")
+$BindHost = if ($env:BIND_HOST) { $env:BIND_HOST } else { "127.0.0.1" }
 
 function New-DevelopmentExtension {
     $src = Join-Path $RepoRoot "extension"
@@ -28,24 +31,29 @@ function New-DevelopmentExtension {
     $manifestPath = Join-Path $dst "manifest.json"
     $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
     $manifest.name = "CareerGraph [DEVELOPMENT]: 1-Click Job Capture"
-    $manifest.description = "Developer-only capture targeting local CareerGraph Development at localhost:3001."
-    $manifest.host_permissions = @("http://localhost:3001/*", "http://127.0.0.1:3001/*")
+    $manifest.description = "Developer-only capture targeting local CareerGraph Development (auto-detects active localhost port starting at 3001)."
+    $manifest.host_permissions = @("http://localhost/*", "http://127.0.0.1/*")
     foreach ($cs in $manifest.content_scripts) {
-        $cs.matches = @("http://localhost:3001/*", "http://127.0.0.1:3001/*")
+        $cs.matches = @("http://localhost/*", "http://127.0.0.1/*")
     }
     if ($manifest.action) {
         $manifest.action.default_title = "Save job to CareerGraph [DEVELOPMENT]"
     }
     $manifest | ConvertTo-Json -Depth 10 | Set-Content -Path $manifestPath -Encoding UTF8
 
-    foreach ($name in @("popup.js", "background.js", "localhost_bridge.js", "popup.html")) {
+    foreach ($name in @("popup.js", "popup.html")) {
         $p = Join-Path $dst $name
         if (Test-Path $p) {
             $txt = Get-Content $p -Raw
-            $txt = $txt.Replace("http://localhost:3000", "http://localhost:3001").Replace("http://127.0.0.1:3000", "http://127.0.0.1:3001")
             if ($name -eq "popup.js") {
-                $txt = $txt.Replace('localBadge: "Local Only"', 'localBadge: "DEVELOPMENT :3001"').Replace('localBadge: "Somente Local"', 'localBadge: "DEVELOPMENT :3001"')
-                $txt = $txt.Replace("Start it with docker compose up", "Start it with .\scripts\development.ps1 up").Replace("Inicie com docker compose up", "Inicie com .\scripts\development.ps1 up")
+                $txt = $txt.Replace('const TARGET_ENV = "production";', 'const TARGET_ENV = "development";')
+                $txt = $txt.Replace("const DEFAULT_PORT = 3000;", "const DEFAULT_PORT = 3001;")
+                $txt = $txt.Replace('const START_COMMAND_HINT = "./scripts/start.sh";', 'const START_COMMAND_HINT = ".\scripts\development.ps1 up";')
+                $txt = $txt.Replace('const STORAGE_PORT_KEY = "careergraph_ext_active_port_prod";', 'const STORAGE_PORT_KEY = "careergraph_ext_active_port_dev";')
+                $txt = $txt.Replace('localBadge: "Local Only"', 'localBadge: "DEVELOPMENT :3001"')
+                $txt = $txt.Replace('localBadge: "Somente Local"', 'localBadge: "DEVELOPMENT :3001"')
+            } elseif ($name -eq "popup.html") {
+                $txt = $txt.Replace("http://localhost:3000", "http://localhost:3001")
             }
             Set-Content -Path $p -Value $txt -Encoding UTF8
         }
@@ -65,13 +73,23 @@ switch ($Action) {
     }
     "up" {
         if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Write-Error "'docker' is required."; exit 1 }
-        Write-Host "Starting isolated CareerGraph DEVELOPMENT stack (ports 3001 / 8001)..."
-        Write-Host "Production data and volumes on ports 3000 / 8000 are completely untouched."
+        $preferredDevFrontend = if ($env:FRONTEND_DEV_PORT) { [int]$env:FRONTEND_DEV_PORT } else { 3001 }
+        $preferredDevBackend = if ($env:BACKEND_DEV_PORT) { [int]$env:BACKEND_DEV_PORT } else { 8001 }
+
+        $resolvedDevFrontend = Resolve-CareerGraphPort -Service "frontend" -InternalPort 3000 -PreferredPort $preferredDevFrontend -BindHost $BindHost -MaxOffset 20 -ComposeArgs $ComposeArgs
+        $resolvedDevBackend = Resolve-CareerGraphPort -Service "backend" -InternalPort 8000 -PreferredPort $preferredDevBackend -BindHost $BindHost -MaxOffset 20 -ExcludePort $resolvedDevFrontend -ComposeArgs $ComposeArgs
+
+        $env:BIND_HOST = $BindHost
+        $env:FRONTEND_DEV_PORT = "$resolvedDevFrontend"
+        $env:BACKEND_DEV_PORT = "$resolvedDevBackend"
+
+        Write-Host "Starting isolated CareerGraph DEVELOPMENT stack (ports $resolvedDevFrontend / $resolvedDevBackend)..."
+        Write-Host "Production data and volumes are completely untouched."
         & docker @ComposeArgs up --build -d
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         Write-Host ""
-        Write-Host "Development Web UI: http://localhost:3001"
-        Write-Host "Development API:    http://localhost:8001/api/v1/health"
+        Write-Host "Development Web UI: http://localhost:$resolvedDevFrontend"
+        Write-Host "Development API:    http://localhost:$resolvedDevBackend/api/v1/health"
     }
     "down" {
         if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Write-Error "'docker' is required."; exit 1 }

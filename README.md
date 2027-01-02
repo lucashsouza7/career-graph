@@ -2,7 +2,7 @@
 
 # CareerGraph
 
-![Version](https://img.shields.io/badge/version-1.1.0-0F172A)
+![Version](https://img.shields.io/badge/version-1.2.0-0F172A)
 ![License: MIT](https://img.shields.io/badge/License-MIT-15803D)
 [![CI: CareerGraph](https://github.com/lucashsouza7/career-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/lucashsouza7/career-graph/actions/workflows/ci.yml)
 ![Docker: Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2563EB)
@@ -10,14 +10,14 @@
 
 CareerGraph is a local-first, open-source multi-agent application that tailors resumes, cover letters, and recruiter outreach to specific job postings and checks every exported file against a real PDF parser.
 
-> **Current Version:** App `v1.1.0` | Browser Extension `v1.0.0` | 100% Local-First & Open-Source
+> **Current Version:** App `v1.2.0` | Browser Extension `v1.1.0` | 100% Local-First & Open-Source
 
 ## Recent Releases
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| `v1.2.0` | 2027-01-02 | Added cross-OS automatic host port conflict detection and `+1..+20` fallback with own-container reuse (`scripts/start.{sh,ps1}`, `scripts/development.{sh,ps1}`, `scripts/update.{sh,ps1}`), dynamic loopback `Origin` CSRF allowlists, and `v1.1.0` browser extensions (`extension/` and `extension-development/`) with environment-isolated localhost port auto-discovery. |
 | `v1.1.0` | 2027-01-02 | Upgraded the frontend to Next.js 16.5.3 (Turbopack), Tailwind CSS 4.3.5, ESLint 9.39.5 flat config, and TypeScript 6.0.3 with full Light/Dark and EN/PT-BR visual parity; upgraded Docker runtimes and CI to `python:3.13-slim` and `node:26-alpine` Active LTS; and added `.github/dependabot.yml` ignore rules for unverified Python and non-LTS Node Docker tags. |
 | `v1.0.1` | 2026-12-31 | Fixed multi-arch GHCR backend release builds by switching `.github/workflows/release.yml` from QEMU ARM64 emulation to native GitHub Actions runners (`ubuntu-latest` and `ubuntu-24.04-arm`) merged via `docker buildx imagetools create`, eliminating Playwright `SIGILL` crashes. |
-| `v1.0.0` | 2026-12-31 | General Availability `v1.0.0` (App + independent Browser Extension `v1.0.0` with dedicated changelogs): MIT `LICENSE`, bilingual `LEGAL_NOTICE*.md`, 499-package `THIRD_PARTY_NOTICES.md`, Maintainer-Driven `CONTRIBUTING.md`, global `staging` to `development` rename, loopback `127.0.0.1` Docker defaults, `Origin` CSRF guard + HTTP security headers, hardened CI/Release (`pip-audit`, `pnpm build`, `created=true` GHCR guard), pinned lockfiles, and 6,381 lines of dead frontend code removed. |
 
 See the full version history in [CHANGELOG.md](./CHANGELOG.md).
 
@@ -53,12 +53,28 @@ Requires only Docker Desktop (macOS/Windows) or Docker Engine + Compose (Linux).
 ```bash
 git clone https://github.com/lucashsouza7/career-graph.git
 cd career-graph
-docker compose up
+
+# Recommended: checks whether ports 3000 / 8000 are free and switches automatically if busy
+# macOS / Linux
+./scripts/start.sh
+
+# Windows PowerShell
+.\scripts\start.ps1
 ```
 
-*(To build images locally from source instead of pulling pre-built GHCR images, run `docker compose up --build`.)*
+*(You can still run plain `docker compose up` if you prefer fixed defaults, or `./scripts/start.sh up --build` / `.\scripts\start.ps1 -Build` to build images locally from source instead of pulling pre-built GHCR images.)*
 
-Open `http://localhost:3000`. First-time users land directly on Guided Setup (`/setup`); once setup is complete, `/` routes straight to the Jobs Hub (`/jobs`). By default, Docker binds ports strictly to `127.0.0.1` so your local workspace is never exposed on shared Wi-Fi or LAN networks.
+### Automatic Port Conflict Detection
+Before starting containers, `scripts/start.{sh,ps1}`, `scripts/update.{sh,ps1}`, and `scripts/development.{sh,ps1}` check whether the target host ports are already in use on your machine:
+
+| Behavior | How It Works |
+| :--- | :--- |
+| Default ports | Production uses `3000` (Web UI) and `8000` (API); Development uses `3001` (Web UI) and `8001` (API). |
+| Own-container reuse | If CareerGraph is already running on its port, the script recognizes its own container and keeps the same port instead of jumping to a new one. |
+| Automatic fallback (`+1..+20`) | If another application occupies a port, the script warns you, picks the next free port automatically, updates the `Origin` CSRF allowlist inside both containers for that loopback port, and prints the exact URLs to open. |
+| Dynamic browser extension discovery | Both `extension/` (Production) and `extension-development/` (Development) probe `localhost` across the fallback range and connect only to the matching CareerGraph environment (`production` vs. `development`), with no manual reconfiguration needed. |
+
+Open the printed URL (default `http://localhost:3000`). First-time users land directly on Guided Setup (`/setup`); once setup is complete, `/` routes straight to the Jobs Hub (`/jobs`). By default, Docker binds ports strictly to `127.0.0.1` so your local workspace is never exposed on shared Wi-Fi or LAN networks.
 
 | Surface / Endpoint | Local URL |
 | :--- | :--- |
@@ -93,15 +109,16 @@ Zero `.env` setup is required. All overrides below are optional:
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
 | `BIND_HOST` | `127.0.0.1` | Host network interface for Docker port bindings (loopback-only by default). |
-| `FRONTEND_PORT` / `BACKEND_PORT` | `3000` / `8000` | Local host ports for Web UI and FastAPI backend. |
+| `FRONTEND_PORT` / `BACKEND_PORT` | `3000` / `8000` | Preferred local host ports for Production Web UI and FastAPI backend (`scripts/start.{sh,ps1}` and `scripts/update.{sh,ps1}` shift automatically if occupied). |
+| `FRONTEND_DEV_PORT` / `BACKEND_DEV_PORT` | `3001` / `8001` | Preferred local host ports for the isolated Development stack (`scripts/development.{sh,ps1}` shifts automatically if occupied). |
 | `UPDATE_CHECK_ENABLED` | `true` | Set to `false` to disable read-only GitHub Release update checks. |
 | `OLLAMA_DEFAULT_BASE_URL` | `http://host.docker.internal:11434` | Local Ollama endpoint reachable from the backend container. |
 
 ## Recommended Workflow: 1-Click Local Browser Extension
-The fastest and most reliable way to capture job postings is the local Manifest V3 browser extension (`extension/`, `v1.0.0`). Many job boards hide listings behind logins or split-pane layouts; capturing from the active tab you are already reading produces clean text while keeping the canonical URL for deduplication.
+The fastest and most reliable way to capture job postings is the local Manifest V3 browser extension (`extension/`, `v1.1.0`). Many job boards hide listings behind logins or split-pane layouts; capturing from the active tab you are already reading produces clean text while keeping the canonical URL for deduplication.
 
 ### Install in Chrome, Edge, Brave, or Arc (No Build Step)
-1. Start CareerGraph locally with `docker compose up`.
+1. Start CareerGraph locally with `./scripts/start.sh` (macOS/Linux) or `.\scripts\start.ps1` (Windows).
 2. Open your browser's extensions page (`chrome://extensions`, `edge://extensions`, `brave://extensions`, or `arc://extensions`).
 3. Turn on **Developer mode** in the top-right corner.
 4. Click **Load unpacked** and select the `extension/` folder inside this repository.
@@ -110,7 +127,7 @@ The fastest and most reliable way to capture job postings is the local Manifest 
 Click the extension icon on any open job posting, adjust Title, Company, or Location if needed, and click **Save to CareerGraph**. See [extension/README.md](./extension/README.md) ([Português](./extension/README.pt-BR.md)) for full setup, update steps, and verified portals.
 
 ### Extension Security & Verified Portals
-The extension requests only `activeTab` and `scripting`, locks `host_permissions` and `content_scripts` strictly to `http://localhost:3000/*` and `http://127.0.0.1:3000/*`, never touches cookies or credentials, contains zero remote URLs or `innerHTML` calls, and is verified on every push in CI.
+The extension requests only `activeTab` and `scripting`, locks `host_permissions` and `content_scripts` strictly to `http://localhost/*` and `http://127.0.0.1/*` (auto-detecting the active CareerGraph port and verifying `environment` so Production and Development never mix), never touches cookies or credentials, contains zero remote URLs or `innerHTML` calls, and is verified on every push in CI.
 
 Verified across 12 job portals and ATS platforms: LinkedIn (view and split-pane search), Glassdoor, Indeed (Intl and BR), Workday, Gupy, iCIMS, BambooHR, SmartRecruiters, Ashby, Lever, Greenhouse, and custom company portals such as Google Careers.
 
@@ -132,9 +149,9 @@ Verified across 12 job portals and ATS platforms: LinkedIn (view and split-pane 
 career-graph/
 ├── backend/                  # FastAPI API, LangGraph agents, vault, key pool, ingestion, export, evals
 ├── frontend/                 # Next.js 16 App Router UI (EN/PT-BR, Light/Dark, v5 Split Workbench)
-├── extension/                # Production Manifest V3 local browser extension (localhost:3000)
-├── extension-development/    # Isolated Development Manifest V3 browser extension (localhost:3001)
-├── scripts/                  # Cross-OS update (update.{sh,ps1}) and Development (development.{sh,ps1}) CLIs
+├── extension/                # Production Manifest V3 local browser extension (auto-detects Prod port)
+├── extension-development/    # Isolated Development Manifest V3 browser extension (auto-detects Dev port)
+├── scripts/                  # Cross-OS start (start.{sh,ps1}), update (update.{sh,ps1}), and Development (development.{sh,ps1}) CLIs
 ├── docs/
 │   ├── architecture/         # Public bilingual architecture & multi-agent workflow guides
 │   ├── assets/               # Archify SVG architecture and workflow diagrams

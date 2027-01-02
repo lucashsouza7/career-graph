@@ -1,5 +1,9 @@
-const CAREERGRAPH_ORIGIN = "http://localhost:3000";
-const INGEST_ENDPOINT = `${CAREERGRAPH_ORIGIN}/api/backend/api/v1/jobs/ingest`;
+const TARGET_ENV = "production";
+const DEFAULT_PORT = 3000;
+const PORT_SCAN_SPAN = 20;
+const START_COMMAND_HINT = "./scripts/start.sh";
+const STORAGE_PORT_KEY = "careergraph_ext_active_port_prod";
+const HEALTH_PROBE_TIMEOUT_MS = 650;
 const MIN_TEXT_CHARS = 40;
 const MAX_TEXT_CHARS = 100_000;
 const STORAGE_LANG_KEY = "careergraph_ext_lang";
@@ -42,13 +46,13 @@ const I18N = {
       `Found only ${n} characters. Scroll until the job description is visible and reopen the popup.`,
     errInspectTab:
       "Could not inspect this tab. Make sure you are on a standard web page and try again.",
-    infoSending: "Sending captured job posting to http://localhost:3000...",
+    infoSending: (origin) => `Sending captured job posting to ${origin}...`,
     errHttpStatus: (status) => `CareerGraph returned HTTP ${status}.`,
     successSaved: () => "Saved to CareerGraph.\nReady to tailor your CV.",
     infoDuplicate:
       "This job is already in your CareerGraph queue.\nClick Open in CareerGraph to view it.",
-    errUnreachable:
-      "Could not reach CareerGraph at http://localhost:3000. Start it with docker compose up and try again.",
+    errUnreachable: (origin) =>
+      `Could not reach CareerGraph near ${origin}. Start it with ${START_COMMAND_HINT} and try again.`,
   },
   "pt-BR": {
     pageTitle: "CareerGraph: Captura de Vagas em 1 Clique",
@@ -86,13 +90,13 @@ const I18N = {
       `Apenas ${n} caracteres encontrados. Role até a descrição da vaga ficar visível e reabra a extensão.`,
     errInspectTab:
       "Não foi possível inspecionar esta aba. Verifique se está em uma página web comum e tente novamente.",
-    infoSending: "Enviando vaga capturada para http://localhost:3000...",
+    infoSending: (origin) => `Enviando vaga capturada para ${origin}...`,
     errHttpStatus: (status) => `CareerGraph retornou HTTP ${status}.`,
     successSaved: () => "Salvo no CareerGraph.\nPronto para adaptar seu currículo.",
     infoDuplicate:
       "Esta vaga já está no seu fluxo do CareerGraph.\nClique em Abrir no CareerGraph para visualizar.",
-    errUnreachable:
-      "Não foi possível conectar ao CareerGraph em http://localhost:3000. Inicie com docker compose up e tente novamente.",
+    errUnreachable: (origin) =>
+      `Não foi possível conectar ao CareerGraph próximo de ${origin}. Inicie com ${START_COMMAND_HINT} e tente novamente.`,
   },
 };
 
@@ -117,16 +121,115 @@ const labelLocationEl = document.getElementById("label-location");
 const labelUrlEl = document.getElementById("label-url");
 const labelCapturedEl = document.getElementById("label-captured");
 const footerPrefixEl = document.getElementById("footer-prefix");
+const footerOriginEl = document.getElementById("footer-origin");
 const footerSuffixEl = document.getElementById("footer-suffix");
 
 let currentLang = "en";
 let currentTheme = "light";
+let activePort = DEFAULT_PORT;
+let portDiscoveryPromise = null;
 let capturedPayload = null;
 let savedJobUrl = null;
 let saveBtnState = "default";
 let bannerState = null;
 let charCountState = { type: "reading", count: 0 };
 let hasUrlValue = false;
+
+function getActiveOrigin() {
+  return `http://localhost:${activePort}`;
+}
+
+function getIngestEndpoint() {
+  return `${getActiveOrigin()}/api/backend/api/v1/jobs/ingest`;
+}
+
+function updateOriginUi() {
+  if (footerOriginEl) {
+    footerOriginEl.textContent = getActiveOrigin();
+  }
+  if (TARGET_ENV === "development") {
+    localBadgeEl.textContent = `DEVELOPMENT :${activePort}`;
+  }
+}
+
+async function probeCareerGraphPort(port) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), HEALTH_PROBE_TIMEOUT_MS);
+  try {
+    const res = await fetch(`http://localhost:${port}/api/backend/api/v1/health`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!res.ok) return false;
+    const data = await res.json().catch(() => null);
+    return Boolean(
+      data &&
+        data.status === "ok" &&
+        data.service === "backend" &&
+        data.environment === TARGET_ENV,
+    );
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+async function discoverActivePort({ forceScan = false } = {}) {
+  const maxPort = DEFAULT_PORT + PORT_SCAN_SPAN;
+  const cachedRaw = readStoredValue(STORAGE_PORT_KEY);
+  const cachedPort =
+    cachedRaw && /^\d{1,5}$/.test(cachedRaw) ? Number.parseInt(cachedRaw, 10) : null;
+  const validCached =
+    cachedPort !== null && cachedPort >= DEFAULT_PORT && cachedPort <= maxPort
+      ? cachedPort
+      : null;
+
+  const fastCandidates = [];
+  if (!forceScan && validCached !== null) {
+    fastCandidates.push(validCached);
+  }
+  if (!fastCandidates.includes(DEFAULT_PORT)) {
+    fastCandidates.push(DEFAULT_PORT);
+  }
+
+  for (const port of fastCandidates) {
+    if (await probeCareerGraphPort(port)) {
+      activePort = port;
+      writeStoredValue(STORAGE_PORT_KEY, String(port));
+      updateOriginUi();
+      return port;
+    }
+  }
+
+  const remaining = [];
+  for (let port = DEFAULT_PORT; port <= maxPort; port += 1) {
+    if (!fastCandidates.includes(port)) {
+      remaining.push(port);
+    }
+  }
+
+  const batchSize = 5;
+  for (let i = 0; i < remaining.length; i += batchSize) {
+    const batch = remaining.slice(i, i + batchSize);
+    const results = await Promise.all(
+      batch.map(async (port) => ((await probeCareerGraphPort(port)) ? port : null)),
+    );
+    const found = results.find((port) => port !== null);
+    if (found !== undefined && found !== null) {
+      activePort = found;
+      writeStoredValue(STORAGE_PORT_KEY, String(found));
+      updateOriginUi();
+      return found;
+    }
+  }
+
+  activePort = validCached ?? DEFAULT_PORT;
+  updateOriginUi();
+  return null;
+}
 
 function t() {
   return I18N[currentLang] || I18N.en;
@@ -223,7 +326,9 @@ function applyLanguage(lang) {
 
   const strings = t();
   document.title = strings.pageTitle;
-  localBadgeEl.textContent = strings.localBadge;
+  localBadgeEl.textContent =
+    TARGET_ENV === "development" ? `DEVELOPMENT :${activePort}` : strings.localBadge;
+  updateOriginUi();
   themeToggleBtn.setAttribute("aria-label", strings.themeToggleAria);
   themeToggleBtn.setAttribute("title", strings.themeToggleAria);
   themeToggleLabel.textContent =
@@ -1209,7 +1314,11 @@ async function handleSave() {
 
   saveBtn.disabled = true;
   setSaveBtnState("saving");
-  setBannerKey("info", "infoSending");
+
+  if (portDiscoveryPromise) {
+    await portDiscoveryPromise;
+  }
+  setBannerKey("info", "infoSending", getActiveOrigin());
 
   const payloadToSend = {
     ...capturedPayload,
@@ -1218,8 +1327,8 @@ async function handleSave() {
     location: jobLocationInput.value.trim() || null,
   };
 
-  try {
-    const response = await fetch(INGEST_ENDPOINT, {
+  async function postPayload() {
+    return fetch(getIngestEndpoint(), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1227,14 +1336,29 @@ async function handleSave() {
       },
       body: JSON.stringify(payloadToSend),
     });
+  }
+
+  try {
+    let response;
+    try {
+      response = await postPayload();
+    } catch {
+      const rediscovered = await discoverActivePort({ forceScan: true });
+      if (rediscovered === null) {
+        throw new Error("unreachable");
+      }
+      setBannerKey("info", "infoSending", getActiveOrigin());
+      response = await postPayload();
+    }
 
     const payload = await response.json().catch(() => null);
+    const origin = getActiveOrigin();
 
     if (response.status === 409 && payload && payload.error === "duplicate_job") {
       const existingId = payload.existing_job_id || (payload.job && payload.job.id);
       savedJobUrl = existingId
-        ? `${CAREERGRAPH_ORIGIN}/jobs?jobId=${encodeURIComponent(existingId)}`
-        : `${CAREERGRAPH_ORIGIN}/jobs`;
+        ? `${origin}/jobs?jobId=${encodeURIComponent(existingId)}`
+        : `${origin}/jobs`;
       setBannerKey("warning", "infoDuplicate");
       setSaveBtnState("saved");
       openBtn.classList.remove("hidden");
@@ -1255,14 +1379,14 @@ async function handleSave() {
 
     const jobId = payload.id;
     savedJobUrl = jobId
-      ? `${CAREERGRAPH_ORIGIN}/jobs?jobId=${encodeURIComponent(jobId)}`
-      : `${CAREERGRAPH_ORIGIN}/jobs`;
+      ? `${origin}/jobs?jobId=${encodeURIComponent(jobId)}`
+      : `${origin}/jobs`;
 
     setBannerKey("success", "successSaved");
     setSaveBtnState("saved");
     openBtn.classList.remove("hidden");
   } catch {
-    setBannerKey("error", "errUnreachable");
+    setBannerKey("error", "errUnreachable", getActiveOrigin());
     saveBtn.disabled = false;
     setSaveBtnState("default");
   }
@@ -1281,7 +1405,7 @@ themeToggleBtn.addEventListener("click", () => {
 });
 
 openBtn.addEventListener("click", async () => {
-  const targetUrl = savedJobUrl || `${CAREERGRAPH_ORIGIN}/jobs`;
+  const targetUrl = savedJobUrl || `${getActiveOrigin()}/jobs`;
   await chrome.tabs.create({ url: targetUrl, active: true });
 });
 
@@ -1300,5 +1424,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   applyTheme(detectInitialTheme());
   applyLanguage(detectInitialLang());
+  portDiscoveryPromise = discoverActivePort();
   void inspectActiveTab();
 });

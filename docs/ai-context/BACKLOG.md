@@ -6,13 +6,16 @@
 
 ## Approved Roadmap (Sprint Packages)
 
-*(No pending sprints — ready for Sprint 17+ Stage 01 intake; see `docs/ai-context/AI_PROPOSALS.md` for `PROP-006` and `PROP-007`.)*
+*(No pending sprints — ready for Sprint 18+ Stage 01 intake; see `docs/ai-context/AI_PROPOSALS.md` for `PROP-006` and `PROP-007`.)*
 
 ## Completed (Moved to DELIVERIES.md)
 > Ordered from most recent to oldest delivery, with the PR merge date recorded for each item.
 
 | Sprint | ID | Merged | Summary | Status |
 | :--- | :--- | :--- | :--- | :--- |
+| Sprint 17 | CG-017c | 2027-01-02 | Updated bilingual `README.md`, `README.pt-BR.md`, `extension/README*.md`, `extension-development/README.md`, and `extension*/CHANGELOG*.md` to document `scripts/start.{sh,ps1}`, automatic port conflict detection, Development port variables, and extension dynamic port auto-discovery (`humanizer_lint.py` exit code `0`). | DONE |
+| Sprint 17 | CG-017b | 2027-01-02 | Upgraded both Production (`extension/`) and Development (`extension-development/`) Manifest V3 extensions to `v1.1.0` with localhost-only dynamic port auto-discovery (`http://localhost/*`, `http://127.0.0.1/*`) filtered by `/api/backend/api/v1/health` `environment` (`production` vs. `development`), cached active port, synced generator scripts, and updated CI/unit security tests. | DONE |
+| Sprint 17 | CG-017a | 2027-01-02 | Added cross-OS automatic port detection and fallback (`+1..+20`) with own-container reuse to `scripts/start.{sh,ps1}`, `scripts/development.{sh,ps1}`, and `scripts/update.{sh,ps1}`, parameterized `docker-compose.development.yml` (`FRONTEND_DEV_PORT`/`BACKEND_DEV_PORT`), and made FastAPI and Next.js proxy `Origin` CSRF guards allow active loopback ports dynamically. | DONE |
 | Sprint 16 | CG-016b | 2027-01-02 | Upgraded the Docker base images and CI to `python:3.13-slim` and `node:26-alpine` Active LTS (`PROP-009`), verified `fastembed`, `WeasyPrint`, `Playwright`, and Next.js standalone builds live, regenerated `uv.lock` and `pnpm-lock.yaml`, and added `.github/dependabot.yml` ignore rules for unverified Python and non-LTS Node Docker tags with automated tests. | DONE |
 | Sprint 16 | CG-016a | 2027-01-02 | Upgraded the frontend stack to Next.js 16.5.3 (Turbopack), Tailwind CSS 4.3.5, ESLint 9.39.5 flat config, and TypeScript 6.0.3 (`PROP-008`), keeping full visual parity across Light/Dark, EN/PT-BR (`1,190` keys), and Desktop/Tablet/Mobile with zero lint warnings and zero vulnerabilities. | DONE |
 | Sprint 15 | CG-015c | 2026-12-31 | Pruned 17 merged local and 15 merged remote branches, synced General Availability `v1.0.0` across independent App and Browser Extension SemVer tracks with automated parity tests, and prepared the first public `v1.0.0` bilingual release. | DONE |

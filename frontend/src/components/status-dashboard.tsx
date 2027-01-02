@@ -266,7 +266,7 @@ export function StatusDashboard() {
     ? `v${versionInfo.current_version}`
     : health?.version && health.version !== "unknown"
       ? `v${health.version}`
-      : "v1.1.0";
+      : "v1.2.0";
 
   const hasUpdate = versionInfo?.status === "update_available";
 

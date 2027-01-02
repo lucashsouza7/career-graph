@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import re
+import socket
+import subprocess
 import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -194,8 +196,71 @@ def test_docker_compose_defaults_to_loopback_binding() -> None:
     assert "${BIND_HOST:-127.0.0.1}:${FRONTEND_PORT:-3000}:3000" in prod_compose
 
     dev_compose = (REPO_ROOT / "docker-compose.development.yml").read_text(encoding="utf-8")
-    assert "${BIND_HOST:-127.0.0.1}:8001:8000" in dev_compose
-    assert "${BIND_HOST:-127.0.0.1}:3001:3000" in dev_compose
+    assert "${BIND_HOST:-127.0.0.1}:${BACKEND_DEV_PORT:-8001}:8000" in dev_compose
+    assert "${BIND_HOST:-127.0.0.1}:${FRONTEND_DEV_PORT:-3001}:3000" in dev_compose
+    assert "FRONTEND_PORT: ${FRONTEND_DEV_PORT:-3001}" in dev_compose
+    assert "BACKEND_PORT: ${BACKEND_DEV_PORT:-8001}" in dev_compose
+
+
+@pytest.mark.eval
+def test_dynamic_origin_csrf_and_port_helper_scripts(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Dynamic port env overrides allow loopback origins and port helper shifts busy ports."""
+    assert is_allowed_origin("http://localhost:3007") is False
+    monkeypatch.setenv("FRONTEND_PORT", "3007")
+    monkeypatch.setenv("BACKEND_PORT", "8007")
+    assert is_allowed_origin("http://localhost:3007") is True
+    assert is_allowed_origin("http://127.0.0.1:3007") is True
+    assert is_allowed_origin("http://localhost:8007") is True
+    assert is_allowed_origin("https://evil.example.com:3007") is False
+
+    monkeypatch.setenv("FRONTEND_PORT", "not-a-port")
+    assert is_allowed_origin("http://localhost:3007") is False
+
+    for script_rel in (
+        "scripts/_port_helper.sh",
+        "scripts/start.sh",
+        "scripts/development.sh",
+        "scripts/update.sh",
+    ):
+        script_path = REPO_ROOT / script_rel
+        assert script_path.is_file(), f"Missing script: {script_rel}"
+        syntax = subprocess.run(
+            ["bash", "-n", str(script_path)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert syntax.returncode == 0, f"bash -n failed for {script_rel}: {syntax.stderr}"
+
+    for ps_rel in (
+        "scripts/_port_helper.ps1",
+        "scripts/start.ps1",
+        "scripts/development.ps1",
+        "scripts/update.ps1",
+    ):
+        assert (REPO_ROOT / ps_rel).is_file(), f"Missing PowerShell script: {ps_rel}"
+
+    # Live socket test: occupy an ephemeral port and verify cg_resolve_port shifts to a free port.
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as busy_sock:
+        busy_sock.bind(("127.0.0.1", 0))
+        busy_sock.listen(1)
+        busy_port = busy_sock.getsockname()[1]
+
+        helper_path = REPO_ROOT / "scripts/_port_helper.sh"
+        probe_cmd = (
+            f'source "{helper_path}" && '
+            f'cg_resolve_port "frontend" 3000 {busy_port} "127.0.0.1" 20 "" false'
+        )
+        res = subprocess.run(
+            ["bash", "-c", probe_cmd],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res.returncode == 0, f"cg_resolve_port failed: {res.stderr}"
+        resolved = int(res.stdout.strip())
+        assert resolved > busy_port and resolved <= busy_port + 20
+        assert f"Port {busy_port} (frontend) is already in use" in res.stderr
 
 
 @pytest.mark.eval

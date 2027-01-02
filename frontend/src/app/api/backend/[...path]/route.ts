@@ -30,12 +30,25 @@ const ALLOWED_LOCAL_ORIGINS = new Set([
   "http://127.0.0.1:3001",
 ]);
 
+function getDynamicLocalOrigins(): Set<string> {
+  const origins = new Set<string>();
+  const rawPort = (process.env.FRONTEND_PORT ?? "").trim();
+  if (/^\d{1,5}$/.test(rawPort)) {
+    const port = Number.parseInt(rawPort, 10);
+    if (port >= 1 && port <= 65535) {
+      origins.add(`http://localhost:${port}`);
+      origins.add(`http://127.0.0.1:${port}`);
+    }
+  }
+  return origins;
+}
+
 function isAllowedOrigin(origin: string | null): boolean {
   if (!origin) {
     return true;
   }
   const normalized = origin.trim().replace(/\/+$/, "").toLowerCase();
-  if (ALLOWED_LOCAL_ORIGINS.has(normalized)) {
+  if (ALLOWED_LOCAL_ORIGINS.has(normalized) || getDynamicLocalOrigins().has(normalized)) {
     return true;
   }
   return (

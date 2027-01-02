@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 
 from fastapi import Request
@@ -35,12 +36,26 @@ ALLOWED_LOCAL_ORIGINS = frozenset(
 ALLOWED_EXTENSION_ORIGIN_PREFIXES = ("chrome-extension://", "moz-extension://")
 
 
+def _dynamic_local_origins() -> frozenset[str]:
+    """Return loopback origins for active runtime FRONTEND_PORT / BACKEND_PORT overrides."""
+    origins: set[str] = set()
+    for env_var in ("FRONTEND_PORT", "BACKEND_PORT"):
+        raw = (os.getenv(env_var) or "").strip()
+        if not raw.isdigit():
+            continue
+        port = int(raw)
+        if 1 <= port <= 65535:
+            origins.add(f"http://localhost:{port}")
+            origins.add(f"http://127.0.0.1:{port}")
+    return frozenset(origins)
+
+
 def is_allowed_origin(origin: str | None) -> bool:
     """Allow requests with no Origin header, localhost origins, or browser extension origins."""
     if not origin:
         return True
     cleaned = origin.strip().rstrip("/").lower()
-    if cleaned in ALLOWED_LOCAL_ORIGINS:
+    if cleaned in ALLOWED_LOCAL_ORIGINS or cleaned in _dynamic_local_origins():
         return True
     return cleaned.startswith(ALLOWED_EXTENSION_ORIGIN_PREFIXES)
 
