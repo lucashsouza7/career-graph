@@ -21,13 +21,15 @@ services:
       context: ./backend
       dockerfile: Dockerfile
       args:
-        APP_VERSION: ${APP_VERSION:-1.1.0}
+        APP_VERSION: ${APP_VERSION:-1.2.0}
         APP_GIT_SHA: ${APP_GIT_SHA:-}
     restart: unless-stopped
     ports:
       - "${BIND_HOST:-127.0.0.1}:${BACKEND_PORT:-8000}:8000"
     environment:
       APP_ENV: ${APP_ENV:-production}
+      FRONTEND_PORT: ${FRONTEND_PORT:-3000}
+      BACKEND_PORT: ${BACKEND_PORT:-8000}
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://career_graph:career_graph_local@db:5432/career_graph}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       UPDATE_CHECK_ENABLED: ${UPDATE_CHECK_ENABLED:-true}
@@ -64,6 +66,7 @@ services:
       - "${BIND_HOST:-127.0.0.1}:${FRONTEND_PORT:-3000}:3000"
     environment:
       BACKEND_INTERNAL_URL: http://backend:8000
+      FRONTEND_PORT: ${FRONTEND_PORT:-3000}
       NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-production}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
