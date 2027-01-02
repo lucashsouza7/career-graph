@@ -157,9 +157,6 @@ O CareerGraph é livre para uso e fork sob a [Licença MIT](./LICENSE) e segue u
 
 Por favor, abra uma [GitHub Issue](https://github.com/lucashsouza7/career-graph/issues) antes de investir tempo em um Pull Request voltado para a `main` oficial.
 
-## Contribuidores
-[![Contribuidores](https://contrib.rocks/image?repo=lucashsouza7/career-graph)](https://github.com/lucashsouza7/career-graph/graphs/contributors)
-
 ## Feedback, Bugs e Sugestões de Melhoria
 Encontrou algum erro, falha de extração em um portal de vagas ou tem uma ideia de melhoria para o CareerGraph? Abra um relato diretamente na [guia de Issues do GitHub](https://github.com/lucashsouza7/career-graph/issues) ou fale comigo pelo [LinkedIn (Lucas Souza)](https://www.linkedin.com/in/lucashfsouza/).
 
