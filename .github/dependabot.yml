@@ -19,6 +19,12 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    ignore:
+      # eslint-config-next@16.5.3 requires typescript <6.1.0 and bundled plugins require eslint <=9.
+      - dependency-name: "eslint"
+        versions: [">= 10.0.0-0"]
+      - dependency-name: "typescript"
+        versions: [">= 7.0.0-0"]
     groups:
       frontend-dependencies:
         patterns:
