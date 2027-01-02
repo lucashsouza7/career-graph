@@ -1,8 +1,8 @@
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 LABEL org.opencontainers.image.licenses="MIT"
 
-ARG APP_VERSION=1.0.1
+ARG APP_VERSION=1.1.0
 ARG APP_GIT_SHA=""
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

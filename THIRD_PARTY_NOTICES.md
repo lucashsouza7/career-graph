@@ -13,7 +13,7 @@ The components below are unmodified open-source libraries dynamically loaded or 
 | `libpango`, `libcairo`, `libgdk-pixbuf` (Debian) | `LGPL-2.1-or-later` | System rendering libraries installed from Debian repositories inside `backend/Dockerfile` for `WeasyPrint` PDF export. | https://www.debian.org/ |
 | `@img/sharp-libvips` (`sharp` / `libvips`) | `LGPL-3.0-or-later` | Transitive Next.js image dependency packaged inside the frontend standalone container runtime. | https://github.com/lovell/sharp-libvips |
 | `certifi`, `tqdm`, `meteorjson` | `MPL-2.0` (`tqdm`: `MPL-2.0 AND MIT`) | Root CA bundle, progress utilities, and JSON helpers (Python dependencies). | https://github.com/certifi/python-certifi |
-| `@vercel/og`, `axe-core` (dev) | `MPL-2.0` | Transitive Next.js / ESLint accessibility dependencies. | https://github.com/dequelabs/axe-core |
+| `@vercel/og`, `lightningcss`, `axe-core` (dev) | `MPL-2.0` | Transitive Next.js, Tailwind CSS v4 (CSS engine), and ESLint accessibility dependencies. | https://github.com/parcel-bundler/lightningcss |
 | `caniuse-lite` | `CC-BY-4.0` | Browser compatibility dataset used by PostCSS / Autoprefixer during frontend builds. | https://github.com/browserslist/caniuse-lite |
 
 ## 2. Core Permissive Open-Source Stack

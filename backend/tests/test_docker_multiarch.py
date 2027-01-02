@@ -9,9 +9,12 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+BACKEND_DOCKERFILE = REPO_ROOT / "backend" / "Dockerfile"
 FRONTEND_DOCKERFILE = REPO_ROOT / "frontend" / "Dockerfile"
 FRONTEND_PACKAGE_JSON = REPO_ROOT / "frontend" / "package.json"
+CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 RELEASE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "release.yml"
+DEPENDABOT_CONFIG = REPO_ROOT / ".github" / "dependabot.yml"
 
 NATIVE_RUNTIME_ADDONS = {
     "bcrypt",
@@ -102,3 +105,41 @@ def test_release_workflow_uses_native_arm64_runners_without_qemu() -> None:
     assert "org.opencontainers.image.licenses=MIT" in workflow, (
         "release.yml must preserve the MIT OCI license label on published GHCR images."
     )
+
+
+@pytest.mark.eval
+def test_docker_and_ci_runtime_versions_are_synced() -> None:
+    """Dockerfiles and CI workflow must target the same verified Python and Node LTS majors."""
+    backend_df = BACKEND_DOCKERFILE.read_text(encoding="utf-8")
+    frontend_df = FRONTEND_DOCKERFILE.read_text(encoding="utf-8")
+    ci_yml = CI_WORKFLOW.read_text(encoding="utf-8")
+
+    py_match = re.search(r"^FROM\s+python:(\d+\.\d+)-slim\b", backend_df, re.MULTILINE)
+    assert py_match, "backend/Dockerfile must specify a pinned python:<major.minor>-slim base image"
+    py_ver = py_match.group(1)
+    assert f'python-version: "{py_ver}"' in ci_yml, (
+        f"ci.yml python-version must match backend/Dockerfile ({py_ver})"
+    )
+
+    node_matches = re.findall(r"node:(\d+)-alpine\b", frontend_df)
+    assert len(node_matches) >= 2 and len(set(node_matches)) == 1, (
+        "frontend/Dockerfile build-base and runner stages must share the same node:<major>-alpine"
+    )
+    node_major = node_matches[0]
+    assert f'node-version: "{node_major}"' in ci_yml, (
+        f"ci.yml node-version must match frontend/Dockerfile ({node_major})"
+    )
+
+
+@pytest.mark.eval
+def test_dependabot_filters_non_lts_docker_runtimes() -> None:
+    """Dependabot must ignore unverified Python majors and non-LTS Node Docker tags."""
+    dependabot = DEPENDABOT_CONFIG.read_text(encoding="utf-8")
+    assert 'package-ecosystem: "docker"' in dependabot
+    assert 'dependency-name: "python"' in dependabot, (
+        "dependabot.yml must include an ignore rule for unverified Python Docker majors"
+    )
+    assert 'dependency-name: "node"' in dependabot, (
+        "dependabot.yml must include an ignore rule for non-LTS Node Docker majors"
+    )
+    assert "ignore:" in dependabot
