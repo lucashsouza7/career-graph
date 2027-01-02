@@ -5,6 +5,18 @@
 Todas as mudanças relevantes do CareerGraph ficam registradas aqui em ordem cronológica reversa.
 Este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [v1.2.0] - 2027-01-02
+
+### Adicionado
+- Adicionada detecção automática multi-SO de conflito de portas no host com troca automática (`+1..+20`) e reuso do próprio container nos novos scripts de Produção (`scripts/start.sh`, `scripts/start.ps1`), Desenvolvimento (`scripts/development.sh`, `scripts/development.ps1`) e Atualização (`scripts/update.sh`, `scripts/update.ps1`), usando helpers compartilhados (`scripts/_port_helper.{sh,ps1}`).
+- Parametrizadas as portas do `docker-compose.development.yml` via `FRONTEND_DEV_PORT` (`3001`) e `BACKEND_DEV_PORT` (`8001`), propagando `FRONTEND_PORT` / `BACKEND_PORT` ativos para os containers de Produção e Desenvolvimento.
+- Adicionados testes automatizados de regressão em `backend/tests/test_version_parity_and_governance.py` validando troca automática de porta ocupada em `scripts/_port_helper.sh`, sintaxe dos scripts e validação dinâmica de `Origin` loopback.
+
+### Alterado
+- Atualizada a guarda CSRF de `Origin` no `CorrelationIdMiddleware` (FastAPI) e no proxy Next.js `/api/backend/*` para liberar dinamicamente portas loopback resolvidas (`http://localhost:<port>` e `http://127.0.0.1:<port>`) após validação inteira estrita (`1..65535`), mantendo o bloqueio HTTP `403` para origens externas.
+- Atualizadas as extensões Manifest V3 de Produção (`extension/`) e Desenvolvimento (`extension-development/`) para `v1.1.0` com autodescoberta dinâmica de porta restrita a localhost (`http://localhost/*`, `http://127.0.0.1/*`) filtrada por `environment` em `/api/backend/api/v1/health` (`production` vs. `development`), cache da última porta ativa e rodapé/badge/links dinâmicos no popup.
+- Atualizados `README.md`, `README.pt-BR.md`, `extension/README*.md`, `extension-development/README.md` e `extension*/CHANGELOG*.md` para documentar `scripts/start.{sh,ps1}`, a detecção automática de portas e a autodescoberta nas extensões.
+
 ## [v1.1.0] - 2027-01-02
 
 ### Alterado

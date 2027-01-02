@@ -14,8 +14,8 @@
 
 | Prop ID | Backlog ID | Sprint | Summary | Merged | Merged Date |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| `PROP-009` | `CG-016b` | Sprint 16 | Upgraded Docker runtimes and CI to `python:3.13-slim` and `node:26-alpine` Active LTS and added `.github/dependabot.yml` ignore rules for unverified Python (`>=3.14`) and non-LTS Node (`>=27`) Docker tags. | PENDING PR | 2027-01-02 |
-| `PROP-008` | `CG-016a` | Sprint 16 | Upgraded frontend major stack to Next.js 16.5.3 (Turbopack), Tailwind CSS 4.3.5, ESLint 9.39.5 Flat Config, and TypeScript 6.0.3 with full Light/Dark and EN/PT-BR visual parity. | PENDING PR | 2027-01-02 |
+| `PROP-009` | `CG-016b` | Sprint 16 | Upgraded Docker runtimes and CI to `python:3.13-slim` and `node:26-alpine` Active LTS and added `.github/dependabot.yml` ignore rules for unverified Python (`>=3.14`) and non-LTS Node (`>=27`) Docker tags. | YES | 2027-01-02 |
+| `PROP-008` | `CG-016a` | Sprint 16 | Upgraded frontend major stack to Next.js 16.5.3 (Turbopack), Tailwind CSS 4.3.5, ESLint 9.39.5 Flat Config, and TypeScript 6.0.3 with full Light/Dark and EN/PT-BR visual parity. | YES | 2027-01-02 |
 | `PROP-005` | `CG-012b` | Sprint 12 | Migrated `GET /api/v1/telemetry/events` summary calculations to SQL `COUNT`/`SUM`/`AVG`/`GROUP BY`/`OFFSET`/`LIMIT` aggregates. | YES | 2026-12-30 |
 | `PROP-003` | `CG-010b` | Sprint 10 | Upgraded Python backend dependencies (`langchain-*` v1.x, `langgraph` v1.x/v3.x, `cryptography`, `pytest`) to clear `pip-audit` advisories. | YES | 2026-12-29 |
 | `PROP-002` | `CG-010a` | Sprint 10 | Full Web UI visual redesign (`v5 Split Workbench` + `i5` brand logo) with Light/Dark persistence and unified Jobs Hub. | YES | 2026-12-29 |
