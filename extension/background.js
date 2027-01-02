@@ -1,7 +1,7 @@
 chrome.runtime.onInstalled.addListener(async () => {
   try {
     const tabs = await chrome.tabs.query({
-      url: ["http://localhost:3000/*", "http://127.0.0.1:3000/*"],
+      url: ["http://localhost/*", "http://127.0.0.1/*"],
     });
     for (const tab of tabs) {
       if (typeof tab.id === "number") {

@@ -2,6 +2,14 @@
 
 All notable changes to the isolated **CareerGraph [DEVELOPMENT]: 1-Click Job Capture** Manifest V3 extension (`extension-development/`, targeting `http://localhost:3001`) are documented here in reverse chronological order.
 
+## [v1.1.0] - 2027-01-02
+
+### Added
+- Added automatic localhost port discovery (`3001..3021`) via `/api/backend/api/v1/health` verifying `environment === "development"`, caching the last active Development port separately from Production, and updating the amber `DEVELOPMENT :<port>` badge and popup links dynamically.
+
+### Changed
+- Updated Manifest V3 `host_permissions`, `content_scripts.matches`, and `background.js` tab queries to `http://localhost/*` and `http://127.0.0.1/*` while keeping Development strictly isolated from Production instances.
+
 ## [v1.0.0] - 2026-12-31
 
 ### Changed

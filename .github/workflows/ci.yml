@@ -165,8 +165,8 @@ jobs:
           url_re = re.compile(r"https?://[^\s\x27\"<>]+", re.IGNORECASE)
           png_magic = b"\x89PNG\r\n\x1a\n"
           targets = [
-              ("extension", {"http://localhost:3000/*", "http://127.0.0.1:3000/*"}, ("http://localhost:3000", "http://127.0.0.1:3000")),
-              ("extension-development", {"http://localhost:3001/*", "http://127.0.0.1:3001/*"}, ("http://localhost:3001", "http://127.0.0.1:3001")),
+              ("extension", {"http://localhost/*", "http://127.0.0.1/*"}, ("http://localhost", "http://127.0.0.1")),
+              ("extension-development", {"http://localhost/*", "http://127.0.0.1/*"}, ("http://localhost", "http://127.0.0.1")),
           ]
           for folder, allowed_hosts, local_prefixes in targets:
               ext = pathlib.Path(folder)

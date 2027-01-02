@@ -4,15 +4,15 @@
 
 Send any job posting open in your browser (including login-gated tabs and split-pane job boards) straight to your local CareerGraph workspace with one click.
 
-> **Current Version:** `v1.0.0` | Manifest V3 | Zero Build Dependencies | [Root README](../README.md)
+> **Current Version:** `v1.1.0` | Manifest V3 | Zero Build Dependencies | [Root README](../README.md)
 
 ## Recent Releases
 
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| `v1.1.0` | 2027-01-02 | Added dynamic localhost port auto-discovery (`3000..3020` for Production, `3001..3021` for Development) filtered by `/api/backend/api/v1/health` `environment`, cached last-working port, dynamic popup footer/links, and localhost-only `host_permissions` (`http://localhost/*`, `http://127.0.0.1/*`). |
 | `v1.0.0` | 2026-12-31 | General Availability `v1.0.0` with dedicated bilingual docs and changelogs (`extension/README*.md`, `extension/CHANGELOG*.md`), independent SemVer parity tests, and verified compatibility with CareerGraph's `Origin` CSRF guard. |
 | `v0.2.3.1` | 2026-12-31 | Added `background.js` automatic `localhost_bridge.js` re-injection on reload, Light/Dark theme persistence, live EN/PT-BR switching, the `i5` PNG icon pack, and plain-language popup copy polish. |
-| `v0.1.0` | 2026-12-16 | Initial zero-build Manifest V3 local extension (`activeTab` and `scripting`, `localhost:3000` only) with editable Title, Company, and Location fields verified across 12 job portals. |
 
 See the full extension version history in [CHANGELOG.md](./CHANGELOG.md).
 
@@ -22,7 +22,7 @@ No build step or npm packages are required.
 
 1. Start CareerGraph locally:
    ```bash
-   docker compose up
+   ./scripts/start.sh
    ```
 2. Open your Chromium-based browser's extensions page (`chrome://extensions`, `edge://extensions`, `brave://extensions`, or `arc://extensions`).
 3. Turn on **Developer mode** (top-right toggle).
@@ -55,7 +55,7 @@ If you spot an extraction issue on another site, open a [GitHub Issue](https://g
 | Guardrail | Behavior |
 | :--- | :--- |
 | Manifest V3 least privilege | Requests only `activeTab` and `scripting` permissions. |
-| Localhost-only host access | Production `extension/` is restricted strictly to `http://localhost:3000/*` and `http://127.0.0.1:3000/*`; Development `extension-development/` is restricted strictly to `http://localhost:3001/*` and `http://127.0.0.1:3001/*`. |
+| Localhost-only host access | Both Production (`extension/`) and Development (`extension-development/`) are restricted strictly to `http://localhost/*` and `http://127.0.0.1/*` and verify `/api/backend/api/v1/health` `environment` (`production` vs. `development`) so each extension auto-discovers only its matching local stack even when ports shift. |
 | Automatic live version bridge | `background.js` re-injects `localhost_bridge.js` into open CareerGraph tabs on reload so `/addon` and the Notifications Bell stay synced without polling. |
 | Zero credentials or cookies | Reads only the visible text and URL of the active tab when you click the icon (capped at 100,000 characters), uses zero `innerHTML`, and contains zero remote URLs. |
 

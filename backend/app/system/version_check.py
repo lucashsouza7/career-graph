@@ -25,7 +25,7 @@ COMMITS_MAIN_URL = f"https://api.github.com/repos/{GITHUB_REPO}/commits/main"
 COMMITS_HTML_URL = f"https://github.com/{GITHUB_REPO}/commits/main"
 ALLOWED_RELEASE_URL_PREFIX = f"https://github.com/{GITHUB_REPO}/"
 UPDATE_COMMAND = "git pull --ff-only && docker compose pull && docker compose up -d"
-EXTENSION_LATEST_VERSION = "1.0.0"
+EXTENSION_LATEST_VERSION = "1.1.0"
 _EXTENSION_VERSION_FILE = Path("/app/EXTENSION_VERSION")
 
 USER_AGENT = "CareerGraph-UpdateCheck"

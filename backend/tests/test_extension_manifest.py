@@ -14,17 +14,24 @@ URL_PATTERN = re.compile(r"https?://[^\s'\"<>]+", re.IGNORECASE)
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 REQUIRED_ICON_SIZES = {"16", "32", "48", "128"}
 
+LOCALHOST_HOST_PERMISSIONS = {"http://localhost/*", "http://127.0.0.1/*"}
+LOCALHOST_URL_PREFIXES = ("http://localhost", "http://127.0.0.1")
+
 EXTENSION_TARGETS = (
     pytest.param(
         REPO_ROOT / "extension",
-        {"http://localhost:3000/*", "http://127.0.0.1:3000/*"},
-        ("http://localhost:3000", "http://127.0.0.1:3000"),
+        LOCALHOST_HOST_PERMISSIONS,
+        LOCALHOST_URL_PREFIXES,
+        "production",
+        3000,
         id="extension-prod",
     ),
     pytest.param(
         REPO_ROOT / "extension-development",
-        {"http://localhost:3001/*", "http://127.0.0.1:3001/*"},
-        ("http://localhost:3001", "http://127.0.0.1:3001"),
+        LOCALHOST_HOST_PERMISSIONS,
+        LOCALHOST_URL_PREFIXES,
+        "development",
+        3001,
         id="extension-development",
     ),
 )
@@ -63,13 +70,21 @@ def _assert_valid_icon_map(extension_dir: Path, icon_map: object, label: str) ->
 
 
 @pytest.mark.parametrize(
-    ("extension_dir", "allowed_host_permissions", "_allowed_prefixes"),
+    (
+        "extension_dir",
+        "allowed_host_permissions",
+        "_allowed_prefixes",
+        "_target_env",
+        "_default_port",
+    ),
     EXTENSION_TARGETS,
 )
 def test_extension_manifest_v3_least_privilege(
     extension_dir: Path,
     allowed_host_permissions: set[str],
     _allowed_prefixes: tuple[str, ...],
+    _target_env: str,
+    _default_port: int,
 ) -> None:
     """Manifest must be V3, least-privilege, and strictly scoped to its local origin."""
     manifest_path = extension_dir / "manifest.json"
@@ -99,13 +114,21 @@ def test_extension_manifest_v3_least_privilege(
 
 
 @pytest.mark.parametrize(
-    ("extension_dir", "allowed_host_permissions", "allowed_prefixes"),
+    (
+        "extension_dir",
+        "allowed_host_permissions",
+        "allowed_prefixes",
+        "_target_env",
+        "_default_port",
+    ),
     EXTENSION_TARGETS,
 )
 def test_extension_content_scripts_localhost_only(
     extension_dir: Path,
     allowed_host_permissions: set[str],
     allowed_prefixes: tuple[str, ...],
+    _target_env: str,
+    _default_port: int,
 ) -> None:
     """Any content_scripts must strictly target the allowed local origin and exist locally."""
     manifest = json.loads((extension_dir / "manifest.json").read_text(encoding="utf-8"))
@@ -138,15 +161,23 @@ def test_extension_content_scripts_localhost_only(
 
 
 @pytest.mark.parametrize(
-    ("extension_dir", "_allowed_host_permissions", "allowed_prefixes"),
+    (
+        "extension_dir",
+        "_allowed_host_permissions",
+        "allowed_prefixes",
+        "target_env",
+        "default_port",
+    ),
     EXTENSION_TARGETS,
 )
 def test_extension_assets_exist_and_contain_no_remote_urls_or_inner_html(
     extension_dir: Path,
     _allowed_host_permissions: set[str],
     allowed_prefixes: tuple[str, ...],
+    target_env: str,
+    default_port: int,
 ) -> None:
-    """Popup and bridge assets must exist locally with zero remote URLs and zero innerHTML."""
+    """Extension assets must stay local with zero remote URLs, zero innerHTML, and dynamic ports."""
     required_files = (
         "popup.html",
         "popup.css",
@@ -163,3 +194,9 @@ def test_extension_assets_exist_and_contain_no_remote_urls_or_inner_html(
 
     for asset in ("popup.html", "popup.js", "localhost_bridge.js", "background.js"):
         _assert_no_inner_html(extension_dir / asset)
+
+    popup_js = (extension_dir / "popup.js").read_text(encoding="utf-8")
+    assert f'const TARGET_ENV = "{target_env}";' in popup_js
+    assert f"const DEFAULT_PORT = {default_port};" in popup_js
+    assert "discoverActivePort" in popup_js
+    assert "/api/backend/api/v1/health" in popup_js
