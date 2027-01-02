@@ -6,13 +6,15 @@
 
 ## Approved Roadmap (Sprint Packages)
 
-*(No pending sprints — ready for Post-`v1.0.0` Stage 01 intake; see `docs/ai-context/AI_PROPOSALS.md` for `PROP-006`, `PROP-007`, and `PROP-008`.)*
+*(No pending sprints — ready for Sprint 17+ Stage 01 intake; see `docs/ai-context/AI_PROPOSALS.md` for `PROP-006` and `PROP-007`.)*
 
 ## Completed (Moved to DELIVERIES.md)
 > Ordered from most recent to oldest delivery, with the PR merge date recorded for each item.
 
 | Sprint | ID | Merged | Summary | Status |
 | :--- | :--- | :--- | :--- | :--- |
+| Sprint 16 | CG-016b | 2027-01-02 | Upgraded the Docker base images and CI to `python:3.13-slim` and `node:26-alpine` Active LTS (`PROP-009`), verified `fastembed`, `WeasyPrint`, `Playwright`, and Next.js standalone builds live, regenerated `uv.lock` and `pnpm-lock.yaml`, and added `.github/dependabot.yml` ignore rules for unverified Python and non-LTS Node Docker tags with automated tests. | DONE |
+| Sprint 16 | CG-016a | 2027-01-02 | Upgraded the frontend stack to Next.js 16.5.3 (Turbopack), Tailwind CSS 4.3.5, ESLint 9.39.5 flat config, and TypeScript 6.0.3 (`PROP-008`), keeping full visual parity across Light/Dark, EN/PT-BR (`1,190` keys), and Desktop/Tablet/Mobile with zero lint warnings and zero vulnerabilities. | DONE |
 | Sprint 15 | CG-015c | 2026-12-31 | Pruned 17 merged local and 15 merged remote branches, synced General Availability `v1.0.0` across independent App and Browser Extension SemVer tracks with automated parity tests, and prepared the first public `v1.0.0` bilingual release. | DONE |
 | Sprint 15 | CG-015b | 2026-12-31 | Renamed the isolated non-production environment globally from `staging` to `development` (`docker-compose.development.yml`, `scripts/development.{sh,ps1}`, `extension-development/`, `DEVELOPMENT` UI badge), locked Docker Compose ports to `127.0.0.1` by default, added `Origin` CSRF guards, HTTP security headers, and `github_pat_` log redaction, fixed CI `pip-audit` and added `pnpm build` + `secret-scan` permissions, gated `release.yml` Docker builds on `created=true`, removed 6,381 lines of dead frontend components and 513 unused i18n keys, and pinned `backend/uv.lock` and `frontend/pnpm-lock.yaml`. | DONE |
 | Sprint 15 | CG-015a | 2026-12-31 | Published the complete public release package: MIT `LICENSE`, bilingual `LEGAL_NOTICE.md` and `LEGAL_NOTICE.pt-BR.md`, full 499-package `THIRD_PARTY_NOTICES.md`, Maintainer-Driven `CONTRIBUTING.md`, bilingual extension guides and dedicated changelogs (`extension/README*.md`, `extension/CHANGELOG*.md`, `extension-development/README.md`, `extension-development/CHANGELOG.md`), and upgraded root `README.md` and `README.pt-BR.md`. | DONE |

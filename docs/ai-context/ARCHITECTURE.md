@@ -3,7 +3,7 @@
 > **Release Management:** `ENABLED` (SemVer + mirrored humanized `CHANGELOG.md` & `CHANGELOG.pt-BR.md` + top-3 releases in bilingual READMEs + automated post-merge GitHub Releases via `.github/workflows/release.yml`).
 
 ## Stack (100% Free / Open-Source)
-- **Backend:** FastAPI (Python 3.11+, native `StreamingResponse` SSE), Uvicorn, SQLAlchemy (async), Alembic, `uv`
+- **Backend:** FastAPI (Python 3.13 / `>=3.12`, native `StreamingResponse` SSE), Uvicorn, SQLAlchemy (async), Alembic, `uv`
 - **Multi-Agent Orchestration:** `langchain-core`, `langgraph`, `langgraph-checkpoint-postgres`, Pydantic v2
 - **Multi-LLM Providers:** `langchain-google-genai` (Gemini), `langchain-openai` (OpenAI, GitHub Models, Azure OpenAI), `langchain-anthropic` (Claude), `langchain-ollama` (Ollama local)
 - **RAG & Local Embeddings:** PostgreSQL 16 + `pgvector` (`pgvector-python`, 384-dim HNSW cosine index), `fastembed` ONNX Runtime (`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, cached in `/data/models`)
@@ -11,7 +11,7 @@
 - **CV Generation & Audit:** `WeasyPrint` (`>=70.0,<72.0`, HTML/CSS -> PDF with `url_fetcher` disabled), `Jinja2` (`autoescape=True`), `python-docx`, `pdfplumber` / `pypdf`
 - **Browser Extension:** Manifest V3 (`extension/` for Prod `:3000`, `extension-development/` for Development `:3001`, zero external dependencies, `activeTab` + `scripting`, localhost-only `host_permissions`)
 - **Security:** `cryptography` (AES-256-GCM / Fernet), `argon2-cffi`
-- **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide Icons, `pnpm`
+- **Frontend:** Next.js 16 (App Router, Turbopack), React 19, TypeScript 6, Tailwind CSS v4, ESLint 9 Flat Config, Lucide Icons, `pnpm`
 - **Observability & QA:** Stdlib structured JSON logging + Native PostgreSQL AI Telemetry (`llm_telemetry_events`, 7-day auto-pruning, paginated `/status#telemetry` + per-run `/analysis/[runId]`), `pytest`, `Ruff`, `DeepEval` / `RAGAS`
 - **Infra / CI:** Docker + Docker Compose (multi-arch `linux/amd64`, `linux/arm64`), GitHub Actions
 
@@ -31,6 +31,7 @@
 - Enforce the Single-Surface Feedback Rule (field validation inline beneath input; non-field errors/confirmations via `ToastProvider` only; semantic `<form onSubmit>` in modals).
 - Bind Docker Compose ports to `${BIND_HOST:-127.0.0.1}` by default and validate `Origin` on mutating backend/proxy requests (`test_version_parity_and_governance.py`).
 - Keep App version (`VERSION` + backend/frontend/Docker) and Browser Extension version (`extension*/manifest.json` + `EXTENSION_LATEST_VERSION` + frontend extension fallbacks) as two independent SemVer tracks, each 100% synced internally (`test_version_parity_and_governance.py`).
+- Install `pnpm` directly via `npm install -g pnpm@9.15.4` in `node:26-alpine` (Corepack was removed in Node 25+), keep Docker & CI Python/Node versions synced (`python:3.13-slim` + `node:26-alpine`), and maintain `.github/dependabot.yml` `ignore` rules skipping unverified Python (`>=3.14`) and non-LTS Node (`>=27`) Docker tags (`test_docker_multiarch.py`).
 
 ## Planned Repository Layout
 ```text
@@ -108,3 +109,4 @@ career-graph/
 | 2026-12-30 | Deterministic LangGraph `ats_orchestrator` + 7 LangChain `ChatPromptTemplate` Platform Specialists (`gupy`, `workday`, `greenhouse`, `lever`, `ashby`, `linkedin`, `generic`) + SQL telemetry aggregates (`PROP-005`) + multi-arch GHCR Docker images | Raises platform-specific ATS accuracy with zero extra LLM latency while preserving idiomatic LangChain/LangGraph architecture; keeps telemetry memory constant via SQL `COUNT`/`SUM`/`AVG`/`GROUP BY`; enables ~15s pull-first updates via `ghcr.io` with zero Gatekeeper warnings. |
 | 2026-12-30 | **Permanent Invariants (`Reflect` — Sprint 13):** (1) Keep Alembic `revision` IDs `<= 32` chars; (2) Single-Surface Feedback Rule (field validation inline beneath input, non-field errors/confirmations as floating toast only, semantic `<form onSubmit>` for `Enter` submit); (3) Unified Bell Notification Card standard; (4) Isolate Staging Docker tags (`careergraph-*:staging`) & track `extension-staging/` in git | Prevents PostgreSQL `alembic_version` `VARCHAR(32)` startup crashes, eliminates duplicate UI error clutter and inconsistent Bell cards, and guarantees Staging builds never overwrite Production `ghcr.io` tags while making Staging turnkey for open-source contributors. |
 | 2026-12-31 | **Permanent Invariant (`Reflect` — Sprint 14):** Global Bell Notification Sorting (`sortUnifiedNotifications` in `frontend/src/lib/notification-sort.ts`): merge ALL notification sources (app version, extension, Profile Coach, and future types) into one unified feed sorted unread-first then newest `createdAt` descending, with unified bulk selection/read/delete, enforced by `verifyUnifiedBellNotificationSorting` in `frontend/scripts/check-i18n.mjs` | Prevents read notifications from one source (e.g., Profile Coach) from appearing above unread notifications from another source (e.g., App Version) inside the top-bar Bell popover. |
+| 2027-01-02 | Upgrade frontend to Next.js 16 (Turbopack), Tailwind CSS v4 (`@tailwindcss/postcss`), ESLint 9 Flat Config, and TypeScript 6.0.3 (matching `eslint-config-next@16.5.3` peer `<6.1.0`) + Docker runtimes to `python:3.13-slim` and `node:26-alpine` Active LTS + Dependabot Docker LTS `ignore` rules | Modernizes both frontend and container runtimes before Node 22 / Python 3.11 EOL with zero peer-dependency conflicts, zero visual regressions across all 8 Web routes, and automated Dependabot filtering against unstable runtime tags. |

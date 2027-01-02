@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass
-from typing import TypeVar
 
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,8 +39,6 @@ ALLOWED_FACT_CATEGORIES: frozenset[str] = frozenset(
 
 _WHITESPACE_RE = re.compile(r"\s+")
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
-
-SchemaT = TypeVar("SchemaT", bound=BaseModel)
 
 
 class ExtractedFact(BaseModel):
@@ -109,7 +106,7 @@ def _normalize_category(category: str) -> str:
     return cleaned if cleaned in ALLOWED_FACT_CATEGORIES else "other"
 
 
-async def _execute_agent0_structured(
+async def _execute_agent0_structured[SchemaT: BaseModel](
     *,
     session: AsyncSession,
     routing: LlmRoutingConfig,

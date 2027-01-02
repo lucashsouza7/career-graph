@@ -1,7 +1,7 @@
-FROM --platform=$BUILDPLATFORM node:22-alpine AS build-base
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build-base
 
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
+RUN npm install -g pnpm@9.15.4
 
 FROM build-base AS deps
 WORKDIR /app
@@ -16,7 +16,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm build
 
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 LABEL org.opencontainers.image.licenses="MIT"
 WORKDIR /app
 ENV NODE_ENV=production

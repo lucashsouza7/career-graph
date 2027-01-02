@@ -7,7 +7,7 @@ import json
 import re
 import time
 from contextvars import ContextVar
-from typing import Any, TypeVar
+from typing import Any
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
@@ -34,7 +34,6 @@ _AGENT_SLOT_TO_NAME: dict[str, str] = {
 }
 _OUTREACH_SCHEMAS: frozenset[str] = frozenset({"CoverLetterDraft", "RecruiterMessageDraft"})
 
-SchemaT = TypeVar("SchemaT", bound=BaseModel)
 TokenUsage = tuple[int | None, int | None, int | None]
 
 _last_token_usage_var: ContextVar[TokenUsage] = ContextVar(
@@ -120,7 +119,7 @@ def _build_human_message(
     return HumanMessage(content=blocks)
 
 
-async def invoke_structured_model_with_usage(
+async def invoke_structured_model_with_usage[SchemaT: BaseModel](
     chat_model: Any,
     system_prompt: str,
     user_prompt: str,
@@ -174,7 +173,7 @@ async def invoke_structured_model_with_usage(
     return schema.model_validate_json(blob), usage
 
 
-async def invoke_structured_model(
+async def invoke_structured_model[SchemaT: BaseModel](
     chat_model: Any,
     system_prompt: str,
     user_prompt: str,
@@ -195,7 +194,7 @@ async def invoke_structured_model(
     return parsed
 
 
-async def run_structured_agent_call(
+async def run_structured_agent_call[SchemaT: BaseModel](
     *,
     session: AsyncSession,
     routing: LlmRoutingConfig,

@@ -32,6 +32,9 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "python"
+        versions: [">= 3.14.0-0"]
     groups:
       docker-backend:
         patterns:
@@ -45,6 +48,9 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "node"
+        versions: [">= 27.0.0-0"]
     groups:
       docker-frontend:
         patterns:
