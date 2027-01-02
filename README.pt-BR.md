@@ -2,7 +2,7 @@
 
 # CareerGraph
 
-![Versão](https://img.shields.io/badge/version-1.0.1-0F172A)
+![Versão](https://img.shields.io/badge/version-1.1.0-0F172A)
 ![Licença: MIT](https://img.shields.io/badge/License-MIT-15803D)
 [![CI: CareerGraph](https://github.com/lucashsouza7/career-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/lucashsouza7/career-graph/actions/workflows/ci.yml)
 ![Docker: Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2563EB)
@@ -10,14 +10,14 @@
 
 O CareerGraph é uma aplicação open-source, 100% local, baseada em múltiplos agentes de IA que adapta currículos, cartas de apresentação e mensagens a recrutadores para cada vaga e valida cada arquivo exportado em um parser de PDF real.
 
-> **Versão Atual:** Aplicação `v1.0.1` | Extensão do Navegador `v1.0.0` | 100% Local-First e Open-Source
+> **Versão Atual:** Aplicação `v1.1.0` | Extensão do Navegador `v1.0.0` | 100% Local-First e Open-Source
 
 ## Versões Recentes
 | Versão | Data | Resumo |
 | :--- | :--- | :--- |
+| `v1.1.0` | 2027-01-02 | Atualizado o frontend para Next.js 16.5.3 (Turbopack), Tailwind CSS 4.3.5, ESLint 9.39.5 flat config e TypeScript 6.0.3 com paridade visual Claro/Escuro e EN/PT-BR; atualizados os runtimes Docker e o CI para `python:3.13-slim` e `node:26-alpine` Active LTS; e adicionadas regras `ignore` no `.github/dependabot.yml` para ignorar tags Python não verificadas e Node não-LTS. |
 | `v1.0.1` | 2026-12-31 | Corrigido o build multi-arch do backend no GHCR migrando `.github/workflows/release.yml` da emulação QEMU ARM64 para runners nativos do GitHub Actions (`ubuntu-latest` e `ubuntu-24.04-arm`) unificados via `docker buildx imagetools create`, eliminando falhas `SIGILL` do Playwright. |
 | `v1.0.0` | 2026-12-31 | Disponibilidade Geral `v1.0.0` (App + Extensão do Navegador `v1.0.0` em trilha independente com changelogs dedicados): `LICENSE` MIT, `LEGAL_NOTICE*.md` bilíngue, `THIRD_PARTY_NOTICES.md` dos 499 pacotes, `CONTRIBUTING.md` Maintainer-Driven, migração global de `staging` para `development`, bind loopback `127.0.0.1` no Docker, guarda CSRF de `Origin` + headers HTTP, CI/Release endurecidos (`pip-audit`, `pnpm build`, trava `created=true` no GHCR), lockfiles versionados e remoção de 6.381 linhas de código morto. |
-| `v0.14.0` | 2026-12-31 | Auditoria visual completa EN/PT-BR em Claro e Escuro no Desktop, Tablet e Mobile (9 correções responsivas), ordenação unificada no Sino de Notificações (não lidas primeiro) com guarda de CI, revisão de texto natural na interface e extensões, e endurecimento de segurança pública (`SECURITY.md`, `.github/dependabot.yml` e checagem CI de extensões). |
 
 Veja o histórico completo em [CHANGELOG.pt-BR.md](./CHANGELOG.pt-BR.md).
 
@@ -117,9 +117,9 @@ Validada em 12 portais e plataformas ATS: LinkedIn (vaga direta e busca em paine
 ## Stack Técnica (100% Open-Source)
 | Camada | Tecnologias |
 | :--- | :--- |
-| Backend | FastAPI (Python 3.11+), Uvicorn, SQLAlchemy (async), `asyncpg`, `psycopg` v3, Alembic, Pydantic v2, `uv` |
+| Backend | FastAPI (Python 3.13 / `>=3.12`), Uvicorn, SQLAlchemy (async), `asyncpg`, `psycopg` v3, Alembic, Pydantic v2, `uv` |
 | IA e Multi-LLM | LangChain v1.x (`langchain-core`, `langchain-google-genai`, `langchain-openai`, `langchain-anthropic`, `langchain-ollama`), LangGraph v1.x (`langgraph-checkpoint-postgres` v3.x) |
-| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide Icons, `pnpm` |
+| Frontend | Next.js 16 (App Router, Turbopack), React 19, TypeScript 6, Tailwind CSS v4, ESLint 9 Flat Config, Lucide Icons, `pnpm` |
 | Extensão de Navegador | Vanilla JS/HTML/CSS Manifest V3 (sem dependências de build; `extension/` para Produção e `extension-development/` para Development) |
 | Banco e RAG | PostgreSQL 16 + `pgvector` (HNSW 384d), `fastembed` (embeddings multilíngues locais via ONNX Runtime) |
 | Ingestão e Exportação | `httpx`, `beautifulsoup4`, `trafilatura`, `playwright`, `langdetect`, `WeasyPrint`, `Jinja2`, `python-docx`, `pdfplumber` |
@@ -131,7 +131,7 @@ Validada em 12 portais e plataformas ATS: LinkedIn (vaga direta e busca em paine
 ```text
 career-graph/
 ├── backend/                   # API FastAPI, agentes LangGraph, cofre, pool de chaves, ingestão, exportação e evals
-├── frontend/                  # Interface Next.js 15 App Router (EN/PT-BR, Claro/Escuro, v5 Split Workbench)
+├── frontend/                  # Interface Next.js 16 App Router (EN/PT-BR, Claro/Escuro, v5 Split Workbench)
 ├── extension/                 # Extensão Manifest V3 de Produção (localhost:3000)
 ├── extension-development/     # Extensão Manifest V3 isolada de Development (localhost:3001)
 ├── scripts/                   # Scripts multi-SO de atualização (update.{sh,ps1}) e Development (development.{sh,ps1})

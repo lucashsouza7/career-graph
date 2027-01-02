@@ -2,7 +2,7 @@
 
 # CareerGraph
 
-![Version](https://img.shields.io/badge/version-1.0.1-0F172A)
+![Version](https://img.shields.io/badge/version-1.1.0-0F172A)
 ![License: MIT](https://img.shields.io/badge/License-MIT-15803D)
 [![CI: CareerGraph](https://github.com/lucashsouza7/career-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/lucashsouza7/career-graph/actions/workflows/ci.yml)
 ![Docker: Multi-Arch](https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2563EB)
@@ -10,14 +10,14 @@
 
 CareerGraph is a local-first, open-source multi-agent application that tailors resumes, cover letters, and recruiter outreach to specific job postings and checks every exported file against a real PDF parser.
 
-> **Current Version:** App `v1.0.1` | Browser Extension `v1.0.0` | 100% Local-First & Open-Source
+> **Current Version:** App `v1.1.0` | Browser Extension `v1.0.0` | 100% Local-First & Open-Source
 
 ## Recent Releases
 | Version | Date | Summary |
 | :--- | :--- | :--- |
+| `v1.1.0` | 2027-01-02 | Upgraded the frontend to Next.js 16.5.3 (Turbopack), Tailwind CSS 4.3.5, ESLint 9.39.5 flat config, and TypeScript 6.0.3 with full Light/Dark and EN/PT-BR visual parity; upgraded Docker runtimes and CI to `python:3.13-slim` and `node:26-alpine` Active LTS; and added `.github/dependabot.yml` ignore rules for unverified Python and non-LTS Node Docker tags. |
 | `v1.0.1` | 2026-12-31 | Fixed multi-arch GHCR backend release builds by switching `.github/workflows/release.yml` from QEMU ARM64 emulation to native GitHub Actions runners (`ubuntu-latest` and `ubuntu-24.04-arm`) merged via `docker buildx imagetools create`, eliminating Playwright `SIGILL` crashes. |
 | `v1.0.0` | 2026-12-31 | General Availability `v1.0.0` (App + independent Browser Extension `v1.0.0` with dedicated changelogs): MIT `LICENSE`, bilingual `LEGAL_NOTICE*.md`, 499-package `THIRD_PARTY_NOTICES.md`, Maintainer-Driven `CONTRIBUTING.md`, global `staging` to `development` rename, loopback `127.0.0.1` Docker defaults, `Origin` CSRF guard + HTTP security headers, hardened CI/Release (`pip-audit`, `pnpm build`, `created=true` GHCR guard), pinned lockfiles, and 6,381 lines of dead frontend code removed. |
-| `v0.14.0` | 2026-12-31 | Full EN/PT-BR Light and Dark visual QA across Desktop, Tablet, and Mobile (9 responsive fixes), unified unread-first Notifications Bell sorting with automated CI guard, plain-language copy polish across UI and extensions, plus public-repo security hardening (`SECURITY.md`, grouped `.github/dependabot.yml`, and CI extension checks). |
 
 See the full version history in [CHANGELOG.md](./CHANGELOG.md).
 
@@ -117,9 +117,9 @@ Verified across 12 job portals and ATS platforms: LinkedIn (view and split-pane 
 ## Tech Stack (100% Open-Source)
 | Layer | Technologies |
 | :--- | :--- |
-| Backend | FastAPI (Python 3.11+), Uvicorn, SQLAlchemy (async), `asyncpg`, `psycopg` v3, Alembic, Pydantic v2, `uv` |
+| Backend | FastAPI (Python 3.13 / `>=3.12`), Uvicorn, SQLAlchemy (async), `asyncpg`, `psycopg` v3, Alembic, Pydantic v2, `uv` |
 | AI & Multi-LLM | LangChain v1.x (`langchain-core`, `langchain-google-genai`, `langchain-openai`, `langchain-anthropic`, `langchain-ollama`), LangGraph v1.x (`langgraph-checkpoint-postgres` v3.x) |
-| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide Icons, `pnpm` |
+| Frontend | Next.js 16 (App Router, Turbopack), React 19, TypeScript 6, Tailwind CSS v4, ESLint 9 Flat Config, Lucide Icons, `pnpm` |
 | Browser Extension | Vanilla JS/HTML/CSS Manifest V3 (zero build dependencies; `extension/` for Prod, `extension-development/` for Development) |
 | Database & RAG | PostgreSQL 16 + `pgvector` (384-dim HNSW), `fastembed` (local ONNX multilingual embeddings) |
 | Ingestion & Export | `httpx`, `beautifulsoup4`, `trafilatura`, `playwright`, `langdetect`, `WeasyPrint`, `Jinja2`, `python-docx`, `pdfplumber` |
@@ -131,7 +131,7 @@ Verified across 12 job portals and ATS platforms: LinkedIn (view and split-pane 
 ```text
 career-graph/
 ├── backend/                  # FastAPI API, LangGraph agents, vault, key pool, ingestion, export, evals
-├── frontend/                 # Next.js 15 App Router UI (EN/PT-BR, Light/Dark, v5 Split Workbench)
+├── frontend/                 # Next.js 16 App Router UI (EN/PT-BR, Light/Dark, v5 Split Workbench)
 ├── extension/                # Production Manifest V3 local browser extension (localhost:3000)
 ├── extension-development/    # Isolated Development Manifest V3 browser extension (localhost:3001)
 ├── scripts/                  # Cross-OS update (update.{sh,ps1}) and Development (development.{sh,ps1}) CLIs

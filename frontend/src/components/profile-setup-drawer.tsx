@@ -132,7 +132,7 @@ export function ProfileSetupDrawer({
     ? `v${versionInfo.current_version}`
     : health?.version && health.version !== "unknown"
       ? `v${health.version}`
-      : "v1.0.1";
+      : "v1.1.0";
 
   return (
     <div

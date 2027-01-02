@@ -5,6 +5,17 @@
 Todas as mudanças relevantes do CareerGraph ficam registradas aqui em ordem cronológica reversa.
 Este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [v1.1.0] - 2027-01-02
+
+### Alterado
+- Atualizado o stack de frontend para Next.js 16.5.3 (Turbopack), Tailwind CSS 4.3.5 (`@tailwindcss/postcss` e configuração CSS-first com `@theme` e `@custom-variant dark`), ESLint 9.39.5 Flat Config (`eslint.config.mjs`) e TypeScript 6.0.3, mantendo paridade visual completa em Claro/Escuro e EN/PT-BR (`1.190` chaves) no Desktop, Tablet e Mobile.
+- Atualizados os runtimes base dos containers e os workflows de CI para `python:3.13-slim` (com sintaxe genérica PEP 695 e validação ao vivo de `fastembed`, `WeasyPrint` e `Playwright` Chromium non-root) e `node:26-alpine` Active LTS (instalando `pnpm@9.15.4` diretamente após a remoção do Corepack no Node 25+, mantendo builds multi-arch em `$BUILDPLATFORM`), com regeneração de `backend/uv.lock` e `frontend/pnpm-lock.yaml`.
+- Adicionada a atribuição de `lightningcss` (`MPL-2.0`) em `THIRD_PARTY_NOTICES.md` após auditoria completa dos 481 pacotes npm instalados, sem bloqueadores copyleft.
+
+### Adicionado
+- Adicionadas regras `ignore` em `.github/dependabot.yml` para o Dependabot ignorar majors não verificados de Python (`>= 3.14.0-0`) e majors não-LTS de Node (`>= 27.0.0-0`) nos Dockerfiles.
+- Adicionados testes automatizados de regressão em `backend/tests/test_docker_multiarch.py` (`test_docker_and_ci_runtime_versions_are_synced` e `test_dependabot_filters_non_lts_docker_runtimes`) para manter as versões de Dockerfile e CI sincronizadas e garantir o filtro LTS do Dependabot.
+
 ## [v1.0.1] - 2026-12-31
 
 ### Corrigido

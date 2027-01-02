@@ -5,6 +5,17 @@
 All notable changes to CareerGraph are documented here in reverse chronological order.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [v1.1.0] - 2027-01-02
+
+### Changed
+- Upgraded the frontend stack to Next.js 16.5.3 (Turbopack), Tailwind CSS 4.3.5 (`@tailwindcss/postcss` and CSS-first `@theme` / `@custom-variant dark` tokens), ESLint 9.39.5 Flat Config (`eslint.config.mjs`), and TypeScript 6.0.3, preserving full Light/Dark and EN/PT-BR (`1,190` keys) visual parity across Desktop, Tablet, and Mobile.
+- Upgraded container base runtimes and CI workflows to `python:3.13-slim` (with PEP 695 generic syntax and verified `fastembed`, `WeasyPrint`, and non-root `Playwright` Chromium) and `node:26-alpine` Active LTS (installing `pnpm@9.15.4` directly since Node 25+ removed Corepack, while preserving `$BUILDPLATFORM` multi-arch builds), and regenerated `backend/uv.lock` and `frontend/pnpm-lock.yaml`.
+- Added `lightningcss` (`MPL-2.0`) attribution to `THIRD_PARTY_NOTICES.md` after re-auditing all 481 installed npm packages with zero copyleft blockers.
+
+### Added
+- Added `ignore` rules in `.github/dependabot.yml` so Dependabot skips unverified Python Docker majors (`>= 3.14.0-0`) and non-LTS Node Docker majors (`>= 27.0.0-0`).
+- Added automated regression tests in `backend/tests/test_docker_multiarch.py` (`test_docker_and_ci_runtime_versions_are_synced` and `test_dependabot_filters_non_lts_docker_runtimes`) to keep Dockerfile and CI runtime versions aligned and enforce Dependabot LTS filtering.
+
 ## [v1.0.1] - 2026-12-31
 
 ### Fixed
