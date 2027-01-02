@@ -268,6 +268,7 @@ export function HardResetModal({
 
       onClose();
       if (requiresSetup) {
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- Intentional full reload to clear client state after Hard Reset.
         window.location.assign("/setup");
       } else {
         window.location.reload();
